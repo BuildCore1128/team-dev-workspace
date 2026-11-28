@@ -1,5 +1,3 @@
-# team-dev-workspace
+# Team Dev Workspace
 
-팀원들이 아이디어를 공유하고 함께 개발하는 저장소입니다.
-
-변경사항은 작업 브랜치에 커밋하고 `main`을 대상으로 Pull Request를 엽니다. 병합 전 다른 협업자의 리뷰와 승인을 받습니다.
+A small collaborative project bringing together a data science developer in South Korea, an IT consultant at an international firm in Japan, and a private university in the Kansai region.
