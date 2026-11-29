@@ -1,21 +1,3 @@
-# ラーメン店の評価収集ツール
+# Team Dev Workspace
 
-関西の有名ラーメン店の情報と評価をまとめて確認するための開発用プロトタイプです。登録済みの店舗データを読み込み、店名、住所、5点満点の評点、評価件数、公式ページを表示します。評点の高い順に並べ、同点の場合は評価件数の多い順に表示します。
-
-## すぐに試す
-
-Windows PowerShell 5.1 または PowerShell 7 で、リポジトリのルートから実行します。追加パッケージは不要です。
-
-```powershell
-.\Collect-RamenRatings.ps1
-```
-
-店名と住所は各店舗の公式ページを参照しています。評点と評価件数は動作確認用のサンプル値です。ネット接続なしで実行できます。
-
-## 初期対象店舗
-
-店舗を増やす場合は、`ramen-shops.json` に店名、住所、公式ページ、デモ用の評点と評価件数を追加します。
-
-- 一風堂 梅田店（大阪市北区） [店舗公式ページ](https://stores.ippudo.com/1022)
-- 一蘭 道頓堀店別館（大阪市中央区） [店舗公式ページ](https://ichiran.com/shop/kinki/dotonbori-south/)
-- 天下一品 総本店（京都市左京区） [店舗公式ページ](https://www.tenkaippin.co.jp/shop/728/)
+A small collaborative project bringing together a data science developer in South Korea, an IT consultant at an international firm in Japan, and a private university in the Kansai region.
