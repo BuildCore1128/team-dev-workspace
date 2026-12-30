@@ -1,0 +1,13 @@
+{
+  "name": "team-dev-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "冷蔵庫にあるもので、何作る？ — 家にある食材と調味料から今日作れる料理を探す Web アプリ",
+  "scripts": {
+    "test": "node --test",
+    "e2e": "node tests/e2e/ui.e2e.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
