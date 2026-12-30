@@ -1,0 +1,166 @@
+(function () {
+  'use strict';
+
+  const { GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search } = window.RecipeApp;
+  const store = getLocalStorage(window);
+  let settings = loadSettings(store);
+  const seasonings = ITEMS.filter((item) => item.type === 'seasoning');
+  const genreLabels = new Map(GENRES.map(({ id, label }) => [id, label]));
+  const itemLabels = new Map(ITEMS.map(({ id, label }) => [id, label]));
+  const recipesById = new Map(RECIPES.map((recipe) => [recipe.id, recipe]));
+
+  const byId = (id) => document.getElementById(id);
+  const setupView = byId('setup-view');
+  const searchView = byId('search-view');
+  const recipeDetail = byId('recipe-detail');
+  const setupCancel = byId('setup-cancel');
+  const ingredientInput = byId('ingredient-input');
+  const results = byId('results');
+  const detailTitle = byId('detail-title');
+  let openedCard;
+
+  function element(tag, testId, text = '') {
+    const node = document.createElement(tag);
+    if (testId) node.dataset.testid = testId;
+    node.textContent = text;
+    return node;
+  }
+
+  function createChoices(container, options, testId) {
+    return options.map(({ id, label }) => {
+      const input = element('input', testId);
+      input.type = 'checkbox';
+      input.value = id;
+      const wrapper = document.createElement('label');
+      wrapper.append(input, element('span', null, label));
+      container.append(wrapper);
+      return input;
+    });
+  }
+
+  const genreChecks = createChoices(byId('genre-options'), GENRES, 'genre-checkbox');
+  const seasoningChecks = createChoices(byId('seasoning-options'), seasonings, 'seasoning-checkbox');
+
+  function showView(view, focusTarget) {
+    for (const section of [setupView, searchView, recipeDetail]) section.hidden = section !== view;
+    focusTarget?.focus();
+  }
+
+  function showSetup(focusTarget) {
+    for (const input of genreChecks) input.checked = settings.genres.includes(input.value);
+    for (const input of seasoningChecks) input.checked = settings.seasonings.includes(input.value);
+    setupCancel.hidden = !settings.configured;
+    showView(setupView, focusTarget);
+  }
+
+  function openSettings() {
+    showSetup(byId('setup-title'));
+  }
+
+  function updateSettingsSummary() {
+    const genres = settings.genres.map((id) => genreLabels.get(id)).join('、');
+    const selectedSeasonings = settings.seasonings.map((id) => itemLabels.get(id)).join('、');
+    byId('genre-summary').textContent = `好きなジャンル：${genres || '指定なし'}`;
+    byId('seasoning-summary').textContent = `調味料：${selectedSeasonings || '未登録'}`;
+  }
+
+  function checkedValues(inputs) {
+    return inputs.filter((input) => input.checked).map((input) => input.value);
+  }
+
+  function openRecipe(recipe, card) {
+    openedCard = card;
+    detailTitle.textContent = recipe.name;
+    byId('detail-minutes').textContent = `調理時間の目安：約${recipe.minutes}分`;
+    byId('detail-ingredients').replaceChildren(...recipe.ingredients.map(({ id, label, amount, kind }) => {
+      const name = id ? itemLabels.get(id) : label;
+      const optional = kind === 'optional' ? '（なくてもOK）' : '';
+      return element('li', 'detail-ingredient', `${name}\u3000${amount}${optional}`);
+    }));
+    byId('detail-steps').replaceChildren(...recipe.steps.map((step) => element('li', 'detail-step', step)));
+    showView(recipeDetail, detailTitle);
+  }
+
+  function recipeCard(recipe, preferred) {
+    const card = element('button', 'recipe-card');
+    card.type = 'button';
+    card.className = 'recipe-card';
+    card.dataset.recipeId = recipe.id;
+
+    const name = element('span', null, recipe.name);
+    name.className = 'recipe-name';
+    const meta = element('span', null, `${genreLabels.get(recipe.genre)}　約${recipe.minutes}分`);
+    meta.className = 'recipe-meta';
+    if (preferred) {
+      const badge = element('span', 'preferred-badge', '好みのジャンル');
+      badge.className = 'badge';
+      meta.append(' ', badge);
+    }
+    card.append(name, ' ', meta);
+    card.addEventListener('click', () => openRecipe(recipe, card));
+    return card;
+  }
+
+  function renderResults({ status, matches, preferred, unrecognized }) {
+    results.replaceChildren();
+    if (status === 'ok') {
+      const count = element('p', 'result-count', `作れる料理：${matches.length}品`);
+      count.className = 'result-count';
+      const list = document.createElement('div');
+      list.className = 'recipe-list';
+      list.append(...matches.map((id) => recipeCard(recipesById.get(id), preferred.includes(id))));
+      results.append(count, list);
+    } else if (status === 'no-match') {
+      const message = element('div', 'no-match');
+      message.className = 'notice';
+      const button = element('button', null, '調味料の設定を見直す');
+      button.type = 'button';
+      button.addEventListener('click', openSettings);
+      message.append(
+        element('p', null, '今ある材料では、作れる料理が見つかりませんでした。'),
+        element('p', null, 'ほかの食材や、家にある調味料を追加してみてください。'),
+        button,
+      );
+      results.append(message);
+    } else {
+      const message = element('div', 'empty-input', '食材を入力してください。例：卵、ご飯、玉ねぎ');
+      message.className = 'notice';
+      results.append(message);
+    }
+
+    if (unrecognized.length > 0) {
+      const notice = element('p', 'unrecognized-notice', `次の言葉は登録されていないため、使っていません：${unrecognized.join('、')}`);
+      notice.className = 'notice';
+      results.append(notice);
+    }
+    results.focus();
+  }
+
+  byId('setup-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const genres = checkedValues(genreChecks);
+    const seasonings = checkedValues(seasoningChecks);
+    if (genres.join(',') !== settings.genres.join(',') || seasonings.join(',') !== settings.seasonings.join(',')) {
+      results.replaceChildren();
+    }
+    settings = { ...settings, configured: true, genres, seasonings };
+    saveSettings(store, settings);
+    updateSettingsSummary();
+    showView(searchView, ingredientInput);
+  });
+
+  setupCancel.addEventListener('click', () => showView(searchView, ingredientInput));
+  byId('open-settings').addEventListener('click', openSettings);
+  byId('detail-back').addEventListener('click', () => showView(searchView, openedCard));
+  byId('search-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    renderResults(search({ input: ingredientInput.value, genres: settings.genres, seasonings: settings.seasonings }));
+  });
+
+  if (settings.configured) {
+    updateSettingsSummary();
+    showView(searchView);
+  } else {
+    showSetup();
+  }
+}());

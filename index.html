@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="家にある食材と調味料から、今日作れる料理を探すWebアプリです。">
+  <meta name="theme-color" content="#254d3c">
+  <title>冷蔵庫にあるもので、何作る？</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./src/catalog.js" defer></script>
+  <script src="./src/search.js" defer></script>
+  <script src="./src/storage.js" defer></script>
+  <script src="./src/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>冷蔵庫にあるもので、<wbr>何作る？</h1>
+  </header>
+
+  <main>
+    <noscript><p>このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+
+    <section class="panel" id="setup-view" data-testid="setup-view" aria-labelledby="setup-title" hidden>
+      <h2 id="setup-title" tabindex="-1">設定</h2>
+      <p>最初に、好きなジャンルと家にある調味料を教えてください。</p>
+      <form id="setup-form">
+        <fieldset>
+          <legend>好きなジャンル</legend>
+          <div class="choices" id="genre-options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>家にある調味料</legend>
+          <div class="choices" id="seasoning-options"></div>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="setup-save">設定を保存する</button>
+          <button type="button" id="setup-cancel" data-testid="setup-cancel" hidden>キャンセル</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="search-view" data-testid="search-view" aria-labelledby="search-title" hidden>
+      <h2 id="search-title">作れる料理を探す</h2>
+      <form class="search-form" id="search-form" autocomplete="off">
+        <label for="ingredient-input">冷蔵庫にある食材</label>
+        <input type="text" id="ingredient-input" data-testid="ingredient-input" placeholder="例：卵、ご飯、玉ねぎ"
+          enterkeyhint="search" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="primary" data-testid="search-button">作れる料理を探す</button>
+      </form>
+      <div class="settings">
+        <div data-testid="settings-summary">
+          <p id="genre-summary"></p>
+          <p id="seasoning-summary"></p>
+        </div>
+        <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
+      </div>
+      <div id="results" data-testid="results" tabindex="-1" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>
+      <h2 id="detail-title" data-testid="detail-title" tabindex="-1"></h2>
+      <p class="detail-time" id="detail-minutes" data-testid="detail-minutes"></p>
+      <h3>材料（1人分）</h3>
+      <ul class="ingredient-list" id="detail-ingredients"></ul>
+      <h3>作り方</h3>
+      <ol class="step-list" id="detail-steps"></ol>
+      <button type="button" id="detail-back" data-testid="detail-back">一覧にもどる</button>
+    </section>
+  </main>
+</body>
+</html>
