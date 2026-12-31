@@ -6,7 +6,7 @@ A small collaborative project bringing together a data science developer in Sout
 家にある食材と調味料から、今日作れる料理を探すWebアプリです。
 好きなジャンルを登録しておくと、作れる料理の中から好みに合うものを優先して表示します。
 
-**開発状況：企画・設計中**
+**開発状況：初版を実装済み（公開前）**
 
 ## 使い方
 
@@ -41,6 +41,19 @@ A small collaborative project bringing together a data science developer in Sout
 - HTML・CSS・JavaScriptで画面とレシピ検索を作ります。
 - 初回設定は `localStorage` に保存します。
 - デモはGitHub Pagesで公開する予定です。
+
+## 動かし方・確認方法
+
+- **使う:** `index.html` をブラウザで開くだけで動きます（サーバーもインストールも不要です）。
+- **自動テスト:** Node.js 22 以上で `npm test`。外部ライブラリは使いません。
+- **画面のテスト:** `npm run e2e`。Chrome または Edge を使い、`http` のサブパス（GitHub Pages と同じ形）と `file://` の両方で画面操作を確かめます。ブラウザが見つからないときは、環境変数 `E2E_BROWSER` に実行ファイルのパスを指定してください。
+- 仕様は `docs/SPEC.md`、進捗と決定事項は `docs/PROGRESS.md` にあります。
+
+## GitHub Pages で公開する手順
+
+1. この内容を GitHub の `main` に取り込みます。
+2. リポジトリの **Settings → Pages** で、Source を **Deploy from a branch**、Branch を **main** / **/(root)** にして保存します。
+3. 数分後に `https://<ユーザー名>.github.io/team-dev-workspace/` で開けることを確認します。
 
 ## 今後の追加候補
 

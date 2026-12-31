@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "files_changed",
+    "commands_run",
+    "deviations",
+    "open_questions",
+    "risks",
+    "not_verified"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "何を実装したかを 3〜8 文で。"
+    },
+    "files_changed": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "新規・変更したファイルのパス。"
+    },
+    "commands_run": {
+      "type": "array",
+      "description": "実際に実行したコマンドと結果。実行していないものは書かない。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "exit_code", "result"],
+        "properties": {
+          "command": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "result": { "type": "string", "description": "出力から読み取れる事実（例: tests 120 / pass 120 / fail 0）。" }
+        }
+      }
+    },
+    "deviations": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "仕様やプロンプトから外れた点、省いた点。なければ空配列。"
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "PM に判断してほしいこと。テストや仕様が誤りだと思う場合は根拠付きでここに書く。"
+    },
+    "risks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "気づいたリスク・既知の不具合。"
+    },
+    "not_verified": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "実行・確認できなかったこと（例: ブラウザが起動できず e2e を実行できなかった）。"
+    }
+  }
+}

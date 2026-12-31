@@ -1,0 +1,1051 @@
+{
+  "_note": "PM-owned oracle. DO NOT EDIT. search({input, seasonings, genres}) from src/search.js must deep-equal `expect`. matches/preferred are recipe ids in display order.",
+  "cases": [
+    {
+      "id": "G01",
+      "title": "README の例: 塩・油 + 卵・ご飯・玉ねぎ → 玉ねぎと卵のチャーハンのみ",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G02",
+      "title": "全調味料 + 卵だけ → 卵焼きのみ",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G03a",
+      "title": "全調味料 + 卵・ご飯・玉ねぎ・鶏肉 / 好み指定なし (時間→id順)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、鶏肉",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "cn-onion-egg-chahan",
+          "jp-oyakodon"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "chicken"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G03b",
+      "title": "同上 / 和食を優先",
+      "genres": [
+        "japanese"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、鶏肉",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "jp-oyakodon",
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [
+          "jp-tamagoyaki",
+          "jp-oyakodon"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "chicken"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G03c",
+      "title": "同上 / 中華を優先",
+      "genres": [
+        "chinese"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、鶏肉",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan",
+          "jp-tamagoyaki",
+          "jp-oyakodon"
+        ],
+        "preferred": [
+          "cn-onion-egg-chahan"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "chicken"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G03d",
+      "title": "同上 / 4ジャンルすべて選択 = 優先なしと同じ並び",
+      "genres": [
+        "korean",
+        "chinese",
+        "japanese",
+        "western"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、鶏肉",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "cn-onion-egg-chahan",
+          "jp-oyakodon"
+        ],
+        "preferred": [
+          "jp-tamagoyaki",
+          "cn-onion-egg-chahan",
+          "jp-oyakodon"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "chicken"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G04",
+      "title": "トマト・卵: 同じ10分は id 昇順 (cn-tomato-egg → jp-tamagoyaki)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "トマト、卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "tomato",
+          "egg"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G05a",
+      "title": "豚肉・キムチ・ご飯・卵 / 優先なし",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "豚肉、キムチ、ご飯、卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "kr-kimchi-chahan",
+          "kr-pork-kimchi"
+        ],
+        "preferred": [],
+        "recognized": [
+          "pork",
+          "kimchi",
+          "rice",
+          "egg"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G05b",
+      "title": "同上 / 韓国料理を優先",
+      "genres": [
+        "korean"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "豚肉、キムチ、ご飯、卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "kr-kimchi-chahan",
+          "kr-pork-kimchi",
+          "jp-tamagoyaki"
+        ],
+        "preferred": [
+          "kr-kimchi-chahan",
+          "kr-pork-kimchi"
+        ],
+        "recognized": [
+          "pork",
+          "kimchi",
+          "rice",
+          "egg"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G06",
+      "title": "調味料なし → 該当なし",
+      "genres": [],
+      "seasonings": [],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G07",
+      "title": "調味料名を食材欄に書いても使える",
+      "genres": [],
+      "seasonings": [],
+      "input": "卵、ご飯、玉ねぎ、塩、油",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "salt",
+          "oil"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G08",
+      "title": "表記ゆれ: ひらがな・カタカナ",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "タマゴ、ごはん、たまねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G09",
+      "title": "表記ゆれ: 半角カナ・漢字",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "ﾀﾏｺﾞ、ごはん、玉葱",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G10",
+      "title": "未登録の食材は無視せず unrecognized に出す",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵、ご飯、玉ねぎ、にんじん",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "にんじん"
+        ]
+      }
+    },
+    {
+      "id": "G11",
+      "title": "空入力",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "",
+      "expect": {
+        "status": "empty-input",
+        "matches": [],
+        "preferred": [],
+        "recognized": [],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G12",
+      "title": "区切り記号と空白だけの入力も空入力",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "、，  　;/・。\n",
+      "expect": {
+        "status": "empty-input",
+        "matches": [],
+        "preferred": [],
+        "recognized": [],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G13",
+      "title": "重複入力は1つにまとめる (卵/たまご)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵、卵、たまご、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G14",
+      "title": "入力順は結果に影響しない",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "玉ねぎ、卵、ご飯",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "onion",
+          "egg",
+          "rice"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G15",
+      "title": "存在しない調味料IDは無視",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "no-such-id"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G16",
+      "title": "調味料欄に食材IDを入れても調味料扱いしない",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "egg"
+      ],
+      "input": "ご飯、玉ねぎ",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G17",
+      "title": "好みのジャンルは除外条件ではない (韓国を選んでも中華が出る)",
+      "genres": [
+        "korean"
+      ],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G18",
+      "title": "区切り文字いろいろ (半角/全角カンマ・セミコロン・スラッシュ・改行)",
+      "genres": [],
+      "seasonings": [],
+      "input": "卵,ご飯，玉ねぎ;塩／油\n",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "salt",
+          "oil"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G19",
+      "title": "HTML風の入力はただの未登録文字列 (記号で分割される)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "<img src=x onerror=alert(1)>、卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "<img",
+          "src=x",
+          "onerror=alert(1)>"
+        ]
+      }
+    },
+    {
+      "id": "G20",
+      "title": "未登録だけ → no-match",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "にんじん",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [],
+        "unrecognized": [
+          "にんじん"
+        ]
+      }
+    },
+    {
+      "id": "G21a",
+      "title": "13食材すべて + 全調味料 → 10品すべて / 優先なし",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、豚肉、鶏肉、キムチ、ねぎ、トマト、豆腐、わかめ、スパゲッティ、ソーセージ、チーズ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "jp-tofu-miso-soup",
+          "kr-egg-soup",
+          "kr-kimchi-chahan",
+          "west-cheese-omelet",
+          "cn-onion-egg-chahan",
+          "kr-pork-kimchi",
+          "west-napolitan",
+          "jp-oyakodon"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "pork",
+          "chicken",
+          "kimchi",
+          "green-onion",
+          "tomato",
+          "tofu",
+          "wakame",
+          "spaghetti",
+          "sausage",
+          "cheese"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G21b",
+      "title": "同上 / 洋食を優先",
+      "genres": [
+        "western"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、豚肉、鶏肉、キムチ、ねぎ、トマト、豆腐、わかめ、スパゲッティ、ソーセージ、チーズ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "west-cheese-omelet",
+          "west-napolitan",
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "jp-tofu-miso-soup",
+          "kr-egg-soup",
+          "kr-kimchi-chahan",
+          "cn-onion-egg-chahan",
+          "kr-pork-kimchi",
+          "jp-oyakodon"
+        ],
+        "preferred": [
+          "west-cheese-omelet",
+          "west-napolitan"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "pork",
+          "chicken",
+          "kimchi",
+          "green-onion",
+          "tomato",
+          "tofu",
+          "wakame",
+          "spaghetti",
+          "sausage",
+          "cheese"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G21c",
+      "title": "同上 / 韓国+和食を優先 (優先グループ内も 時間→id 順)",
+      "genres": [
+        "korean",
+        "japanese"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵、ご飯、玉ねぎ、豚肉、鶏肉、キムチ、ねぎ、トマト、豆腐、わかめ、スパゲッティ、ソーセージ、チーズ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "jp-tofu-miso-soup",
+          "kr-egg-soup",
+          "kr-kimchi-chahan",
+          "kr-pork-kimchi",
+          "jp-oyakodon",
+          "cn-tomato-egg",
+          "west-cheese-omelet",
+          "cn-onion-egg-chahan",
+          "west-napolitan"
+        ],
+        "preferred": [
+          "jp-tamagoyaki",
+          "jp-tofu-miso-soup",
+          "kr-egg-soup",
+          "kr-kimchi-chahan",
+          "kr-pork-kimchi",
+          "jp-oyakodon"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "pork",
+          "chicken",
+          "kimchi",
+          "green-onion",
+          "tomato",
+          "tofu",
+          "wakame",
+          "spaghetti",
+          "sausage",
+          "cheese"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G22",
+      "title": "全角英字・大文字小文字 (SPAGHETTI は解決、Onion は未登録)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "ＳＰＡＧＨＥＴＴＩ、玉ねぎ、ソーセージ、Onion",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "west-napolitan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "spaghetti",
+          "onion",
+          "sausage"
+        ],
+        "unrecognized": [
+          "Onion"
+        ]
+      }
+    },
+    {
+      "id": "G23",
+      "title": "空白区切り",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "トマト 卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "tomato",
+          "egg"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G24",
+      "title": "同じ食材の表記違いは recognized に1つだけ",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "たまご、タマゴ、ﾀﾏｺﾞ、卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G25",
+      "title": "未登録の重複は1つにまとめる (ニンジン=にんじん)、最初の表記を残す",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "人参、にんじん、ニンジン、卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "人参",
+          "にんじん"
+        ]
+      }
+    },
+    {
+      "id": "G26",
+      "title": "調味料配列の重複・順不同は無影響",
+      "genres": [],
+      "seasonings": [
+        "oil",
+        "salt",
+        "salt"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G27",
+      "title": "好みジャンルに存在しないIDが混ざっても無視",
+      "genres": [
+        "no-such-genre",
+        "chinese"
+      ],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [
+          "cn-onion-egg-chahan"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "G28",
+      "title": "Object.prototype の名前を入力しても未登録語として扱う (素朴なオブジェクトで索引を作ると壊れる)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "__proto__、constructor、toString、卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "__proto__",
+          "constructor",
+          "toString"
+        ]
+      }
+    },
+    {
+      "id": "G29",
+      "title": "seasonings に Object.prototype の名前が混ざっても無視",
+      "genres": [
+        "__proto__",
+        "toString"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "__proto__",
+        "constructor"
+      ],
+      "input": "卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    }
+  ]
+}

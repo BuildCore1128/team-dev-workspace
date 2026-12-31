@@ -1,0 +1,536 @@
+{
+  "_note": "PM-owned contract. DO NOT EDIT. src/catalog.js exports GENRES, ITEMS, RECIPES that must match this file: genres/items (id,type,label) and recipes (id,name,genre,minutes,required,ingredients). Ingredient order inside a recipe is free. ITEMS[].aliases and RECIPES[].steps are authored by Codex and validated by other tests.",
+  "version": 1,
+  "genres": [
+    {
+      "id": "korean",
+      "label": "韓国料理"
+    },
+    {
+      "id": "chinese",
+      "label": "中華料理"
+    },
+    {
+      "id": "japanese",
+      "label": "和食"
+    },
+    {
+      "id": "western",
+      "label": "洋食"
+    }
+  ],
+  "items": [
+    {
+      "id": "egg",
+      "type": "ingredient",
+      "label": "卵"
+    },
+    {
+      "id": "rice",
+      "type": "ingredient",
+      "label": "ご飯"
+    },
+    {
+      "id": "onion",
+      "type": "ingredient",
+      "label": "玉ねぎ"
+    },
+    {
+      "id": "pork",
+      "type": "ingredient",
+      "label": "豚肉"
+    },
+    {
+      "id": "chicken",
+      "type": "ingredient",
+      "label": "鶏肉"
+    },
+    {
+      "id": "kimchi",
+      "type": "ingredient",
+      "label": "キムチ"
+    },
+    {
+      "id": "green-onion",
+      "type": "ingredient",
+      "label": "ねぎ"
+    },
+    {
+      "id": "tomato",
+      "type": "ingredient",
+      "label": "トマト"
+    },
+    {
+      "id": "tofu",
+      "type": "ingredient",
+      "label": "豆腐"
+    },
+    {
+      "id": "wakame",
+      "type": "ingredient",
+      "label": "わかめ"
+    },
+    {
+      "id": "spaghetti",
+      "type": "ingredient",
+      "label": "スパゲッティ"
+    },
+    {
+      "id": "sausage",
+      "type": "ingredient",
+      "label": "ソーセージ"
+    },
+    {
+      "id": "cheese",
+      "type": "ingredient",
+      "label": "チーズ"
+    },
+    {
+      "id": "salt",
+      "type": "seasoning",
+      "label": "塩"
+    },
+    {
+      "id": "oil",
+      "type": "seasoning",
+      "label": "油"
+    },
+    {
+      "id": "soy-sauce",
+      "type": "seasoning",
+      "label": "しょうゆ"
+    },
+    {
+      "id": "miso",
+      "type": "seasoning",
+      "label": "みそ"
+    },
+    {
+      "id": "ketchup",
+      "type": "seasoning",
+      "label": "ケチャップ"
+    },
+    {
+      "id": "sugar",
+      "type": "seasoning",
+      "label": "砂糖"
+    },
+    {
+      "id": "pepper",
+      "type": "seasoning",
+      "label": "こしょう"
+    },
+    {
+      "id": "mirin",
+      "type": "seasoning",
+      "label": "みりん"
+    },
+    {
+      "id": "sesame-oil",
+      "type": "seasoning",
+      "label": "ごま油"
+    },
+    {
+      "id": "chicken-stock",
+      "type": "seasoning",
+      "label": "鶏がらスープの素"
+    },
+    {
+      "id": "dashi",
+      "type": "seasoning",
+      "label": "だし"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "kr-pork-kimchi",
+      "name": "豚キムチ炒め",
+      "genre": "korean",
+      "minutes": 15,
+      "required": [
+        "kimchi",
+        "oil",
+        "pork",
+        "soy-sauce"
+      ],
+      "ingredients": [
+        {
+          "id": "pork",
+          "amount": "100g"
+        },
+        {
+          "id": "kimchi",
+          "amount": "80g"
+        },
+        {
+          "id": "oil",
+          "amount": "小さじ1"
+        },
+        {
+          "id": "soy-sauce",
+          "amount": "小さじ1/2"
+        },
+        {
+          "label": "白ごま",
+          "amount": "少々",
+          "kind": "optional"
+        }
+      ]
+    },
+    {
+      "id": "kr-kimchi-chahan",
+      "name": "キムチチャーハン",
+      "genre": "korean",
+      "minutes": 10,
+      "required": [
+        "egg",
+        "kimchi",
+        "rice",
+        "sesame-oil",
+        "soy-sauce"
+      ],
+      "ingredients": [
+        {
+          "id": "rice",
+          "amount": "200g"
+        },
+        {
+          "id": "kimchi",
+          "amount": "50g"
+        },
+        {
+          "id": "egg",
+          "amount": "1個"
+        },
+        {
+          "id": "sesame-oil",
+          "amount": "小さじ1"
+        },
+        {
+          "id": "soy-sauce",
+          "amount": "小さじ1/2"
+        },
+        {
+          "label": "白ごま",
+          "amount": "少々",
+          "kind": "optional"
+        }
+      ]
+    },
+    {
+      "id": "kr-egg-soup",
+      "name": "韓国風卵スープ",
+      "genre": "korean",
+      "minutes": 10,
+      "required": [
+        "chicken-stock",
+        "egg",
+        "green-onion",
+        "salt",
+        "sesame-oil"
+      ],
+      "ingredients": [
+        {
+          "id": "egg",
+          "amount": "1個"
+        },
+        {
+          "id": "green-onion",
+          "amount": "10cm"
+        },
+        {
+          "id": "chicken-stock",
+          "amount": "小さじ1"
+        },
+        {
+          "id": "sesame-oil",
+          "amount": "小さじ1/2"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "label": "水",
+          "amount": "250ml",
+          "kind": "assumed"
+        }
+      ]
+    },
+    {
+      "id": "cn-onion-egg-chahan",
+      "name": "玉ねぎと卵のチャーハン",
+      "genre": "chinese",
+      "minutes": 15,
+      "required": [
+        "egg",
+        "oil",
+        "onion",
+        "rice",
+        "salt"
+      ],
+      "ingredients": [
+        {
+          "id": "rice",
+          "amount": "200g"
+        },
+        {
+          "id": "egg",
+          "amount": "1個"
+        },
+        {
+          "id": "onion",
+          "amount": "1/4個"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "id": "oil",
+          "amount": "大さじ1"
+        }
+      ]
+    },
+    {
+      "id": "cn-tomato-egg",
+      "name": "トマトと卵の炒め物",
+      "genre": "chinese",
+      "minutes": 10,
+      "required": [
+        "egg",
+        "oil",
+        "salt",
+        "sugar",
+        "tomato"
+      ],
+      "ingredients": [
+        {
+          "id": "tomato",
+          "amount": "1個"
+        },
+        {
+          "id": "egg",
+          "amount": "2個"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "id": "oil",
+          "amount": "大さじ1"
+        },
+        {
+          "id": "sugar",
+          "amount": "小さじ1"
+        }
+      ]
+    },
+    {
+      "id": "jp-oyakodon",
+      "name": "親子丼",
+      "genre": "japanese",
+      "minutes": 25,
+      "required": [
+        "chicken",
+        "egg",
+        "mirin",
+        "onion",
+        "rice",
+        "soy-sauce",
+        "sugar"
+      ],
+      "ingredients": [
+        {
+          "id": "chicken",
+          "amount": "80g"
+        },
+        {
+          "id": "egg",
+          "amount": "2個"
+        },
+        {
+          "id": "onion",
+          "amount": "1/4個"
+        },
+        {
+          "id": "rice",
+          "amount": "200g"
+        },
+        {
+          "id": "soy-sauce",
+          "amount": "大さじ1"
+        },
+        {
+          "id": "mirin",
+          "amount": "大さじ1"
+        },
+        {
+          "id": "sugar",
+          "amount": "小さじ1"
+        },
+        {
+          "label": "水",
+          "amount": "100ml",
+          "kind": "assumed"
+        },
+        {
+          "label": "三つ葉",
+          "amount": "少々",
+          "kind": "optional"
+        }
+      ]
+    },
+    {
+      "id": "jp-tamagoyaki",
+      "name": "卵焼き",
+      "genre": "japanese",
+      "minutes": 10,
+      "required": [
+        "egg",
+        "oil",
+        "salt",
+        "sugar"
+      ],
+      "ingredients": [
+        {
+          "id": "egg",
+          "amount": "2個"
+        },
+        {
+          "id": "sugar",
+          "amount": "小さじ1"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "id": "oil",
+          "amount": "少々"
+        }
+      ]
+    },
+    {
+      "id": "jp-tofu-miso-soup",
+      "name": "豆腐とわかめのみそ汁",
+      "genre": "japanese",
+      "minutes": 10,
+      "required": [
+        "dashi",
+        "miso",
+        "tofu",
+        "wakame"
+      ],
+      "ingredients": [
+        {
+          "id": "tofu",
+          "amount": "1/4丁"
+        },
+        {
+          "id": "wakame",
+          "amount": "乾燥ひとつまみ"
+        },
+        {
+          "id": "miso",
+          "amount": "大さじ1"
+        },
+        {
+          "id": "dashi",
+          "amount": "小さじ1/2"
+        },
+        {
+          "label": "水",
+          "amount": "200ml",
+          "kind": "assumed"
+        }
+      ]
+    },
+    {
+      "id": "west-napolitan",
+      "name": "ナポリタン",
+      "genre": "western",
+      "minutes": 20,
+      "required": [
+        "ketchup",
+        "oil",
+        "onion",
+        "salt",
+        "sausage",
+        "spaghetti"
+      ],
+      "ingredients": [
+        {
+          "id": "spaghetti",
+          "amount": "100g"
+        },
+        {
+          "id": "onion",
+          "amount": "1/4個"
+        },
+        {
+          "id": "sausage",
+          "amount": "2本"
+        },
+        {
+          "id": "ketchup",
+          "amount": "大さじ3"
+        },
+        {
+          "id": "oil",
+          "amount": "小さじ1"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "label": "水",
+          "amount": "1L（ゆで湯）",
+          "kind": "assumed"
+        },
+        {
+          "label": "粉チーズ",
+          "amount": "少々",
+          "kind": "optional"
+        }
+      ]
+    },
+    {
+      "id": "west-cheese-omelet",
+      "name": "チーズオムレツ",
+      "genre": "western",
+      "minutes": 10,
+      "required": [
+        "cheese",
+        "egg",
+        "oil",
+        "pepper",
+        "salt"
+      ],
+      "ingredients": [
+        {
+          "id": "egg",
+          "amount": "2個"
+        },
+        {
+          "id": "cheese",
+          "amount": "30g"
+        },
+        {
+          "id": "salt",
+          "amount": "少々"
+        },
+        {
+          "id": "pepper",
+          "amount": "少々"
+        },
+        {
+          "id": "oil",
+          "amount": "小さじ1"
+        }
+      ]
+    }
+  ]
+}
