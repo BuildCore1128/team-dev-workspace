@@ -21,7 +21,7 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 | `npm start` が「ポートは使用中」で終わる | 8080 を別のプログラムが使っている | `npm start -- --port 8090`、または環境変数 `PORT` | 未確認（`scripts/serve.js` の仕様） |
 | `npm start` で開いたページが `403 Forbidden` | リポジトリのパスに、Windows の短い名前（`ABCDEF~1` のような 8.3 形式）が含まれると、以前の版のサーバーは配信先を「リポジトリの外」と誤判定した | 最新の版にする（修正済み）。直らないときは `npm start -- --root <リポジトリの絶対パス>` | 確認済み（短い名前のパスで再現し、修正後に 200 になることを実測。`tests/unit/serve.test.js` に回帰テスト） |
 | `npm start` で `pm-tools/…` や `scripts/…` や `.env` を開こうとすると 403 | 設計どおり。開発用サーバーは、隠しファイル（`.` で始まる名前）、`node_modules`、`pm-tools`、`scripts`、リポジトリの外を指す `..`・シンボリックリンク・ジャンクションを配信しない（鍵や AI の設定が、ブラウザから見えないようにするため）。それ以外のファイル（`docs/` など）は配信する | これは **開発用で、公開用ではない**。`127.0.0.1` だけで待ち受ける。外に公開しない | 確認済み（`tests/unit/serve.test.js`） |
-| 日本語がコマンドプロンプトで文字化けする | `cmd.exe` の文字コード | PowerShell か Windows Terminal を使う。`start.cmd` は ASCII だけで書いてある | 未確認 |
+| 日本語がコマンドプロンプトで文字化けする | `cmd.exe` の文字コード | PowerShell か Windows Terminal を使う。`start.cmd` は ASCII だけで書いてある | 未確認（`start.cmd` は本物の `cmd.exe` で実行して起動を確認した。文字化けの再現はしていない） |
 | `git clone` した直後に、ファイルが「変更済み」と出る | 改行コード（Windows の `core.autocrlf=true`）。リポジトリの中身は LF | 見かけだけの差。`git status` が空なら問題なし。`git diff` に差が出るなら `git add --renormalize .` は **しない**（相談する） | 確認済み（リポジトリは LF、`autocrlf=true` の PC では作業ツリーが CRLF になる） |
 | `gh` の操作で 403 | 書き込み権限が無い | リポジトリ管理者（CEO）に、共同編集者として招待してもらう。**権限を回避しない** | 確認済み（過去に 403 を実際に確認） |
 | `git push` が `main` で拒否される | `main` は保護されている | ブランチを作って push し、PR を出す。Merge は管理者だけ | 確認済み |
@@ -43,6 +43,7 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 
 | 環境 | 結果 |
 | --- | --- |
-| Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーで `npm test` 257 件成功、`npm run e2e` 52 件成功。`git clone` した空のディレクトリでの検証結果は PR に記載 |
-| macOS、Linux | **未確認**（開発 PC が Windows のみ）。CI（GitHub Actions）の結果で確認する |
+| Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーと、GitHub から `git clone` した空のディレクトリの両方で、`npm test` 257 件、`npm run e2e` 52 件、ハーネスの部品の試験 38 件（1 件スキップ）が成功。詳細は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt` |
+| Ubuntu、macOS（GitHub Actions のランナー）、Node 22・24 | `npm test` 257 件（Windows 専用の 1 件をスキップ）、ハーネスの部品の試験 38 件（1 件スキップ）、画面テスト 52 件（Ubuntu は Chrome、macOS は Chrome）が成功（PR #11 の CI、2026-12-31） |
+| 人が操作する macOS・Linux の PC | **未確認**（`start.sh` の実行、`--open` によるブラウザの自動起動は、まだ誰も試していない。CI は実行しない） |
 | Safari、Firefox、スマートフォン実機、Windows の日本語入力での実操作 | **未確認** |

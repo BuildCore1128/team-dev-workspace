@@ -37,7 +37,7 @@
 | H1 | ハーネスの移植性（設定の既定値、環境変数ファイル、AI の子プロセスに渡す鍵の許可リスト、Google 系の鍵の検出、OS 別の実行ファイル・ブラウザの検出、`doctor`） | `pm-tools/harness/**`, `pm-tools/.env.example` | 指示書 `pm-tools/ops/briefs/H1-harness-portability.md` の完了条件。PM が実差分・再実行・変異で判定 | 合格（2026-12-31）。指摘 4 件は H3 で修正。下の「H1〜H3」 |
 | H2 | 開発環境（依存なしの開発サーバー、環境確認、起動ファイル、`.env.example`、`.npmrc`、`.nvmrc`、npm scripts、GitHub Actions の CI） | `scripts/`, `start.cmd`, `start.sh`, `.github/workflows/ci.yml`, `package.json`（`scripts`・`engines` のみ）, `tests/unit/` ほか | 指示書 `pm-tools/ops/briefs/H2-dev-environment.md` の完了条件 | 合格（2026-12-31）。指摘 1 件は H3 で修正 |
 | H3 | H1・H2 のレビュー指摘の修正（Windows の 8.3 短縮名を含むパスで `GET /` が 403、空の環境変数、`.env.example` のまま使うと全コマンドが失敗、未テストの 2 か所） | `scripts/serve.js`, `pm-tools/harness/lib/{config,proc}.mjs` ほか 6 ファイル | 指示書 `pm-tools/ops/briefs/H3-fixes-from-review.md` | 合格（2026-12-31） |
-| HD | 引き継ぎ文書（PM が執筆）: `HANDOVER.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md`、`docs/TROUBLESHOOTING.md`、`.github/pull_request_template.md`、`README.md`、`pm-tools/README.md` | 文書のみ | 手順どおりに、空のディレクトリから clone して動くこと（実測は下の「引き継ぎ PR の検証」） | 検証後に記入 |
+| HD | 引き継ぎ文書（PM が執筆）: `HANDOVER.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md`、`docs/TROUBLESHOOTING.md`、`.github/pull_request_template.md`、`README.md`、`pm-tools/README.md` | 文書のみ | 手順どおりに、空のディレクトリから clone して動くこと（実測は下の「引き継ぎ PR #11 の検証」） | 合格（2026-12-31、PM が実測）。下の「引き継ぎ PR #11 の検証」 |
 
 ## 決定事項
 
@@ -245,8 +245,23 @@ PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM �
 | H2 の実行 | `npm test`（通常の隔離あり）256 件中 256 件成功（既存 233 + 新規 23）。`start.sh` は `sh -n`・`bash -n` で構文 OK。`start.cmd` は CRLF、`start.sh` は LF。起動ファイルは ASCII のみ |
 | PM が見つけた不具合（Codex のテストは見逃した） | ①開発サーバーが、リポジトリのパスに Windows の 8.3 短縮名を含むと `GET /` で 403 を返す（`realpathSync` の JS 版は短縮名を展開せず、`.native` と非同期版は展開するため、比較が食い違う。PM が原因を実測で特定）。②`pm-tools/.env.example` をそのままコピーすると、`HARNESS_ALLOWED_REPOS=` の空値が「設定あり」と扱われ、ハーネスの全コマンドが失敗。③`runChild` の `detached`（POSIX のプロセスグループ）と `doctor` の伏せ字処理が、1 行消してもテストが落ちない。④`.env.example` のコメントの不整合。→ 4 件とも H3 に指示 |
 | H3 の実行 | `npm test` 257 件中 257 件成功（スキップ 0）。ハーネスの単体試験 38 件中 37 件成功・1 件スキップ（POSIX 専用）。`.env.example` を無修正でコピーして `status`・`doctor` とも終了コード 0。8.3 短縮名ルートの開発サーバーで `GET /` が 200 |
-| H3 の検出力（PM が 1 行ずつ壊した 9 種の変異） | 8 種を検出。残り 1 種（`runChild` が `spawnOptions` を使わなくなる）は、Windows では動作が変わらない同値変異。POSIX では、`selftest/unit.mjs` の「プロセスグループごと止める」試験が検出するはずだが、**macOS・Linux では未実行のため未確認**（CI の初回実行で確認する。`pm-tools/harness/BACKLOG.md` #17） |
+| H3 の検出力（PM が 1 行ずつ壊した 9 種の変異） | 8 種を検出。残り 1 種（`runChild` が `spawnOptions` を使わなくなる）は、Windows では動作が変わらない同値変異。POSIX では、`selftest/unit.mjs` の「プロセスグループごと止める」試験が検出するはずだが、CI の Ubuntu・macOS では、POSIX 専用の「プロセスグループごと止める」試験が成功した（この変異をそのまま入れた CI は、実行していないので、変異を **検出するかは未確認**。`pm-tools/harness/BACKLOG.md` #17） |
 | ハーネスの統合試験（偽の AI、本物の git・プロセス） | 引き継ぎ後の作業ツリーで 38 件中 38 件成功（失敗 0、スキップ 0、約 19 分、Windows）。macOS・Linux では未実行（CI の手動実行 `harness-integration` で確認できる） |
 | 画面の試験 | `npm run e2e`: 52 シナリオ中 52 成功（Edge 159。http サブパスと file://） |
 
 Codex のサンドボックス内では、`npm test` が子プロセスの起動（`spawn EPERM`）で動かず、Codex は `--test-isolation=none` で代替した。PM が通常の環境で、隔離ありのまま再実行した値を上に書いた。
+
+### 引き継ぎ PR #11 の検証（2026-12-31、PM が自分で実行した実測）
+
+詳細な実行記録は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt`。対象は、`main`（`6e76608`）の上の 4 コミット（先頭 `33e5577`）。
+
+| 確認 | 結果 |
+| --- | --- |
+| GitHub から、空のディレクトリへ `git clone`（この PC の作業ツリーのファイルは使わない） | 追跡ファイル 126、変更 0。`npm run setup`（何も書かない）→ `npm test` **257 / 257**（隔離あり）→ `npm run e2e` **52 / 52**（Edge 159）→ `npm run harness:test` **37 成功・1 スキップ・失敗 0** → `npm run harness:doctor` 終了コード 0。実行後も変更 0 |
+| 開発サーバー（`npm start`）と実ブラウザ | `127.0.0.1:8080` だけで待ち受け。ファイルは 200、`.git`・`.env`・`pm-tools`・`scripts`・`node_modules`・`..` は 403、POST は 405。Edge で実際に開き、設定 → 「卵、ご飯、玉ねぎ」の検索 → 料理カードの表示、ページの例外 0（7 項目成功）。ポート使用中のメッセージ、`--port`、`PORT` も確認。`start.cmd`（`--open` だけ除いた複製）は本物の `cmd.exe` で起動して 200 |
+| CI（GitHub Actions、実行 `52974641424`） | **9 ジョブ成功**（`harness-integration` は手動実行専用でスキップ）。Ubuntu・Windows・macOS × Node 22・24 の `npm test` と、ハーネスの部品の試験。3 OS の画面テストは 52 / 52（Ubuntu: Chrome、macOS: Chrome、Windows: Edge）。Ubuntu・macOS で、POSIX 専用の「プロセスグループごと止める」試験も成功。警告・注意なし |
+| 秘密情報・個人情報の検査（全履歴） | `main`、`develop`、`release/ceo-review-v1`（Merge 済み）、この PR のブランチの履歴にあるテキストファイルの全版 161 個（画像などのバイナリは除く）と、全 29 コミットの作者・コミッター・メッセージを、鍵の形、この PC の鍵置き場と環境変数の値、OS のユーザー名・短縮名・個人フォルダ名、メールアドレス、個人のパスで検索。**ファイルの内容の該当は 0 件**。履歴は書き換えない。作者メールの扱いは CEO に別途報告した |
+
+発見して、BACKLOG に積んだもの: 単一ブランチ・浅い clone では、`doctor` が `NG 基準ブランチ` とだけ出して直し方を示さない（#18。通常の clone では起きない）。
+
+未確認（実行していない）: `start.sh` の実行と `--open` の自動起動、`start.cmd` / `start.sh` のダブルクリック、Windows 以外でのハーネスの統合試験（#17）、本物の AI を呼ぶ実機試験と、ハーネス経由の本物の push・PR、Windows の日本語入力、Safari・Firefox・スマートフォン実機、GitHub Pages。製品の「本番ビルド」は、ビルド工程がないため該当なし（D19）。

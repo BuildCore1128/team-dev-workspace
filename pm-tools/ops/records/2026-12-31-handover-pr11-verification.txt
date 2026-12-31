@@ -1,0 +1,42 @@
+引き継ぎ PR #11 の検証記録（2026-12-31、JST。PM が自分で実行した実測。Codex の報告ではない）
+対象: ブランチ chore/handover-portability の 33e5577（origin/main = 6e76608 の上の 4 コミット）
+
+[1] 空のディレクトリでの git clone（GitHub から。この PC の作業ツリーのファイルは使っていない）
+- 手順: README のとおり、通常の git clone → git switch chore/handover-portability
+- clone 直後: 追跡ファイル 126、変更 0。.env・node_modules・package-lock.json なし
+- npm run setup: 終了コード 0（Node 24.18.0 OK、e2e ブラウザ = Edge）。実行後も変更 0（何も書かない）
+- npm test（子プロセスの隔離あり）: tests 257 / pass 257 / fail 0 / skipped 0
+- npm run e2e: Edg/159.0.4402.78、52 scenarios, 52 passed, 0 failed
+- npm run harness:test: tests 38 / pass 37 / fail 0 / skipped 1（POSIX 専用の試験）
+- npm run harness:doctor: 終了コード 0（問題なし）。鍵の値は出力に出ない
+- 全部実行したあとの git status: 変更 0
+- 発見: --single-branch、または --depth 1 --branch <ブランチ> で clone すると origin/main が無く、doctor が「NG 基準ブランチ」とだけ出して終了コード 1。
+  git fetch origin main:refs/remotes/origin/main のあとは終了コード 0（実測）。通常の clone では起きない。直し方を出す改善は BACKLOG #18。
+
+[2] 開発サーバー（npm start）と実ブラウザ
+- 127.0.0.1:8080 だけで待ち受け（netstat で確認）。起動メッセージ: 開発サーバーを起動しました。http://127.0.0.1:8080/
+- 200: / /index.html /styles.css /src/app.js /src/planner.js /docs/SPEC.md（Content-Type は text/html・text/css・text/javascript・text/markdown）
+- 403: /.git/config /.env /.env.example /pm-tools/README.md /scripts/serve.js /node_modules/x、%2e%2e による親ディレクトリ、..%5c によるバックスラッシュの親ディレクトリ
+- POST は 405、HEAD は 200。ヘッダー Cache-Control: no-store、X-Content-Type-Options: nosniff
+- 実ブラウザ（Edge 159、DevTools Protocol）でこのサーバーのページを開いた: 7 項目すべて成功
+  （題名、src/*.js の読み込みと実行、初回は設定画面、設定を保存すると検索画面、「卵、ご飯、玉ねぎ」の検索で料理カードが出る、ページの例外 0、CSP の meta あり）
+  結果の目視（スクリーンショット）: 作れる料理 2 品、あと少しで作れる料理 5 件、買い足しの提案が出ていた
+- ポートが使用中のとき: 終了コード 1 と「ポート 8123 は使用中です。--port で変更してください。」。--port と PORT 環境変数は有効
+- start.cmd: --open だけを除いた複製を、本物の cmd.exe で実行 → 環境確認の表示のあとサーバーが起動し、GET / が 200（複製は削除済み）
+- start.sh: sh -n で構文 OK、git のモードは 100755。実行はしていない（この PC は Windows のみ）
+- 止めたもの: 自分が起動した開発サーバーだけ（タスク ID／PID で停止）。停止後、8080・8123・8124 は空き
+
+[3] CI（GitHub Actions。実行 52974641424、33e5577）
+- 9 ジョブ成功、harness-integration は手動実行専用のためスキップ。ログに警告・注意なし。所要 10〜65 秒
+- test（Ubuntu・Windows・macOS × Node 22.24.0 と 24.x）
+  - npm test: Ubuntu と macOS は tests 257 / pass 256 / fail 0 / skipped 1（Windows の 8.3 短縮名の試験。Windows 専用）、Windows は 257 / 257
+  - ハーネスの部品の試験: 3 OS とも tests 38 / pass 37 / fail 0 / skipped 1（Ubuntu・macOS は Windows 専用の killTree を、Windows は POSIX 専用を、スキップ）
+  - Ubuntu・macOS で、runChild のプロセスグループごとの停止（killTree: POSIX）と spawnOptions の試験が成功
+- e2e: Ubuntu（Chrome 159、--no-sandbox の包み）、macOS（Chrome 159）、Windows（Edge 159）とも 52 scenarios, 52 passed, 0 failed
+
+[4] 未確認（実行していない）
+- start.sh の実行、--open によるブラウザの自動起動、start.cmd / start.sh のダブルクリック（ここでの start.cmd は cmd.exe 経由の確認）
+- ハーネスの統合試験の macOS・Linux での実行（CI の手動ジョブ harness-integration）
+- 本物の AI（Claude・Codex）を呼ぶ実機試験（live-smoke）。ハーネス経由の本物の push と gh pr create
+- Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機、GitHub Pages
+- 製品の「本番ビルド」: ビルド工程が無い（静的ファイルをそのまま配信する）ため、該当なし
