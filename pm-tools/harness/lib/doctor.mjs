@@ -67,6 +67,11 @@ export function doctor(cfg, store, { envFiles = [], checkLogin = false } = {}) {
   const repoOk = fs.existsSync(cfg.repo) && git(['rev-parse', '--git-dir']).code === 0;
   add('リポジトリ', repoOk);
   if (repoOk) {
+    const author = git(['var', 'GIT_AUTHOR_IDENT']).code;
+    const committer = git(['var', 'GIT_COMMITTER_IDENT']).code;
+    const identityOk = author === 0 && committer === 0;
+    add('git の作者（user.name・user.email）', identityOk, identityOk ? '設定あり' :
+      'git config --global user.name "<名前>" と git config --global user.email "<メール>" を設定してください（ハーネスが commit に使います）');
     const base = git(['rev-parse', '--verify', '--quiet', '--end-of-options', cfg.baseBranch]);
     add('基準ブランチ', base.code === 0);
     const status = git(['-c', 'core.fsmonitor=false', 'status', '--porcelain']);

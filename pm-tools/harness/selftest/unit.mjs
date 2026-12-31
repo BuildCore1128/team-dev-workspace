@@ -29,6 +29,36 @@ const loadConfig = (overrides, env = {}) => readConfig(overrides, env);
 const tmp = (p = 'hu-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const rmrf = (d) => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* 一時ディレクトリ */ } };
 
+test('fixture: Git の作者が未設定でも commitAll でコミットできる', () => {
+  const d = tmp();
+  try {
+    const repo = path.join(d, 'repo');
+    fs.mkdirSync(repo);
+    const config = path.join(d, 'no-identity.gitconfig');
+    fs.writeFileSync(config, '[user]\n\tuseConfigOnly = true\n');
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|EMAIL$)/i.test(name)));
+    env.GIT_CONFIG_GLOBAL = config;
+    env.GIT_CONFIG_NOSYSTEM = '1';
+    const script = `
+      import ${JSON.stringify(new URL('./fixture.mjs', import.meta.url).href)};
+      import { commitAll, git } from ${JSON.stringify(new URL('../lib/git.mjs', import.meta.url).href)};
+      import assert from 'node:assert/strict';
+      import fs from 'node:fs';
+
+      const repo = process.cwd();
+      git(repo, ['init', '-q']);
+      fs.writeFileSync('recipe.txt', 'fixture');
+      assert.equal(commitAll(repo, 'fixture commit').committed, true);
+      assert.equal(git(repo, ['rev-list', '--count', 'HEAD']).out.trim(), '1');
+    `;
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: repo, env, encoding: 'utf8', windowsHide: true,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+  } finally { rmrf(d); }
+});
+
 // ------------------------------------------------------------------ util
 
 test('atomicWriteJson: .bak を残し、tmp が残らず、本体が壊れていれば .bak から読める', () => {
@@ -638,11 +668,15 @@ test('doctor: コマンドの出力を伏せ、指定時だけログイン状態
   const sha = 'a'.repeat(40);
   const fakeKey = ['gh', 'p_', 'a'.repeat(30)].join('');
   const calls = [];
+  let failedIdent;
   const spawnMock = t.mock.method(childProcess, 'spawnSync', (cmd, args, options) => {
     calls.push({ cmd, args, options });
     if (args.includes('--version')) return { status: 0, stdout: `4.5.6 ${fakeKey} C:\\Users\\alice mail@example.org` };
     if (args.includes('status') && cmd !== 'git') return { status: 7, stderr: 'private output' };
     if (args.includes('--verify')) return { status: 0, stdout: sha + '\n' };
+    if (cmd === 'git' && args.at(-2) === 'var') {
+      return { status: args.at(-1) === failedIdent ? 128 : 0, stdout: 'Alice Example <alice@example.org> 1700000000 +0000\n' };
+    }
     return { status: 0, stdout: '' };
   });
   syncBuiltinESMExports();
@@ -675,6 +709,16 @@ test('doctor: コマンドの出力を伏せ、指定時だけログイン状態
     assert.match(output, /H1_VISIBLE_NAME/);
     assert.doesNotMatch(output, /alice|mail@example\.org|private output/);
     assert.ok(!output.includes(fakeKey), '鍵の形をした文字列は画面に出ない');
+    assert.match(output, /^OK +git の作者（user\.name・user\.email） — 設定あり$/m);
+    assert.doesNotMatch(output, /Alice Example|alice@example\.org/);
+
+    for (failedIdent of ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT']) {
+      lines.length = 0;
+      assert.equal(doctor(cfg, store, { envFiles }), 1, failedIdent);
+      const failure = lines.join('\n');
+      assert.match(failure, /^NG +git の作者（user\.name・user\.email） — git config --global user\.name "<名前>" と git config --global user\.email "<メール>"/m);
+      assert.doesNotMatch(failure, /Alice Example|alice@example\.org/);
+    }
   } finally {
     spawnMock.mock.restore();
     syncBuiltinESMExports();

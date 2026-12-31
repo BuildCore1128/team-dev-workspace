@@ -8,13 +8,21 @@ import { loadConfig } from '../lib/config.mjs';
 import { Store } from '../lib/store.mjs';
 import { readJsonl } from '../lib/util.mjs';
 
+// ハーネスが起動する git でも、同じテスト用の識別子を使う。
+Object.assign(process.env, {
+  GIT_AUTHOR_NAME: 'Fixture',
+  GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+  GIT_COMMITTER_NAME: 'Fixture',
+  GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+});
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const FAKE_AGENT = path.join(here, 'fake-agent.mjs');
 export const FAKE_SK = ['sk-', 'abcdefghijklmnopqrstuvwxyz0123'].join('');
 export const RUN_MJS = path.join(here, '..', 'run.mjs');
 
 export function git(cwd, ...args) {
-  const r = spawnSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8', windowsHide: true });
+  const r = spawnSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8', windowsHide: true });
   if (r.status !== 0) throw new Error(`git ${args.join(' ')} (${cwd}): ${r.stderr}`);
   return r.stdout;
 }
