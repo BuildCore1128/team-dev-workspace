@@ -1,0 +1,550 @@
+{
+  "_note": "PM-owned. DO NOT EDIT. Expected values come from the brute-force oracle in tests/helpers/oracle-t05.js.",
+  "plans": [
+    {
+      "id": "P01",
+      "title": "empty pantry, budget 3, anything",
+      "have": [],
+      "budget": 3,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P02",
+      "title": "empty pantry, budget 1 (nothing is unlocked by one item)",
+      "have": [],
+      "budget": 1,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P03",
+      "title": "greedy trap: every single item adds 0, salt+oil adds 5",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "chicken-stock",
+        "dashi"
+      ],
+      "budget": 2,
+      "only": "any",
+      "expect": {
+        "add": [
+          "salt",
+          "oil"
+        ],
+        "unlocks": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "west-cheese-omelet",
+          "cn-onion-egg-chahan",
+          "west-napolitan"
+        ],
+        "gain": 5
+      }
+    },
+    {
+      "id": "P04",
+      "title": "same pantry, budget 1 ⇒ nothing",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "chicken-stock",
+        "dashi"
+      ],
+      "budget": 1,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P05",
+      "title": "same pantry, seasonings only",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "chicken-stock",
+        "dashi"
+      ],
+      "budget": 2,
+      "only": "seasoning",
+      "expect": {
+        "add": [
+          "salt",
+          "oil"
+        ],
+        "unlocks": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "west-cheese-omelet",
+          "cn-onion-egg-chahan",
+          "west-napolitan"
+        ],
+        "gain": 5
+      }
+    },
+    {
+      "id": "P06",
+      "title": "same pantry, ingredients only (salt/oil are not allowed)",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "chicken-stock",
+        "dashi"
+      ],
+      "budget": 2,
+      "only": "ingredient",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P07",
+      "title": "all ingredients owned, no seasonings, budget 2, seasonings only",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "pork",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "wakame",
+        "spaghetti",
+        "sausage",
+        "cheese"
+      ],
+      "budget": 2,
+      "only": "seasoning",
+      "expect": {
+        "add": [
+          "salt",
+          "oil"
+        ],
+        "unlocks": [
+          "cn-onion-egg-chahan"
+        ],
+        "gain": 1
+      }
+    },
+    {
+      "id": "P08",
+      "title": "all ingredients owned, no seasonings, budget 4, seasonings only",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "pork",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "wakame",
+        "spaghetti",
+        "sausage",
+        "cheese"
+      ],
+      "budget": 4,
+      "only": "seasoning",
+      "expect": {
+        "add": [
+          "salt",
+          "oil",
+          "soy-sauce",
+          "sugar"
+        ],
+        "unlocks": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "cn-onion-egg-chahan",
+          "kr-pork-kimchi"
+        ],
+        "gain": 4
+      }
+    },
+    {
+      "id": "P09",
+      "title": "nothing left to gain",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "pork",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "wakame",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "budget": 3,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P10",
+      "title": "unknown ids in have are ignored",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "no-such-item",
+        "__proto__",
+        "constructor"
+      ],
+      "budget": 2,
+      "only": "any",
+      "expect": {
+        "add": [
+          "salt",
+          "oil"
+        ],
+        "unlocks": [
+          "cn-onion-egg-chahan"
+        ],
+        "gain": 1
+      }
+    },
+    {
+      "id": "P11",
+      "title": "invalid budgets give the empty plan",
+      "have": [
+        "egg"
+      ],
+      "budget": 0,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P12",
+      "title": "tie-break: smaller set first, then lexicographically smallest",
+      "have": [
+        "egg",
+        "sugar"
+      ],
+      "budget": 2,
+      "only": "any",
+      "expect": {
+        "add": [
+          "salt",
+          "oil"
+        ],
+        "unlocks": [
+          "jp-tamagoyaki"
+        ],
+        "gain": 1
+      }
+    },
+    {
+      "id": "P13",
+      "title": "budget 4 is allowed",
+      "have": [
+        "egg",
+        "rice"
+      ],
+      "budget": 4,
+      "only": "any",
+      "expect": {
+        "add": [
+          "onion",
+          "salt",
+          "oil",
+          "sugar"
+        ],
+        "unlocks": [
+          "jp-tamagoyaki",
+          "cn-onion-egg-chahan"
+        ],
+        "gain": 2
+      }
+    },
+    {
+      "id": "P14",
+      "title": "budget 5 is refused",
+      "have": [
+        "egg",
+        "rice"
+      ],
+      "budget": 5,
+      "only": "any",
+      "expect": {
+        "add": [],
+        "unlocks": [],
+        "gain": 0
+      }
+    },
+    {
+      "id": "P15",
+      "title": "duplicates in have change nothing",
+      "have": [
+        "egg",
+        "egg",
+        "rice",
+        "rice",
+        "salt"
+      ],
+      "budget": 2,
+      "only": "any",
+      "expect": {
+        "add": [
+          "onion",
+          "oil"
+        ],
+        "unlocks": [
+          "cn-onion-egg-chahan"
+        ],
+        "gain": 1
+      }
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "N01",
+      "title": "one missing item",
+      "have": [
+        "egg",
+        "rice",
+        "salt",
+        "oil"
+      ],
+      "genres": [],
+      "maxMissing": 1,
+      "expect": [
+        {
+          "recipeId": "jp-tamagoyaki",
+          "missing": [
+            "sugar"
+          ]
+        },
+        {
+          "recipeId": "cn-onion-egg-chahan",
+          "missing": [
+            "onion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N02",
+      "title": "up to two missing, genre order inside the same missing-count",
+      "have": [
+        "egg",
+        "rice",
+        "salt",
+        "oil"
+      ],
+      "genres": [
+        "western"
+      ],
+      "maxMissing": 2,
+      "expect": [
+        {
+          "recipeId": "jp-tamagoyaki",
+          "missing": [
+            "sugar"
+          ]
+        },
+        {
+          "recipeId": "cn-onion-egg-chahan",
+          "missing": [
+            "onion"
+          ]
+        },
+        {
+          "recipeId": "west-cheese-omelet",
+          "missing": [
+            "cheese",
+            "pepper"
+          ]
+        },
+        {
+          "recipeId": "cn-tomato-egg",
+          "missing": [
+            "tomato",
+            "sugar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N03",
+      "title": "empty pantry, maxMissing 3",
+      "have": [],
+      "genres": [],
+      "maxMissing": 3,
+      "expect": []
+    },
+    {
+      "id": "N04",
+      "title": "everything owned ⇒ no near misses",
+      "have": [
+        "egg",
+        "rice",
+        "onion",
+        "pork",
+        "chicken",
+        "kimchi",
+        "green-onion",
+        "tomato",
+        "tofu",
+        "wakame",
+        "spaghetti",
+        "sausage",
+        "cheese",
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "genres": [],
+      "maxMissing": 3,
+      "expect": []
+    },
+    {
+      "id": "N05",
+      "title": "maxMissing out of range ⇒ []",
+      "have": [
+        "egg"
+      ],
+      "genres": [],
+      "maxMissing": 4,
+      "expect": []
+    },
+    {
+      "id": "N06",
+      "title": "maxMissing 0 ⇒ []",
+      "have": [
+        "egg"
+      ],
+      "genres": [],
+      "maxMissing": 0,
+      "expect": []
+    },
+    {
+      "id": "N07",
+      "title": "missing items are in catalog order",
+      "have": [
+        "egg"
+      ],
+      "genres": [],
+      "maxMissing": 3,
+      "expect": [
+        {
+          "recipeId": "jp-tamagoyaki",
+          "missing": [
+            "salt",
+            "oil",
+            "sugar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N08",
+      "title": "unknown ids ignored",
+      "have": [
+        "egg",
+        "x",
+        "__proto__"
+      ],
+      "genres": [
+        "nope"
+      ],
+      "maxMissing": 2,
+      "expect": []
+    }
+  ]
+}

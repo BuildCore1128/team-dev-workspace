@@ -1,0 +1,1102 @@
+{
+  "_note": "PM-owned. DO NOT EDIT. Expected values come from the brute-force oracle in tests/helpers/oracle-t05.js using the PM-minimum lexicon (alias-cases.json).",
+  "words": [
+    {
+      "id": "W01",
+      "title": "exact match is tried first",
+      "word": "卵",
+      "expect": {
+        "kind": "exact",
+        "items": [
+          "egg"
+        ]
+      }
+    },
+    {
+      "id": "W02",
+      "title": "exact: トマトケチャップ is ONE item (ketchup), not tomato+ketchup",
+      "word": "トマトケチャップ",
+      "expect": {
+        "kind": "exact",
+        "items": [
+          "ketchup"
+        ]
+      }
+    },
+    {
+      "id": "W03",
+      "title": "exact: ウインナーソーセージ (long alias beats ウインナー+ソーセージ)",
+      "word": "ウインナーソーセージ",
+      "expect": {
+        "kind": "exact",
+        "items": [
+          "sausage"
+        ]
+      }
+    },
+    {
+      "id": "W04",
+      "title": "two items, no separator",
+      "word": "卵ご飯",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice"
+        ]
+      }
+    },
+    {
+      "id": "W05",
+      "title": "three items, no separator, kanji",
+      "word": "卵ご飯玉ねぎ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "W06",
+      "title": "all hiragana, no separator",
+      "word": "たまごごはんたまねぎ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "W07",
+      "title": "half-width katakana + kanji",
+      "word": "ﾀﾏｺﾞ玉ねぎ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "W08",
+      "title": "connective と",
+      "word": "卵とご飯と玉ねぎ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "W09",
+      "title": "connective や",
+      "word": "卵や豆腐",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "tofu"
+        ]
+      }
+    },
+    {
+      "id": "W10",
+      "title": "katakana ト is the connective と after normalisation",
+      "word": "卵ト玉ねぎ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "W11",
+      "title": "と inside a word must not be eaten: 玉ねぎ + とまと",
+      "word": "玉ねぎとまと",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "onion",
+          "tomato"
+        ]
+      }
+    },
+    {
+      "id": "W12",
+      "title": "とうふ is one item, not と + うふ",
+      "word": "ごはん卵とうふ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice",
+          "tofu"
+        ]
+      }
+    },
+    {
+      "id": "W13",
+      "title": "ねぎ + とうふ",
+      "word": "ねぎとうふ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "green-onion",
+          "tofu"
+        ]
+      }
+    },
+    {
+      "id": "W14",
+      "title": "three items incl. connective-looking prefix",
+      "word": "わかめとうふみそ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "tofu",
+          "wakame",
+          "miso"
+        ]
+      }
+    },
+    {
+      "id": "W15",
+      "title": "order inside a tiled word follows the catalog (egg before rice)",
+      "word": "ご飯卵",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice"
+        ]
+      }
+    },
+    {
+      "id": "W16",
+      "title": "duplicates collapse",
+      "word": "卵たまご卵",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg"
+        ]
+      }
+    },
+    {
+      "id": "W17",
+      "title": "same item through different aliases",
+      "word": "ミニトマトとトマト",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "tomato"
+        ]
+      }
+    },
+    {
+      "id": "W18",
+      "title": "longest alias wins: トマトケチャップ + 卵 is {egg, ketchup}",
+      "word": "トマトケチャップ卵",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "ketchup"
+        ]
+      }
+    },
+    {
+      "id": "W19",
+      "title": "ケチャップ + トマト (reverse) is two items",
+      "word": "ケチャップトマト",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "tomato",
+          "ketchup"
+        ]
+      }
+    },
+    {
+      "id": "W20",
+      "title": "ウインナーソーセージ + チーズ",
+      "word": "ウインナーソーセージチーズ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "sausage",
+          "cheese"
+        ]
+      }
+    },
+    {
+      "id": "W21",
+      "title": "all-or-nothing: ねぎま contains ねぎ but is NOT ねぎ",
+      "word": "ねぎま",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W22",
+      "title": "all-or-nothing: 卵 + unknown ⇒ whole word unresolved",
+      "word": "卵にんじん",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W23",
+      "title": "trailing connective is not allowed",
+      "word": "卵と",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W24",
+      "title": "leading connective is not allowed",
+      "word": "と卵",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W25",
+      "title": "adjacent connectives are not allowed",
+      "word": "卵とと豆腐",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W26",
+      "title": "connective between non-items",
+      "word": "とや",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W27",
+      "title": "a lone connective",
+      "word": "と",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W28",
+      "title": "unknown word",
+      "word": "にんじん",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W29",
+      "title": "category words never resolve (肉, 豚, 鶏)",
+      "word": "肉",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W30",
+      "title": "Object.prototype names",
+      "word": "__proto__",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W31",
+      "title": "upper-case full-width Latin alias",
+      "word": "ＳＰＡＧＨＥＴＴＩ",
+      "expect": {
+        "kind": "exact",
+        "items": [
+          "spaghetti"
+        ]
+      }
+    },
+    {
+      "id": "W32",
+      "title": "latin alias + kana item",
+      "word": "spaghettiソーセージ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "spaghetti",
+          "sausage"
+        ]
+      }
+    },
+    {
+      "id": "W33",
+      "title": "empty string",
+      "word": "",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W34",
+      "title": "whitespace only",
+      "word": "  ",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W35",
+      "title": "seasonings can be tiled too",
+      "word": "塩油しょうゆ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "salt",
+          "oil",
+          "soy-sauce"
+        ]
+      }
+    },
+    {
+      "id": "W36",
+      "title": "long kana alias",
+      "word": "鶏がらスープの素ごま油",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "sesame-oil",
+          "chicken-stock"
+        ]
+      }
+    },
+    {
+      "id": "W37",
+      "title": "13 ingredients glued together",
+      "word": "たまごごはんたまねぎ豚肉鶏肉キムチねぎトマト豆腐わかめスパゲッティソーセージチーズ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "rice",
+          "onion",
+          "pork",
+          "chicken",
+          "kimchi",
+          "green-onion",
+          "tomato",
+          "tofu",
+          "wakame",
+          "spaghetti",
+          "sausage",
+          "cheese"
+        ]
+      }
+    },
+    {
+      "id": "W38",
+      "title": "the 100 limit: exactly 100 code units of 卵 is still tiled",
+      "word": "卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg"
+        ]
+      }
+    },
+    {
+      "id": "W39",
+      "title": "over the limit: 101 code units is refused (not tiled)",
+      "word": "卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    },
+    {
+      "id": "W40",
+      "title": "html-ish text is just unresolved",
+      "word": "<img",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    }
+  ],
+  "synthetic": [
+    {
+      "id": "L01",
+      "title": "two minimal tilings with different item sets ⇒ ambiguous",
+      "lexicon": [
+        [
+          "あい",
+          "X"
+        ],
+        [
+          "いう",
+          "Y"
+        ],
+        [
+          "あ",
+          "Z"
+        ],
+        [
+          "う",
+          "W"
+        ]
+      ],
+      "word": "あいう",
+      "expect": {
+        "kind": "ambiguous",
+        "items": []
+      }
+    },
+    {
+      "id": "L02",
+      "title": "fewer tokens wins even if another tiling exists",
+      "lexicon": [
+        [
+          "あい",
+          "X"
+        ],
+        [
+          "あ",
+          "Y"
+        ],
+        [
+          "い",
+          "Z"
+        ]
+      ],
+      "word": "あい",
+      "expect": {
+        "kind": "exact",
+        "items": [
+          "X"
+        ]
+      }
+    },
+    {
+      "id": "L03",
+      "title": "fewer tokens wins in a longer word",
+      "lexicon": [
+        [
+          "あいう",
+          "X"
+        ],
+        [
+          "あい",
+          "Y"
+        ],
+        [
+          "う",
+          "Z"
+        ]
+      ],
+      "word": "あいうあい",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "X",
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "L04",
+      "title": "same item set via different tilings is fine (tiled, not ambiguous)",
+      "lexicon": [
+        [
+          "あい",
+          "X"
+        ],
+        [
+          "あ",
+          "X"
+        ],
+        [
+          "い",
+          "X"
+        ],
+        [
+          "う",
+          "Y"
+        ]
+      ],
+      "word": "あいう",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "X",
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "L05",
+      "title": "ambiguity needs the SAME minimal token count",
+      "lexicon": [
+        [
+          "ab",
+          "X"
+        ],
+        [
+          "a",
+          "Y"
+        ],
+        [
+          "b",
+          "Z"
+        ],
+        [
+          "c",
+          "W"
+        ]
+      ],
+      "word": "abc",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "W",
+          "X"
+        ]
+      }
+    },
+    {
+      "id": "L06",
+      "title": "connective と is only between items",
+      "lexicon": [
+        [
+          "あ",
+          "X"
+        ],
+        [
+          "い",
+          "Y"
+        ]
+      ],
+      "word": "あといあ",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "X",
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "L07",
+      "title": "a lexicon key may contain と",
+      "lexicon": [
+        [
+          "あと",
+          "X"
+        ],
+        [
+          "い",
+          "Y"
+        ]
+      ],
+      "word": "あとい",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "X",
+          "Y"
+        ]
+      }
+    },
+    {
+      "id": "L08",
+      "title": "と as separator vs part of a key: 2-token tilings with different sets",
+      "lexicon": [
+        [
+          "あと",
+          "X"
+        ],
+        [
+          "あ",
+          "Y"
+        ],
+        [
+          "い",
+          "Z"
+        ]
+      ],
+      "word": "あとい",
+      "expect": {
+        "kind": "ambiguous",
+        "items": []
+      }
+    },
+    {
+      "id": "L09",
+      "title": "unknown item ids sort after catalog ids, then by id",
+      "lexicon": [
+        [
+          "あ",
+          "zeta"
+        ],
+        [
+          "い",
+          "alpha"
+        ],
+        [
+          "う",
+          "egg"
+        ]
+      ],
+      "word": "あいう",
+      "expect": {
+        "kind": "tiled",
+        "items": [
+          "egg",
+          "alpha",
+          "zeta"
+        ]
+      }
+    },
+    {
+      "id": "L10",
+      "title": "empty lexicon",
+      "lexicon": [],
+      "word": "あ",
+      "expect": {
+        "kind": "unresolved",
+        "items": []
+      }
+    }
+  ],
+  "search": [
+    {
+      "id": "S01",
+      "title": "README example typed with no separators",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵ご飯玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S02",
+      "title": "all hiragana, no separators",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "たまごごはんたまねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S03",
+      "title": "と connectives and typed seasonings",
+      "genres": [],
+      "seasonings": [],
+      "input": "卵とご飯と玉ねぎと塩と油",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "salt",
+          "oil"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S04",
+      "title": "reordered words: recognized follows the catalog order inside a word",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "ご飯卵玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S05",
+      "title": "ねぎま is reported, not partially understood",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "ねぎま、卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg"
+        ],
+        "unrecognized": [
+          "ねぎま"
+        ]
+      }
+    },
+    {
+      "id": "S06",
+      "title": "all-or-nothing: 卵にんじん drops the whole word",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵にんじん",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [],
+        "unrecognized": [
+          "卵にんじん"
+        ]
+      }
+    },
+    {
+      "id": "S07",
+      "title": "トマトケチャップ卵",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "トマトケチャップ卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "ketchup"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S08",
+      "title": "mix of separated and glued words",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵ご飯、玉ねぎ、にんじん",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "にんじん"
+        ]
+      }
+    },
+    {
+      "id": "S09",
+      "title": "trailing connective makes that word unresolved only",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵と、ご飯と玉ねぎ",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [
+          "rice",
+          "onion"
+        ],
+        "unrecognized": [
+          "卵と"
+        ]
+      }
+    },
+    {
+      "id": "S10",
+      "title": "101 code units is refused and reported",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵",
+      "expect": {
+        "status": "no-match",
+        "matches": [],
+        "preferred": [],
+        "recognized": [],
+        "unrecognized": [
+          "卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵卵"
+        ]
+      }
+    },
+    {
+      "id": "S11",
+      "title": "duplicate glued words collapse",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil"
+      ],
+      "input": "卵たまご卵、ご飯、玉ねぎ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S12",
+      "title": "genre preference still applies to tiled input",
+      "genres": [
+        "japanese"
+      ],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "卵ご飯玉ねぎ鶏肉",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki",
+          "jp-oyakodon",
+          "cn-onion-egg-chahan"
+        ],
+        "preferred": [
+          "jp-tamagoyaki",
+          "jp-oyakodon"
+        ],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "chicken"
+        ],
+        "unrecognized": []
+      }
+    },
+    {
+      "id": "S13",
+      "title": "unresolved dedup uses the normalised key (にんじん == ニンジン)",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "にんじん、ニンジン、卵",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "jp-tamagoyaki"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg"
+        ],
+        "unrecognized": [
+          "にんじん"
+        ]
+      }
+    },
+    {
+      "id": "S14",
+      "title": "everything glued: 13 ingredients",
+      "genres": [],
+      "seasonings": [
+        "salt",
+        "oil",
+        "soy-sauce",
+        "miso",
+        "ketchup",
+        "sugar",
+        "pepper",
+        "mirin",
+        "sesame-oil",
+        "chicken-stock",
+        "dashi"
+      ],
+      "input": "たまごごはんたまねぎ豚肉鶏肉キムチねぎトマト豆腐わかめスパゲッティソーセージチーズ",
+      "expect": {
+        "status": "ok",
+        "matches": [
+          "cn-tomato-egg",
+          "jp-tamagoyaki",
+          "jp-tofu-miso-soup",
+          "kr-egg-soup",
+          "kr-kimchi-chahan",
+          "west-cheese-omelet",
+          "cn-onion-egg-chahan",
+          "kr-pork-kimchi",
+          "west-napolitan",
+          "jp-oyakodon"
+        ],
+        "preferred": [],
+        "recognized": [
+          "egg",
+          "rice",
+          "onion",
+          "pork",
+          "chicken",
+          "kimchi",
+          "green-onion",
+          "tomato",
+          "tofu",
+          "wakame",
+          "spaghetti",
+          "sausage",
+          "cheese"
+        ],
+        "unrecognized": []
+      }
+    }
+  ]
+}

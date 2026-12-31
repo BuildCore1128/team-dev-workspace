@@ -6,7 +6,7 @@ A small collaborative project bringing together a data science developer in Sout
 家にある食材と調味料から、今日作れる料理を探すWebアプリです。
 好きなジャンルを登録しておくと、作れる料理の中から好みに合うものを優先して表示します。
 
-**開発状況：初版を実装済み（公開前）**
+**開発状況：検索の自動更新と買い足しの提案を実装しました（公開前）**
 
 ## 使い方
 
@@ -18,9 +18,12 @@ A small collaborative project bringing together a data science developer in Sout
 
 3. **冷蔵庫にある食材を入力する**  
    「卵、ご飯、玉ねぎ」のように、食材名を区切って入力します。
+   「卵ご飯玉ねぎ」のように区切りなしで入力しても、登録されている食材名で区切れるときは読み取ります。
 
 4. **作れる料理を確認する**  
+   「作れる料理を探す」を押すと結果が表示されます。一度検索すると、食材欄の入力を変えるたびに結果が自動で更新されます。
    おすすめの一覧から料理を選ぶと、1人分の材料、調理時間の目安、作り方が見られます。
+   「あと少しで作れる料理」には料理ごとに足りない材料が、「買い足すなら」には買い足す候補と、それで作れるようになる料理が表示されます。
 
 好きなジャンルと調味料の設定はブラウザに保存します。
 次回からは食材の入力画面を開き、設定はいつでも変更できます。
@@ -37,16 +40,23 @@ A small collaborative project bringing together a data science developer in Sout
 
 ## 初版の構成
 
-- レシピは4ジャンル合わせて10品程度を用意します。
-- HTML・CSS・JavaScriptで画面とレシピ検索を作ります。
+- レシピは4ジャンル合わせて10品あります。
+- 画面とレシピ検索はHTML・CSS・JavaScriptで動きます。
 - 初回設定は `localStorage` に保存します。
 - デモはGitHub Pagesで公開する予定です。
 
 ## 動かし方・確認方法
 
-- **使う:** `index.html` をブラウザで開くだけで動きます（サーバーもインストールも不要です）。
-- **自動テスト:** Node.js 22 以上で `npm test`。外部ライブラリは使いません。
-- **画面のテスト:** `npm run e2e`。Chrome または Edge を使い、`http` のサブパス（GitHub Pages と同じ形）と `file://` の両方で画面操作を確かめます。ブラウザが見つからないときは、環境変数 `E2E_BROWSER` に実行ファイルのパスを指定してください。
+アプリは `index.html` をブラウザで開くだけで動きます（サーバーもインストールも不要です）。Windows PowerShell でリポジトリを取得してブラウザで開くには、以下を実行します。
+
+```powershell
+git clone https://github.com/BuildCore1128/team-dev-workspace.git
+cd team-dev-workspace
+Start-Process .\index.html
+```
+
+- **自動テスト**は Node.js 22 以上で `npm test` を実行します。外部ライブラリは使いません。
+- **画面のテスト**は Node.js 22 以上と Chrome または Edge を用意して `npm run e2e` を実行します。`http` のサブパス（GitHub Pages と同じ形）と `file://` の両方で画面操作を確かめます。ブラウザが見つからないときは、環境変数 `E2E_BROWSER` に実行ファイルのパスを指定してください。
 - 仕様は `docs/SPEC.md`、進捗と決定事項は `docs/PROGRESS.md` にあります。
 
 ## GitHub Pages で公開する手順
