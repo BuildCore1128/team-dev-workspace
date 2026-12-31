@@ -18,6 +18,8 @@
   const results = byId('results');
   const detailTitle = byId('detail-title');
   let openedCard;
+  let lastSearchedInput;
+  let searchRefreshTimer;
 
   function element(tag, testId, text = '') {
     const node = document.createElement(tag);
@@ -44,6 +46,7 @@
   function showView(view, focusTarget) {
     for (const section of [setupView, searchView, recipeDetail]) section.hidden = section !== view;
     focusTarget?.focus();
+    scheduleSearchRefresh();
   }
 
   function showSetup(focusTarget) {
@@ -133,7 +136,27 @@
       notice.className = 'notice';
       results.append(notice);
     }
-    results.focus();
+  }
+
+  function runSearch() {
+    lastSearchedInput = ingredientInput.value;
+    renderResults(search({ input: lastSearchedInput, genres: settings.genres, seasonings: settings.seasonings }));
+  }
+
+  function scheduleSearchRefresh() {
+    window.clearTimeout(searchRefreshTimer);
+    if (searchView.hidden || lastSearchedInput === undefined || ingredientInput.value === lastSearchedInput) return;
+
+    searchRefreshTimer = window.setTimeout(() => {
+      const active = document.activeElement;
+      const replaceFocusedResult = active !== results && results.contains(active);
+      runSearch();
+      if (replaceFocusedResult) {
+        const card = Array.from(results.querySelectorAll('[data-recipe-id]'))
+          .find((item) => item.dataset.recipeId === active.dataset.recipeId);
+        (card ?? results).focus();
+      }
+    }, 300);
   }
 
   byId('setup-form').addEventListener('submit', (event) => {
@@ -142,6 +165,7 @@
     const seasonings = checkedValues(seasoningChecks);
     if (genres.join(',') !== settings.genres.join(',') || seasonings.join(',') !== settings.seasonings.join(',')) {
       results.replaceChildren();
+      lastSearchedInput = undefined;
     }
     settings = { ...settings, configured: true, genres, seasonings };
     saveSettings(store, settings);
@@ -152,9 +176,16 @@
   setupCancel.addEventListener('click', () => showView(searchView, ingredientInput));
   byId('open-settings').addEventListener('click', openSettings);
   byId('detail-back').addEventListener('click', () => showView(searchView, openedCard));
+  ingredientInput.addEventListener('compositionstart', () => window.clearTimeout(searchRefreshTimer));
+  ingredientInput.addEventListener('compositionend', scheduleSearchRefresh);
+  ingredientInput.addEventListener('input', (event) => {
+    if (!event.isComposing) scheduleSearchRefresh();
+  });
   byId('search-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    renderResults(search({ input: ingredientInput.value, genres: settings.genres, seasonings: settings.seasonings }));
+    window.clearTimeout(searchRefreshTimer);
+    runSearch();
+    results.focus();
   });
 
   if (settings.configured) {
