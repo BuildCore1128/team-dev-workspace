@@ -35,6 +35,7 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` が「未設定」 | 鍵が無い | `claude` と `codex login` でログインするか、`pm-tools/.env` に書く（`pm-tools/.env.example` を参照）。**鍵をチャットやコミットに貼らない** |
 | `gh が github.com にログイン済み` が NG | `gh auth login` が未実施 | `gh auth login -h github.com` |
 | doctor の「push 権限（dry-run）」が NG | 書き込み権限が無い | 管理者に招待してもらう |
+| doctor が `NG 基準ブランチ` とだけ出して終了コード 1 | `git clone --single-branch` や `--depth 1 --branch <ブランチ>` で取得したため、`origin/main` がない（通常の `git clone` では起きない） | `git fetch origin main:refs/remotes/origin/main` を実行してから、もう一度 doctor（`BACKLOG.md` #18: doctor がこの直し方を表示するようにする） |
 | 作業が `BLOCKED` で止まる | 種類は `node pm-tools/harness/run.mjs status` に出る | `pm-tools/harness/README.md` の「止まったとき」 |
 | 実行中に止めたい | — | `node pm-tools/harness/run.mjs stop`（解除は `resume`） |
 | 鍵を誤ってチャットやコミットに出した | — | **その鍵を、発行元の画面で無効にして再発行する**。コミットしてしまったら、push する前なら、そのコミットを作り直す（まだ誰にも渡っていないので、自分のブランチなら可）。push してしまったら、管理者に知らせる。履歴の書き換えは勝手にしない |
