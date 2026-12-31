@@ -1,0 +1,99 @@
+start 17:28:33
+baseline unit: exit 0 (1s)
+ok [logic] seg: normalizeKey keeps upper case
+     -> KILLED by unit/static  [resolveItem is surrounded-whitespace and width tolerant | normalizeKey: NFKC, lower-case, trim, katakana to hiragana]
+ok [logic] seg: katakana offset off by one
+     -> KILLED by unit/static  [normalizeKey: NFKC, lower-case, trim, katakana to hiragana | G25: 未登録の重複は1つにまとめる]
+ok [logic] seg: MAX_KEY_LENGTH 100 -> 101
+     -> KILLED by unit/static  [constants | W39: over the limit: 101 code units is refused]
+ok [logic] seg: limit check > becomes >=
+     -> KILLED by unit/static  [W38: the 100 limit: exactly 100 code units of 卵 is still tiled | scale: 100 characters over a lexicon with huge numbers of tilings finishes instantly]
+ok [logic] seg: only "と" is a connective
+     -> KILLED by unit/static  [constants | W09: connective や]
+ok [logic] seg: exact match not tried first
+     -> KILLED by unit/static  [W01: exact match is tried first | W02: exact: トマトケチャップ is ONE item]
+ok [logic] seg: tie merge uses union of required (misses ambiguity)
+     -> KILLED by unit/static  [an ambiguous word is reported as unrecognized, verbatim, and contributes no item | ambiguity of one word does not affect its neighbours, and a unique tiling still resolves]
+ok [logic] seg: tie merge drops right.possible (misses ambiguity)
+     -> KILLED by unit/static  [4000 random | a shared prefix can make different shortest suffix sets agree]
+ok [logic] seg: prune skips ties (misses ambiguity)
+     -> KILLED by unit/static  [an ambiguous word is reported as unrecognized, verbatim, and contributes no item | ambiguity of one word does not affect its neighbours, and a unique tiling still resolves]
+ok [logic] seg: items cost nothing (token count wrong)
+     -> KILLED by unit/static  [an ambiguous word is reported as unrecognized, verbatim, and contributes no item | ambiguity of one word does not affect its neighbours, and a unique tiling still resolves]
+ok [logic] seg: connective may be followed by anything
+     -> KILLED by unit/static  [W23: trailing connective is not allowed | W25: adjacent connectives are not allowed]
+ok [logic] seg: word may start with a connective
+     -> KILLED by unit/static  [W24: leading connective is not allowed | W25: adjacent connectives are not allowed]
+ok [logic] seg: ambiguity never reported
+     -> KILLED by unit/static  [an ambiguous word is reported as unrecognized, verbatim, and contributes no item | ambiguity of one word does not affect its neighbours, and a unique tiling still resolves]
+ok [logic] seg: items not in catalog order
+     -> KILLED by unit/static  [W05: three items, no separator, kanji | W06: all hiragana, no separator]
+eq [equiv] plan: budget 0 accepted (equivalent: with budget 0 nothing is eligible, so the result equals the early return)
+     -> *** SURVIVED unit + e2e *** (29s)
+ok [logic] plan: budget 5 accepted
+     -> KILLED by unit/static  [P14: budget 5 is refused | invalid arguments never throw and give the empty plan / empty list]
+ok [logic] plan: missing count must be < budget
+     -> KILLED by unit/static  [P03: greedy trap: every single item adds 0, salt+oil adds 5 | P05: same pantry, seasonings only]
+ok [logic] plan: tie goes to the later plan
+     -> KILLED by unit/static  [P07: all ingredients owned, no seasonings, budget 2, seasonings only | P08: all ingredients owned, no seasonings, budget 4, seasonings only]
+ok [logic] plan: size 1 plans skipped
+     -> KILLED by unit/static  [1500 random universes: plan() equals the brute-force optimum, tie-breaks included | property on the real catalog: plan() never loses to a greedy one-item-at-a-time planner]
+ok [logic] plan: only (ingredient/seasoning) ignored
+     -> KILLED by unit/static  [P06: same pantry, ingredients only | 1500 random universes: plan() equals the brute-force optimum, tie-breaks included]
+ok [logic] near: maxMissing 4 accepted
+     -> KILLED by unit/static  [N05: maxMissing out of range ⇒ [] | invalid arguments never throw and give the empty plan / empty list]
+eq [equiv] near: maxMissing 0 accepted (equivalent: count > 0 && count <= 0 is never true, so the result equals the early return)
+     -> *** SURVIVED unit + e2e *** (30s)
+ok [logic] near: preferred genres ignored in order
+     -> KILLED by unit/static  [N02: up to two missing, genre order inside the same missing-count | 1500 random universes: nearMisses() equals the brute-force list]
+ok [logic] near: already-makeable recipes listed
+     -> KILLED by unit/static  [N04: everything owned ⇒ no near misses | 1500 random universes: nearMisses() equals the brute-force list]
+ok [logic] verify: upper lane (recipes 17..31) dropped
+     -> KILLED by unit/static  [verifyUniverse() on universes with 16..31 recipes equals a brute-force census]
+ok [logic] verify: 32 recipes accepted
+     -> KILLED by unit/static  [verifyUniverse() accepts 31 recipes and rejects 32 with a RangeError]
+ok [logic] planner: 31 items accepted
+     -> KILLED by unit/static  [createPlanner guards its inputs]
+eq [equiv] verify: maxCandidates takes the last count (equivalent: the last state is the full pantry, which has the most candidates because the rule is monotone)
+     -> *** SURVIVED unit + e2e *** (27s)
+eq [equiv] verify: monotonicity probe skipped (equivalent: the rule is monotone by definition)
+     -> *** SURVIVED unit + e2e *** (27s)
+eq [equiv] plan: early exit when all unlocked removed (equivalent: performance only)
+     -> *** SURVIVED unit + e2e *** (33s)
+ok [logic] search: tiled words reported as unrecognized
+     -> KILLED by unit/static  [ambiguity of one word does not affect its neighbours, and a unique tiling still resolves | classic-script load order works with no module system]
+ok [logic] search: ambiguous words treated as recognized
+     -> KILLED by unit/static  [an ambiguous word is reported as unrecognized, verbatim, and contributes no item | ambiguity of one word does not affect its neighbours, and a unique tiling still resolves]
+ok [ui] ui: near-miss list shows 6
+     -> KILLED by e2e (2 scenario(s) failed, 34s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3)]
+ok [ui] ui: near-miss maxMissing 2 -> 3
+     -> KILLED by e2e (4 scenario(s) failed, 35s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: shopping budget 3 -> 4
+     -> KILLED by e2e (4 scenario(s) failed, 34s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: shopping plan shown with zero gain
+     -> KILLED by e2e (2 scenario(s) failed, 33s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3)]
+ok [ui] ui: assist panels dropped for no-match
+     -> KILLED by e2e (4 scenario(s) failed, 29s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: genre preference not passed to nearMisses
+     -> KILLED by e2e (2 scenario(s) failed, 29s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3)]
+ok [ui] ui: home seasonings not counted as owned
+     -> KILLED by e2e (6 scenario(s) failed, 28s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: near-miss labels joined with a different separator
+     -> KILLED by e2e (4 scenario(s) failed, 29s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: near-miss text loses 「あと」
+     -> KILLED by e2e (4 scenario(s) failed, 28s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / editing after a search refreshes results and both assist panels without stealing input focus]
+ok [ui] ui: near-miss item has no data-recipe-id
+     -> KILLED by e2e (4 scenario(s) failed, 31s)  [/ assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3) | / auto-refresh restores the same focused card or focuses results when the card disappears]
+ok [ui] html: segment.js script missing
+     -> KILLED by unit/static  [no inline script / style, no event-handler attributes, no style attributes | scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → app]
+ok [ui] html: planner.js script missing
+     -> KILLED by unit/static  [no inline script / style, no event-handler attributes, no style attributes | scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → app]
+
+mutants: 44, killed: 39, survived/bad: 5 (expected-equivalent: 5, UNEXPECTED: 0)  (494s)
+ - [equivalent, expected] plan: budget 0 accepted (equivalent: with budget 0 nothing is eligible, so the result equals the early return): *** SURVIVED unit + e2e *** (29s)
+ - [equivalent, expected] near: maxMissing 0 accepted (equivalent: count > 0 && count <= 0 is never true, so the result equals the early return): *** SURVIVED unit + e2e *** (30s)
+ - [equivalent, expected] verify: maxCandidates takes the last count (equivalent: the last state is the full pantry, which has the most candidates because the rule is monotone): *** SURVIVED unit + e2e *** (27s)
+ - [equivalent, expected] verify: monotonicity probe skipped (equivalent: the rule is monotone by definition): *** SURVIVED unit + e2e *** (27s)
+ - [equivalent, expected] plan: early exit when all unlocked removed (equivalent: performance only): *** SURVIVED unit + e2e *** (33s)
+exit=0
+end 17:36:47

@@ -1,0 +1,10 @@
+catalog: ITEMS 同一=true、レシピの id/genre/minutes/required/材料 同一=true（手順文だけ別版）
+synthetic: 400 辞書 × 語 = 24000 件。正解の内訳 {"exact":1463,"tiled":2955,"ambiguous":363,"unresolved":19219}
+search の内訳（参照実装側）: {"ok":64,"no-match":3936,"empty-input":0}、認識された語 9880 件、未認識の語 5211 件
+checked: analyzeWord 20011, plan 6000, nearMisses 6000, search 4000, synthetic universes 40
+word kinds (reference): {"exact":2499,"tiled":4737,"ambiguous":0,"unresolved":12764}
+verifyUniverse (dev): 805 ms, 16777216 states, 10 recipes, monotonicityViolations 0, maxCandidates 10
+
+no differences
+exit=0
+fuzz end 17:10:31

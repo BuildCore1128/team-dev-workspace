@@ -1,0 +1,14 @@
+HEAD=b51e320c4bf8f726ef07ccc95d439288f56632dd
+branch=release/ceo-review-v1
+untracked=0
+--- npm test
+ℹ tests 233
+ℹ pass 233
+ℹ fail 0
+ℹ skipped 0
+test-exit=0
+--- npm run e2e
+browser: Edg/159.0.4402.78  (C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe)
+e2e: 52 scenarios, 52 passed, 0 failed
+e2e-exit=0
+end 18:00:15 JST
