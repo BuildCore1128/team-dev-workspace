@@ -51,4 +51,5 @@
   - 本物の doctor: 作者あり → 「OK git の作者（user.name・user.email） — 設定あり」（名前・メールは出ない）、終了コード 0。作者なし → NG と直し方、終了コード 1
   - 変異（PM が 1 行ずつ壊した 6 種）: すべて検出（各 37 成功・1 失敗）。戻すと 38 成功
   - 修正後の統合試験（作者の無い環境、Windows）: tests 38 / pass 38 / fail 0 / skipped 0（約 7 分）。修正前は同じ環境で 28 件が失敗
-  - 修正後の Ubuntu の CI の結果: PR の「テスト結果」と docs/PROGRESS.md に記録する（push 後に手動実行する）
+  - 修正後の Ubuntu の CI（手動実行 workflow_dispatch、実行 52984803856、bd59f06、ubuntu-latest（ログのイメージ表示: ubuntu-26.04）、Node 24）: harness-integration は tests 38 / pass 38 / fail 0 / skipped 0（約 23 秒）。ログに「Author identity unknown」は 0 件
+  - PM が試験の名前を、Windows の作者なし環境の 38 件と突き合わせた: 片方だけにある試験 0（完全に一致）。同じジョブは、修正前の 21ba799 では 28 件失敗していた

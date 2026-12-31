@@ -46,6 +46,6 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 | 環境 | 結果 |
 | --- | --- |
 | Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーと、GitHub から `git clone` した空のディレクトリの両方で、`npm test` 257 件、`npm run e2e` 52 件、ハーネスの部品の試験 38 件（1 件スキップ。H4 のあとは 39 件、1 件スキップ）、ハーネスの統合試験 38 件が成功。詳細は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt` |
-| Ubuntu、macOS（GitHub Actions のランナー）、Node 22・24 | `npm test` 257 件（Windows 専用の 1 件をスキップ）、ハーネスの部品の試験 38 件（1 件スキップ）、画面テスト 52 件（Ubuntu は Chrome、macOS は Chrome）が成功（PR #11 の CI、2026-12-31）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が 38 件中 28 件失敗（git の作者が無い環境のため。修正済み。修正後の結果は PR に記録） |
+| Ubuntu、macOS（GitHub Actions のランナー）、Node 22・24 | `npm test` 257 件（Windows 専用の 1 件をスキップ）、ハーネスの部品の試験 38 件（1 件スキップ）、画面テスト 52 件（Ubuntu は Chrome、macOS は Chrome）が成功（PR #11 の CI、2026-12-31）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が 38 件中 28 件失敗（git の作者が無い環境のため。H4 で修正。修正後の再実行は 38 件中 38 件成功）。macOS の統合試験は未実行 |
 | 人が操作する macOS・Linux の PC | **未確認**（`start.sh` の実行、`--open` によるブラウザの自動起動は、まだ誰も試していない。CI は実行しない） |
 | Safari、Firefox、スマートフォン実機、Windows の日本語入力での実操作 | **未確認** |
