@@ -5,3 +5,17 @@ node_modules/
 Thumbs.db
 *.log
 .tmp/
+
+# 鍵・認証情報・個人ごとの設定（コミット禁止。変数名の見本は .env.example に書く）
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# AI 開発ハーネスの実行時の状態（台帳・ログ・ロック。個人の PC のパスや出力を含みうる）
+pm-tools/harness/state/
+
+# PM のツールが実行時に作る一時ファイル（ファイルのハッシュ表。コミットしない）
+pm-tools/tools/guard-manifest.json
