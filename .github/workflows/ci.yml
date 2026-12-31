@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['22', '24']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --version
+      - run: npm --version
+      - run: npm test
+      - run: node pm-tools/harness/selftest/unit.mjs
+
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install Japanese fonts on Ubuntu
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk || true
+      - name: Write the Chrome wrapper on Ubuntu
+        if: runner.os == 'Linux'
+        run: printf '%s\n' '#!/bin/sh' 'exec google-chrome --no-sandbox "$@"' > "$RUNNER_TEMP/recipe-e2e-chrome"
+      - name: Make the Chrome wrapper executable on Ubuntu
+        if: runner.os == 'Linux'
+        run: chmod +x "$RUNNER_TEMP/recipe-e2e-chrome"
+      - name: Select the Chrome wrapper on Ubuntu
+        if: runner.os == 'Linux'
+        run: echo "E2E_BROWSER=$RUNNER_TEMP/recipe-e2e-chrome" >> "$GITHUB_ENV"
+      - run: npm run e2e
+
+  harness-integration:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node pm-tools/harness/selftest/integration.mjs
