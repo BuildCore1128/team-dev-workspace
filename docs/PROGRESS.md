@@ -37,6 +37,7 @@
 | H1 | ハーネスの移植性（設定の既定値、環境変数ファイル、AI の子プロセスに渡す鍵の許可リスト、Google 系の鍵の検出、OS 別の実行ファイル・ブラウザの検出、`doctor`） | `pm-tools/harness/**`, `pm-tools/.env.example` | 指示書 `pm-tools/ops/briefs/H1-harness-portability.md` の完了条件。PM が実差分・再実行・変異で判定 | 合格（2026-12-31）。指摘 4 件は H3 で修正。下の「H1〜H3」 |
 | H2 | 開発環境（依存なしの開発サーバー、環境確認、起動ファイル、`.env.example`、`.npmrc`、`.nvmrc`、npm scripts、GitHub Actions の CI） | `scripts/`, `start.cmd`, `start.sh`, `.github/workflows/ci.yml`, `package.json`（`scripts`・`engines` のみ）, `tests/unit/` ほか | 指示書 `pm-tools/ops/briefs/H2-dev-environment.md` の完了条件 | 合格（2026-12-31）。指摘 1 件は H3 で修正 |
 | H3 | H1・H2 のレビュー指摘の修正（Windows の 8.3 短縮名を含むパスで `GET /` が 403、空の環境変数、`.env.example` のまま使うと全コマンドが失敗、未テストの 2 か所） | `scripts/serve.js`, `pm-tools/harness/lib/{config,proc}.mjs` ほか 6 ファイル | 指示書 `pm-tools/ops/briefs/H3-fixes-from-review.md` | 合格（2026-12-31） |
+| H4 | CI の統合試験（Ubuntu・手動実行）の失敗の修正: git の作者が無い環境で、ハーネスの結果のコミットが `Author identity unknown` で失敗する。`doctor` に作者の確認を足し、試験の部品が試験用の作者を自分で用意する | `pm-tools/harness/lib/doctor.mjs`, `pm-tools/harness/selftest/{fixture,unit}.mjs` | 指示書 `pm-tools/ops/briefs/H4-ci-findings.md` | 合格（2026-12-31、PM が再実行と変異で判定）。下の「H1〜H4」 |
 | HD | 引き継ぎ文書（PM が執筆）: `HANDOVER.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md`、`docs/TROUBLESHOOTING.md`、`.github/pull_request_template.md`、`README.md`、`pm-tools/README.md` | 文書のみ | 手順どおりに、空のディレクトリから clone して動くこと（実測は下の「引き継ぎ PR #11 の検証」） | 合格（2026-12-31、PM が実測）。下の「引き継ぎ PR #11 の検証」 |
 
 ## 決定事項
@@ -224,7 +225,7 @@ PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM �
 
 未確認: Windows の日本語入力での実操作（e2e は、変換の開始・確定のイベントを合成して確認している）、Safari・Firefox、スマートフォン実機、GitHub Pages 公開後の表示（Pages は未設定）。
 
-### H1〜H3 — 移植性・開発環境・修正（2026-12-31、PM が実差分と再実行で判定）
+### H1〜H4 — 移植性・開発環境・修正（2026-12-31、PM が実差分と再実行で判定）
 
 目的: 別の PC（CEO の個人 PC）とチームの人が、`git clone` だけで動かせる状態にする（CEO 指示 2026-12-31 夜）。コードの実装と修正はすべて Codex に指示した（PM は指示書、検収、文書だけ）。指示書は `pm-tools/ops/briefs/`。
 
@@ -235,19 +236,27 @@ Codex を実際に呼んだ記録（モデルと強度は、呼び出し時に�
 | H1 | ハーネスの移植性（設定の既定値、環境変数ファイル、鍵の許可リスト、Google 系の鍵の検出、OS 別の検出、`doctor`） | gpt-6.2-sol / xhigh | 21:24:11〜21:33:02 | 201,932 | 14 |
 | H2 | 開発環境（開発サーバー、環境確認、起動ファイル、`.env.example`、`.npmrc`、`.nvmrc`、npm scripts、CI）。H1 と同時に、別々の作業ツリーで実行 | gpt-6.2-sol / xhigh | 21:24:15〜21:30:12 | 121,843 | 12 |
 | H3 | H1・H2 のレビュー指摘の修正 | gpt-6.2-sol / high | 21:48:00〜21:51:46 | 98,772 | 6 |
+| H4 | CI の統合試験（Ubuntu）の失敗の修正（git の作者が無い環境） | gpt-6.2-sol / high | 23:28:59〜23:33:16 | 105,828 | 3 |
+
+CEO が承認した Codex の呼び出しは 4 回（H1・H2 = xhigh、修正は最大 2 回 = high）。**4 回とも使った**。これ以上の呼び出しには、CEO の新しい承認が要る。
 
 PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM が Codex のサンドボックスの外で実行した結果）:
 
 | 確認 | 結果 |
 | --- | --- |
-| 変更の範囲 | 各呼び出しの前後のスナップショットを比較。H1・H2・H3 とも、指示書で許可したファイルだけが変わった。H1 と H2 は、互いのファイルに触れていない |
+| 変更の範囲 | 各呼び出しの前後のスナップショットを比較。H1・H2・H3・H4 とも、指示書で許可したファイルだけが変わった（H4 は `doctor.mjs`・`fixture.mjs`・`unit.mjs` の 3 つ。`lib/git.mjs` は無変更）。H1 と H2 は、互いのファイルに触れていない |
 | H1 の実行 | ハーネスの単体試験 33 件中 32 件成功・1 件スキップ（POSIX 専用）。本物の `doctor` は、値を表示せずに全項目 OK／情報で終了コード 0 |
 | H2 の実行 | `npm test`（通常の隔離あり）256 件中 256 件成功（既存 233 + 新規 23）。`start.sh` は `sh -n`・`bash -n` で構文 OK。`start.cmd` は CRLF、`start.sh` は LF。起動ファイルは ASCII のみ |
 | PM が見つけた不具合（Codex のテストは見逃した） | ①開発サーバーが、リポジトリのパスに Windows の 8.3 短縮名を含むと `GET /` で 403 を返す（`realpathSync` の JS 版は短縮名を展開せず、`.native` と非同期版は展開するため、比較が食い違う。PM が原因を実測で特定）。②`pm-tools/.env.example` をそのままコピーすると、`HARNESS_ALLOWED_REPOS=` の空値が「設定あり」と扱われ、ハーネスの全コマンドが失敗。③`runChild` の `detached`（POSIX のプロセスグループ）と `doctor` の伏せ字処理が、1 行消してもテストが落ちない。④`.env.example` のコメントの不整合。→ 4 件とも H3 に指示 |
 | H3 の実行 | `npm test` 257 件中 257 件成功（スキップ 0）。ハーネスの単体試験 38 件中 37 件成功・1 件スキップ（POSIX 専用）。`.env.example` を無修正でコピーして `status`・`doctor` とも終了コード 0。8.3 短縮名ルートの開発サーバーで `GET /` が 200 |
 | H3 の検出力（PM が 1 行ずつ壊した 9 種の変異） | 8 種を検出。残り 1 種（`runChild` が `spawnOptions` を使わなくなる）は、Windows では動作が変わらない同値変異。POSIX では、`selftest/unit.mjs` の「プロセスグループごと止める」試験が検出するはずだが、CI の Ubuntu・macOS では、POSIX 専用の「プロセスグループごと止める」試験が成功した（この変異をそのまま入れた CI は、実行していないので、変異を **検出するかは未確認**。`pm-tools/harness/BACKLOG.md` #17） |
-| ハーネスの統合試験（偽の AI、本物の git・プロセス） | 引き継ぎ後の作業ツリーで 38 件中 38 件成功（失敗 0、スキップ 0、約 19 分、Windows）。macOS・Linux では未実行（CI の手動実行 `harness-integration` で確認できる） |
+| ハーネスの統合試験（偽の AI、本物の git・プロセス） | 引き継ぎ後の作業ツリーで 38 件中 38 件成功（失敗 0、スキップ 0、約 19 分、Windows）。Ubuntu の CI での 1 回目の結果と修正は、下の H4 |
 | 画面の試験 | `npm run e2e`: 52 シナリオ中 52 成功（Edge 159。http サブパスと file://） |
+| **H4 のきっかけ（CI の手動ジョブ `harness-integration`、Ubuntu、実行 `52979003474`）** | **38 件中 28 件が失敗**（成功 10）。原因は、CI のランナーに git の作者（`user.name`・`user.email`）が無く、ハーネスの結果のコミットが `Author identity unknown` で失敗したこと。試験が、手元の PC にある git の作者に暗黙に頼っていた。PM が、作者の無い環境（`GIT_CONFIG_GLOBAL` に `useConfigOnly = true` のファイルを指定、`GIT_CONFIG_NOSYSTEM=1`、作者の環境変数を除去）を Windows で再現し、**同じ 28 件が同じ種類の原因で失敗する** ことを確認した |
+| H4 の実行（PM が Codex のサンドボックスの外で再実行） | `npm test` 257 件中 257 件成功。ハーネスの単体試験 **39 件中 38 件成功・1 件スキップ・失敗 0**（通常の環境と、作者の無い環境の **両方** で同じ）。本物の `doctor`: 作者あり → `OK git の作者（user.name・user.email） — 設定あり`（名前・メールは表示しない）、終了コード 0。作者なし → `NG …` と直し方を表示、終了コード 1 |
+| H4 の検出力（PM が 1 行ずつ壊した 6 種の変異） | **6 種すべてを検出**（各 37 成功・1 失敗）。作者の環境変数の削除（名前・メール）、コミッターの確認の無視、作者の確認の無視、値の表示、NG を出さない、の各変異。元に戻すと 38 成功 |
+| **H4 のあとの統合試験（作者の無い環境、Windows）** | **38 件中 38 件成功**（失敗 0、スキップ 0、約 7 分）。修正前は、同じ環境で 38 件中 28 件が失敗していた |
+| GitHub から clone した空のディレクトリでの統合試験（通常の環境、`33e5577`） | 38 件中 38 件成功（失敗 0、約 34 分）。実行後の変更 0 |
 
 Codex のサンドボックス内では、`npm test` が子プロセスの起動（`spawn EPERM`）で動かず、Codex は `--test-isolation=none` で代替した。PM が通常の環境で、隔離ありのまま再実行した値を上に書いた。
 
@@ -264,4 +273,4 @@ Codex のサンドボックス内では、`npm test` が子プロセスの起動
 
 発見して、BACKLOG に積んだもの: 単一ブランチ・浅い clone では、`doctor` が `NG 基準ブランチ` とだけ出して直し方を示さない（#18。通常の clone では起きない）。
 
-未確認（実行していない）: `start.sh` の実行と `--open` の自動起動、`start.cmd` / `start.sh` のダブルクリック、Windows 以外でのハーネスの統合試験（#17）、本物の AI を呼ぶ実機試験と、ハーネス経由の本物の push・PR、Windows の日本語入力、Safari・Firefox・スマートフォン実機、GitHub Pages。製品の「本番ビルド」は、ビルド工程がないため該当なし（D19）。
+未確認（実行していない）: `start.sh` の実行と `--open` の自動起動、`start.cmd` / `start.sh` のダブルクリック、Windows 以外でのハーネスの統合試験の **修正後の** 結果（Ubuntu は 1 回目が失敗 → H4 で修正。修正後の再実行の結果は PR に記録。macOS は未実行。#17）、本物の AI を呼ぶ実機試験と、ハーネス経由の本物の push・PR、Windows の日本語入力、Safari・Firefox・スマートフォン実機、GitHub Pages。製品の「本番ビルド」は、ビルド工程がないため該当なし（D19）。

@@ -23,6 +23,7 @@
 | Claude Code | PM の役（企画・指示書・検収） | Windows（PowerShell）: `irm https://claude.ai/install.ps1 \| iex`。macOS / Linux: `curl -fsSL https://claude.ai/install.sh \| bash`。npm: `npm install -g @anthropic-ai/claude-code`。入れたら `claude --version` |
 | Codex CLI | 開発者の役（実装） | `npm install -g @openai/codex`。入れたら `codex --version` |
 | Chrome または Edge | 画面テスト（`npm run e2e`） | 通常の方法 |
+| git の作者名とメール | ハーネスは、作業の結果を **あなたの git の作者** でコミットする（コミットできるのはハーネスだけ）。未設定だと `Author identity unknown` で止まる | `git config --global user.name "<名前>"` と `git config --global user.email "<メール>"`。`npm run harness:doctor` が `git の作者（user.name・user.email）` で確認する（値は表示しない） |
 
 ツールの入れ方は変わることがあります。うまくいかないときは、それぞれの公式の案内を見てください。
 

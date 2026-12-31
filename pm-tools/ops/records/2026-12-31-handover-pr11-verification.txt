@@ -40,3 +40,15 @@
 - 本物の AI（Claude・Codex）を呼ぶ実機試験（live-smoke）。ハーネス経由の本物の push と gh pr create
 - Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機、GitHub Pages
 - 製品の「本番ビルド」: ビルド工程が無い（静的ファイルをそのまま配信する）ため、該当なし
+
+[5] 追加の確認（2026-12-31 夜。33e5577 より後。PM が自分で実行した実測）
+- 空のディレクトリへ clone した 33e5577 で、ハーネスの統合試験（偽の AI、本物の git・プロセス、通常の環境）: tests 38 / pass 38 / fail 0 / skipped 0（約 34 分）。実行後の git status は変更 0
+- CI の手動ジョブ harness-integration（Ubuntu、実行 52979003474、21ba799）: tests 38 のうち 28 件が失敗（成功 10）。test ×6 と e2e ×3 は成功
+  - 原因: CI のランナーに git の作者（user.name・user.email）が無く、ハーネスの結果のコミットが「Author identity unknown」で失敗した。試験が、手元の PC にある git の作者に暗黙に頼っていた
+  - 手元での再現: GIT_CONFIG_GLOBAL に [user] useConfigOnly = true のファイルを指定、GIT_CONFIG_NOSYSTEM=1、作者の環境変数を除去 → 同じ 28 件が同じ種類の原因で失敗（作者 2、アサーション 18、未定義の参照 6、タイムアウト 2）
+  - 修正: Codex の H4 呼び出し（gpt-6.2-sol、要求した強度 high、23:28:59〜23:33:16）。変更は doctor.mjs（作者の確認を追加）、selftest/fixture.mjs（試験用の作者を自分で用意）、selftest/unit.mjs（試験を追加）の 3 ファイル。lib/git.mjs（利用者自身の作者でコミットする動作）は変えていない
+  - PM の再実行（Codex のサンドボックスの外）: npm test 257 / 257。ハーネスの部品の試験 tests 39 / pass 38 / fail 0 / skipped 1 を、通常の環境と作者の無い環境の両方で確認
+  - 本物の doctor: 作者あり → 「OK git の作者（user.name・user.email） — 設定あり」（名前・メールは出ない）、終了コード 0。作者なし → NG と直し方、終了コード 1
+  - 変異（PM が 1 行ずつ壊した 6 種）: すべて検出（各 37 成功・1 失敗）。戻すと 38 成功
+  - 修正後の統合試験（作者の無い環境、Windows）: tests 38 / pass 38 / fail 0 / skipped 0（約 7 分）。修正前は同じ環境で 28 件が失敗
+  - 修正後の Ubuntu の CI の結果: PR の「テスト結果」と docs/PROGRESS.md に記録する（push 後に手動実行する）

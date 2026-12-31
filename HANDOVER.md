@@ -36,13 +36,13 @@
 | 製品 | 区切りなしの入力（「卵ご飯玉ねぎ」）の読み取り、「あと少しで作れる料理」、「買い足すなら」の提案（厳密探索） | PR #10（T05 + C1） |
 | 品質 | `main` の `6e76608` で `npm test` 233 件、`npm run e2e` 52 件（Edge、http サブパスと file:// の両方）が成功。この引き継ぎ PR で開発サーバー（18 件）と環境確認（6 件）の試験を足し、`npm test` は 257 件（Windows 11・Node 24・手元で成功）。最新の実測と、3 OS の CI の結果は PR に書く | 2026-12-31 に実行 |
 | 品質 | 参照実装との差分ファズ（差分 0）、変異テスト（想定外の生き残り 0） | `pm-tools/tools/`、`docs/PROGRESS.md` |
-| 運用 | 自律開発ハーネス（`pm-tools/harness/`）。偽の AI での試験は、引き継ぎ前の配置で unit 24 件・integration 38 件が成功。この PR（移植性の修正後）は、Windows で unit 38 件中 37 件成功・1 件スキップ（POSIX 専用の試験）。integration は PR の「テスト結果」を見る。実機（本物の AI）の小さなサイクルは 2026-12-31 に成功済み | `pm-tools/harness/README.md` |
+| 運用 | 自律開発ハーネス（`pm-tools/harness/`）。偽の AI での試験は、引き継ぎ前の配置で unit 24 件・integration 38 件が成功。この PR（移植性の修正後。H4 のあと）は、Windows で unit 39 件中 38 件成功・1 件スキップ（POSIX 専用の試験）、integration 38 件中 38 件成功（通常の環境と、git の作者が無い環境の両方）。Ubuntu の CI（手動実行）の 1 回目は 38 件中 28 件が失敗し、原因（CI に git の作者が無い）を H4 で修正した。**修正後の Ubuntu での結果は、PR の「テスト結果」を見る**。実機（本物の AI）の小さなサイクルは 2026-12-31 に成功済み | `pm-tools/harness/README.md` |
 
 ### 未完了・未確認（正直に）
 
 - GitHub Pages は **未公開**（設定は管理者の操作が必要。API で確認できない）。
 - Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機は **未確認**。
-- macOS / Linux: **CI（GitHub Actions）では確認済み**（PR #11 の初回実行、2026-12-31）。Ubuntu・macOS・Windows × Node 22・24 の `npm test`（257 件。Windows 専用の 1 件はスキップ）とハーネスの部品の試験（38 件、POSIX・Windows 専用の 1 件ずつをスキップ）、3 OS の画面テスト（52 件）が成功。**人が macOS・Linux の PC で `start.sh` を実行したことはまだない**（CI は `start.sh` を実行しない）。ハーネスの統合試験も、Windows 以外では未実行（手動の CI ジョブで確認できる）。
+- macOS / Linux: **CI（GitHub Actions）では確認済み**（PR #11 の初回実行、2026-12-31）。Ubuntu・macOS・Windows × Node 22・24 の `npm test`（257 件。Windows 専用の 1 件はスキップ）とハーネスの部品の試験（その時点で 38 件、POSIX・Windows 専用の 1 件ずつをスキップ）、3 OS の画面テスト（52 件）が成功。**人が macOS・Linux の PC で `start.sh` を実行したことはまだない**（CI は `start.sh` を実行しない）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が **38 件中 28 件失敗**（CI に git の作者が無かったため。H4 で修正）。修正後の Ubuntu の結果は PR に記録する。macOS の統合試験は未実行。
 - ハーネスの **本物の push と `gh pr create` の経路** は、まだ一度も本物の GitHub に対して実行していない（PR #10 は人の手順で出した）。
 - 無人運用、スリープ・再起動からの復旧は **未実証**。
 - `docs/HOW_IT_WORKS.md` は出どころ不明のため、リポジトリに入れていない（作成者の確認待ち）。
@@ -66,7 +66,7 @@
 | --- | --- | --- | --- |
 | 1 | **この引き継ぎ PR のレビューと Merge** | CEO | Merge すると、チーム全員が同じ土台になる |
 | 2 | GitHub Pages の公開 | CEO（管理者操作） | `README.md` の手順どおり。Source = `main` / root |
-| 3 | ハーネスの残りの P0 項目（BACKLOG #4, #5, #1）。小さい項目: #17（統合試験を CI で 1 回手動実行）、#18（`doctor` が直し方を表示） | Codex（Claude が指示・検収） | 実装は 1 項目ずつ。台帳に残す |
+| 3 | ハーネスの残りの P0 項目（BACKLOG #4, #5, #1）。小さい項目: #17（修正後の統合試験を、Ubuntu・macOS の CI で手動実行して記録する）、#18（`doctor` が直し方を表示） | Codex（Claude が指示・検収） | 実装は 1 項目ずつ。台帳に残す |
 | 4 | 使用量の上限の確認 | CEO | 目標値（1 日 20 タスク、PR 5 件、修正 5 回、Codex 50 回）と、実際の契約・予算の確認 |
 | 5 | 手動で一通りのサイクルを実証 → 無人運用の可否を報告 | Claude | その後に、スケジューラの承認を CEO に求める |
 | 6 | 製品の改善（検索の精度、レシピの追加、栄養表示など） | 全員 | 小さな PR で。`docs/PROGRESS.md` の決定事項を確認してから |
@@ -107,6 +107,7 @@ main への直接 push・自動 Merge・force push は禁止です。API を使�
 - Claude Code: `claude` を起動してログイン、または環境変数 `ANTHROPIC_API_KEY`。
 - Codex CLI: `codex login`、または環境変数 `OPENAI_API_KEY`。
 - GitHub: `gh auth login -h github.com`。書き込み権限は、リポジトリの管理者（CEO）が招待する。
+- git の作者（ハーネスを使う人）: `git config --global user.name "<名前>"` と `git config --global user.email "<メール>"`。ハーネスは、作業の結果をその人の作者でコミットする。未設定だと止まる。`npm run harness:doctor` が確認する（値は表示しない）。
 - 置き場所と読み込み方は `pm-tools/README.md`。**チャットやコミットに鍵を貼らない。** 貼ってしまったら、その鍵を無効にして再発行する。
 - API のゲートウェイやプロキシを経由する PC では、`ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` を **その PC の環境変数だけに** 置く（リポジトリには書かない）。
 

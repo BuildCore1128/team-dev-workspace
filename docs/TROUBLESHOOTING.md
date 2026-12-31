@@ -35,6 +35,7 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` が「未設定」 | 鍵が無い | `claude` と `codex login` でログインするか、`pm-tools/.env` に書く（`pm-tools/.env.example` を参照）。**鍵をチャットやコミットに貼らない** |
 | `gh が github.com にログイン済み` が NG | `gh auth login` が未実施 | `gh auth login -h github.com` |
 | doctor の「push 権限（dry-run）」が NG | 書き込み権限が無い | 管理者に招待してもらう |
+| doctor が `NG git の作者（user.name・user.email）` を出す。または、ハーネスの試験・実行が `Author identity unknown` / `Please tell me who you are` で止まる | この PC・この実行環境に git の作者（`user.name`・`user.email`）が無い。ハーネスは、作業の結果を **あなたの作者で** コミットする設計（コミットできるのはハーネスだけ）。GitHub Actions のランナーも、既定では作者が無い | `git config --global user.name "<名前>"` と `git config --global user.email "<メール>"`。確認は `npm run harness:doctor`（値は表示しない）。試験は作者が無くても動く（`selftest/fixture.mjs` が試験用の作者を入れる） |
 | doctor が `NG 基準ブランチ` とだけ出して終了コード 1 | `git clone --single-branch` や `--depth 1 --branch <ブランチ>` で取得したため、`origin/main` がない（通常の `git clone` では起きない） | `git fetch origin main:refs/remotes/origin/main` を実行してから、もう一度 doctor（`BACKLOG.md` #18: doctor がこの直し方を表示するようにする） |
 | 作業が `BLOCKED` で止まる | 種類は `node pm-tools/harness/run.mjs status` に出る | `pm-tools/harness/README.md` の「止まったとき」 |
 | 実行中に止めたい | — | `node pm-tools/harness/run.mjs stop`（解除は `resume`） |
@@ -44,7 +45,7 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 
 | 環境 | 結果 |
 | --- | --- |
-| Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーと、GitHub から `git clone` した空のディレクトリの両方で、`npm test` 257 件、`npm run e2e` 52 件、ハーネスの部品の試験 38 件（1 件スキップ）が成功。詳細は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt` |
-| Ubuntu、macOS（GitHub Actions のランナー）、Node 22・24 | `npm test` 257 件（Windows 専用の 1 件をスキップ）、ハーネスの部品の試験 38 件（1 件スキップ）、画面テスト 52 件（Ubuntu は Chrome、macOS は Chrome）が成功（PR #11 の CI、2026-12-31） |
+| Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーと、GitHub から `git clone` した空のディレクトリの両方で、`npm test` 257 件、`npm run e2e` 52 件、ハーネスの部品の試験 38 件（1 件スキップ。H4 のあとは 39 件、1 件スキップ）、ハーネスの統合試験 38 件が成功。詳細は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt` |
+| Ubuntu、macOS（GitHub Actions のランナー）、Node 22・24 | `npm test` 257 件（Windows 専用の 1 件をスキップ）、ハーネスの部品の試験 38 件（1 件スキップ）、画面テスト 52 件（Ubuntu は Chrome、macOS は Chrome）が成功（PR #11 の CI、2026-12-31）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が 38 件中 28 件失敗（git の作者が無い環境のため。修正済み。修正後の結果は PR に記録） |
 | 人が操作する macOS・Linux の PC | **未確認**（`start.sh` の実行、`--open` によるブラウザの自動起動は、まだ誰も試していない。CI は実行しない） |
 | Safari、Firefox、スマートフォン実機、Windows の日本語入力での実操作 | **未確認** |
