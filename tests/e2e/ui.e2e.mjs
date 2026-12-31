@@ -5,7 +5,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { Browser } from './cdp.mjs';
+
+const nodeRequire = createRequire(import.meta.url);
+const oracle = nodeRequire('../helpers/oracle-t05.js');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const golden = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/golden-cases.json'), 'utf8')).cases;
@@ -16,7 +20,32 @@ fs.mkdirSync(outDir, { recursive: true });
 const recipeById = new Map(contract.recipes.map((r) => [r.id, r]));
 const itemLabel = new Map(contract.items.map((i) => [i.id, i.label]));
 const genreLabel = new Map(contract.genres.map((g) => [g.id, g.label]));
-const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/search.js', 'src/storage.js', 'src/app.js'];
+const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js'];
+const SEASONING_IDS = contract.items.filter((i) => i.type === 'seasoning').map((i) => i.id);
+const segmentSearchCases = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/segment-cases.json'), 'utf8')).search;
+const pmLexicon = new Map(JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/alias-cases.json'), 'utf8')).resolve
+  .map(([text, id]) => [oracle.normalizeKey(text), id]));
+
+// What the near-miss list and the shopping plan must show, computed by the brute-force oracles (SPEC §8.3).
+function expectedAssist({ input, seasonings, genres }) {
+  const words = input.normalize('NFKC').split(/[、,;\/・。\s]+/).map((s) => s.trim()).filter(Boolean);
+  if (!words.length) return { misses: [], plan: null };
+  const have = [];
+  for (const w of words) {
+    const a = oracle.bruteAnalyze(w, pmLexicon, contract.items);
+    if (a.kind === 'exact' || a.kind === 'tiled') for (const id of a.items) if (!have.includes(id)) have.push(id);
+  }
+  for (const s of seasonings) if (!have.includes(s)) have.push(s);
+  const misses = oracle.bruteNearMisses(have, genres, 2, contract.items, contract.recipes).slice(0, 5)
+    .map((m) => `${recipeById.get(m.recipeId).name}：あと${m.missing.map((id) => itemLabel.get(id)).join('、')}`);
+  const plan = oracle.brutePlan(have, 3, 'any', contract.items, contract.recipes);
+  return {
+    misses,
+    plan: plan.gain > 0
+      ? `買い足すなら：${plan.add.map((id) => itemLabel.get(id)).join('、')}。作れるようになる料理：${plan.unlocks.map((id) => recipeById.get(id).name).join('、')}`
+      : null,
+  };
+}
 const SUBPATH = '/team-dev-workspace/';
 
 // ---------- tiny assertion / runner ----------
@@ -389,6 +418,192 @@ async function suite(browser, target) {
       }
       eq(bad, [], 'golden cases through the UI');
       noProblems(page, 'golden cases');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'glued input (no separators) through the real UI: every segment-cases.json search case', async () => {
+    const page = await openApp(browser, target);
+    const bad = [];
+    try {
+      await saveSetup(page, {});
+      for (const c of segmentSearchCases) {
+        try {
+          await call(page, 'click', 'open-settings');
+          await page.waitFor(`__e2e.vis('setup-view')`);
+          await call(page, 'setChecks', 'genre-checkbox', c.genres);
+          await call(page, 'setChecks', 'seasoning-checkbox', c.seasonings);
+          await call(page, 'click', 'setup-save');
+          await page.waitFor(`__e2e.vis('search-view')`);
+          await call(page, 'setValue', 'ingredient-input', c.input);
+          await call(page, 'click', 'search-button');
+          await page.waitFor(`__e2e.count('recipe-card') > 0 || __e2e.vis('no-match') || __e2e.vis('empty-input')`);
+          const st = await resultState(page);
+          const status = st.empty ? 'empty-input' : st.noMatch ? 'no-match' : st.count > 0 ? 'ok' : '?';
+          eq(status, c.expect.status, 'status');
+          eq(st.cards.map((x) => x.id), c.expect.matches, 'card order');
+          eq(st.cards.filter((x) => x.badge.length).map((x) => x.id), c.expect.preferred, 'preferred badges');
+          if (c.expect.unrecognized.length) {
+            ok(st.notice !== null, 'unrecognized notice shown');
+            for (const w of c.expect.unrecognized) has(st.notice, w, 'notice word');
+          } else {
+            eq(st.notice, null, 'no notice');
+          }
+        } catch (e) { bad.push(`${c.id} ${c.title}: ${e.message}`); }
+      }
+      eq(bad, [], 'segment-cases through the UI');
+      noProblems(page, 'segment cases');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'assist panels: near-miss list and shopping plan equal the brute-force oracle (SPEC §8.3)', async () => {
+    const page = await openApp(browser, target);
+    const bad = [];
+    try {
+      await saveSetup(page, {});
+      const cases = [
+        { input: '卵ご飯', seasonings: ['salt', 'oil'], genres: ['western'] },
+        { input: '卵ご飯玉ねぎ', seasonings: ['salt', 'oil'], genres: [] },
+        { input: 'たまごとごはんとたまねぎ', seasonings: ['salt'], genres: ['japanese'] },
+        { input: 'にんじん', seasonings: SEASONING_IDS, genres: [] },
+        { input: '', seasonings: ['salt', 'oil'], genres: [] },
+        { input: 'トマトケチャップ卵', seasonings: [], genres: ['korean'] },
+        { input: '豚肉キムチ', seasonings: ['oil', 'soy-sauce'], genres: ['korean', 'japanese'] },
+        { input: 'たまごごはんたまねぎ豚肉鶏肉キムチねぎトマト豆腐わかめスパゲッティソーセージチーズ', seasonings: SEASONING_IDS, genres: [] },
+      ];
+      for (const c of cases) {
+        try {
+          await call(page, 'click', 'open-settings');
+          await page.waitFor(`__e2e.vis('setup-view')`);
+          await call(page, 'setChecks', 'genre-checkbox', c.genres);
+          await call(page, 'setChecks', 'seasoning-checkbox', c.seasonings);
+          await call(page, 'click', 'setup-save');
+          await page.waitFor(`__e2e.vis('search-view')`);
+          await call(page, 'setValue', 'ingredient-input', c.input);
+          await call(page, 'click', 'search-button');
+          await page.waitFor(`__e2e.count('recipe-card') > 0 || __e2e.vis('no-match') || __e2e.vis('empty-input')`);
+          const want = expectedAssist(c);
+          eq(await call(page, 'texts', 'near-miss-item'), want.misses, 'near-miss items');
+          eq(await call(page, 'vis', 'near-miss-list'), want.misses.length > 0, 'near-miss list visibility');
+          eq((await call(page, 'vis', 'shopping-plan')) ? await call(page, 'text', 'shopping-plan') : null, want.plan, 'shopping plan');
+          eq(await page.eval(`document.querySelectorAll('[data-testid="near-miss-item"][data-recipe-id]').length`), want.misses.length, 'every near-miss item carries data-recipe-id');
+          eq(await page.eval(`document.querySelectorAll('[data-testid="near-miss-item"] button, [data-testid="near-miss-item"][data-testid="recipe-card"]').length`), 0, 'near-miss items are display-only (no buttons)');
+          eq(await page.eval(`document.querySelectorAll('[data-testid="recipe-card"][data-recipe-id]').length`), (await resultState(page)).count, 'near-miss items are not counted as recipe cards');
+          if (want.misses.length) has(await call(page, 'text', 'near-miss-list'), 'あと少しで作れる料理', 'heading');
+        } catch (e) { bad.push(`${JSON.stringify(c.input).slice(0, 30)}: ${e.message}`); }
+      }
+      eq(bad, [], 'assist cases');
+      noProblems(page, 'assist panels');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'editing after a search refreshes results and both assist panels without stealing input focus', async () => {
+    const page = await openApp(browser, target);
+    const seasonings = ['salt', 'oil'];
+    const initialInput = '卵ご飯';
+    const updatedInput = '卵ご飯玉ねぎ';
+    try {
+      await saveSetup(page, { seasonings });
+      await search(page, initialInput);
+      eq((await resultState(page)).noMatch, true, 'initial input has no matches');
+      eq((await call(page, 'active')).testid, 'results', 'search button moves focus to the results');
+      const before = expectedAssist({ input: initialInput, seasonings, genres: [] });
+      eq(await call(page, 'texts', 'near-miss-item'), before.misses, 'initial near misses');
+      eq(await call(page, 'texts', 'shopping-plan'), [before.plan], 'initial shopping plan');
+
+      await call(page, 'focus', 'ingredient-input');
+      const delay = await page.eval(`new Promise((resolve) => {
+        const start = performance.now();
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          clearTimeout(deadline);
+          resolve(performance.now() - start);
+        });
+        const deadline = setTimeout(() => {
+          observer.disconnect();
+          resolve(null);
+        }, 1200);
+        observer.observe(document.getElementById('results'), { childList: true });
+        __e2e.setValue('ingredient-input', ${JSON.stringify(updatedInput)});
+      })`);
+      ok(delay !== null && delay >= 250, `auto-refresh after about 300ms (got ${delay}ms)`);
+      const refreshed = await resultState(page);
+      eq(refreshed.cards.map((c) => c.id), ['cn-onion-egg-chahan'], 'auto-refreshed cards');
+      eq(refreshed.noMatch, false, 'old no-match message is removed');
+      const after = expectedAssist({ input: updatedInput, seasonings, genres: [] });
+      eq(await call(page, 'texts', 'near-miss-item'), after.misses, 'near misses reflect the new input');
+      eq(await call(page, 'texts', 'shopping-plan'), [after.plan], 'shopping plan reflects the new input');
+      eq((await call(page, 'active')).testid, 'ingredient-input', 'auto-refresh leaves focus on the input');
+      noProblems(page, 'auto-refresh');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'IME composition cancels a pending refresh and refreshes only after commit', async () => {
+    const page = await openApp(browser, target);
+    try {
+      await saveSetup(page, { seasonings: ['salt', 'oil'] });
+      await search(page, '卵ご飯玉ねぎ');
+      await page.eval(`{
+        const input = document.getElementById('ingredient-input');
+        input.focus();
+        __e2e.setValue('ingredient-input', '卵ご飯');
+        input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        input.value = 'たまご';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'たまご', isComposing: true }));
+      }`);
+      await new Promise((r) => setTimeout(r, 500));
+      eq((await resultState(page)).cards.map((c) => c.id), ['cn-onion-egg-chahan'], 'composition leaves the old cards visible');
+
+      await page.eval(`{
+        const input = document.getElementById('ingredient-input');
+        input.value = '卵';
+        input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '卵' }));
+      }`);
+      await page.waitFor(`__e2e.vis('no-match')`, { message: 'committed input refreshes the results' });
+      eq((await call(page, 'active')).testid, 'ingredient-input', 'commit leaves focus on the input');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'saving changed settings clears results and pauses auto-refresh until another submit', async () => {
+    const page = await openApp(browser, target);
+    try {
+      await saveSetup(page, { seasonings: ['salt', 'oil'] });
+      await search(page, '卵ご飯玉ねぎ');
+      eq((await resultState(page)).count, 1, 'one result before changing settings');
+      await call(page, 'click', 'open-settings');
+      await saveSetup(page, { seasonings: ['salt'] });
+      const resultChildren = () => page.eval(`document.getElementById('results').childElementCount`);
+      eq(await resultChildren(), 0, 'saving the changes clears the results and assist panels');
+
+      await call(page, 'setValue', 'ingredient-input', '卵ご飯玉ねぎ、塩');
+      await new Promise((r) => setTimeout(r, 500));
+      eq(await resultChildren(), 0, 'editing after save leaves the results empty');
+
+      await search(page, '卵ご飯玉ねぎ、塩');
+      eq((await resultState(page)).noMatch, true, 'submitting again uses the new settings');
+      await call(page, 'setValue', 'ingredient-input', '卵、砂糖、油');
+      await page.waitFor(`__e2e.count('recipe-card') === 1`, { message: 'auto-refresh resumes after submitting again' });
+      eq((await resultState(page)).cards.map((c) => c.id), ['jp-tamagoyaki'], 'resumed auto-refresh result');
+    } finally { await page.close(); }
+  });
+
+  await scenario(g, 'auto-refresh restores the same focused card or focuses results when the card disappears', async () => {
+    const page = await openApp(browser, target);
+    try {
+      await saveSetup(page, { seasonings: ['salt', 'oil'] });
+      await search(page, '卵ご飯玉ねぎ', { viaEnter: true });
+      eq((await call(page, 'active')).testid, 'results', 'Enter submits and focuses results');
+      eq(await call(page, 'focus', 'recipe-card'), true, 'the fried rice card receives focus before refresh');
+
+      await call(page, 'setValue', 'ingredient-input', '卵ご飯玉ねぎ砂糖');
+      await page.waitFor(`__e2e.count('recipe-card') === 2`, { message: 'a second card appears after editing' });
+      const active = await call(page, 'active');
+      eq([active.testid, active.recipeId], ['recipe-card', 'cn-onion-egg-chahan'], 'focus is restored to the same recipe');
+
+      await call(page, 'setValue', 'ingredient-input', '卵ご飯砂糖');
+      await page.waitFor(`__e2e.count('recipe-card') === 1`, { message: 'the focused fried rice card is removed' });
+      eq((await resultState(page)).cards.map((c) => c.id), ['jp-tamagoyaki'], 'only the omelet card remains');
+      ok((await call(page, 'attrs', 'near-miss-item', 'data-recipe-id')).includes('cn-onion-egg-chahan'), 'the removed recipe is still listed as a near miss');
+      eq((await call(page, 'active')).testid, 'results', 'focus falls back to results');
     } finally { await page.close(); }
   });
 

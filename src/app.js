@@ -1,7 +1,9 @@
 (function () {
   'use strict';
 
-  const { GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search } = window.RecipeApp;
+  const {
+    GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search, nearMisses, plan,
+  } = window.RecipeApp;
   const store = getLocalStorage(window);
   let settings = loadSettings(store);
   const seasonings = ITEMS.filter((item) => item.type === 'seasoning');
@@ -104,7 +106,34 @@
     return card;
   }
 
-  function renderResults({ status, matches, preferred, unrecognized }) {
+  function renderSuggestions(recognized) {
+    const have = [...new Set([...recognized, ...settings.seasonings])];
+    const misses = nearMisses({ have, genres: settings.genres, maxMissing: 2 }).slice(0, 5);
+    if (misses.length > 0) {
+      const panel = element('section', 'near-miss-list');
+      panel.className = 'notice';
+      const list = document.createElement('ul');
+      for (const { recipeId, missing } of misses) {
+        const labels = missing.map((id) => itemLabels.get(id)).join('、');
+        const item = element('li', 'near-miss-item', `${recipesById.get(recipeId).name}：あと${labels}`);
+        item.dataset.recipeId = recipeId;
+        list.append(item);
+      }
+      panel.append(element('h3', null, 'あと少しで作れる料理'), list);
+      results.append(panel);
+    }
+
+    const { add, unlocks, gain } = plan({ have, budget: 3, only: 'any' });
+    if (gain > 0) {
+      const labels = add.map((id) => itemLabels.get(id)).join('、');
+      const recipes = unlocks.map((id) => recipesById.get(id).name).join('、');
+      const summary = element('p', 'shopping-plan', `買い足すなら：${labels}。作れるようになる料理：${recipes}`);
+      summary.className = 'notice';
+      results.append(summary);
+    }
+  }
+
+  function renderResults({ status, matches, preferred, recognized, unrecognized }) {
     results.replaceChildren();
     if (status === 'ok') {
       const count = element('p', 'result-count', `作れる料理：${matches.length}品`);
@@ -136,6 +165,7 @@
       notice.className = 'notice';
       results.append(notice);
     }
+    if (status === 'ok' || status === 'no-match') renderSuggestions(recognized);
   }
 
   function runSearch() {
@@ -152,7 +182,7 @@
       const replaceFocusedResult = active !== results && results.contains(active);
       runSearch();
       if (replaceFocusedResult) {
-        const card = Array.from(results.querySelectorAll('[data-recipe-id]'))
+        const card = Array.from(results.querySelectorAll('[data-testid="recipe-card"]'))
           .find((item) => item.dataset.recipeId === active.dataset.recipeId);
         (card ?? results).focus();
       }

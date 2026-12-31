@@ -7,7 +7,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { root, read, fixture } = require('./helpers/load.js');
 
-const FILES = ['catalog.js', 'search.js', 'storage.js', 'app.js'];
+const FILES = ['catalog.js', 'segment.js', 'search.js', 'planner.js', 'storage.js', 'app.js'];
+const UMD = ['catalog.js', 'segment.js', 'search.js', 'planner.js', 'storage.js'];
+const REQUIRES = {
+  'catalog.js': [],
+  'segment.js': [],
+  'search.js': ['./catalog.js', './segment.js'],
+  'planner.js': ['./catalog.js'],
+  'storage.js': ['./catalog.js'],
+};
 
 test('src/ contains exactly the expected files', () => {
   const got = fs.readdirSync(path.join(root, 'src')).sort();
@@ -33,26 +41,23 @@ for (const f of FILES) {
       [/^\s*export\s/m, 'export statement'],
       [/\bimport\s*\(/, 'dynamic import'],
       [/\bsetTimeout\s*\(\s*['"`]/, 'setTimeout with string'],
+      [/\bWorker\s*\(/, 'Worker'],
+      [/\bSharedArrayBuffer\b/, 'SharedArrayBuffer'],
     ];
     for (const [re, name] of forbidden) assert.ok(!re.test(text), `${f} must not contain ${name}`);
-    assert.ok(!/\r\n/.test(text) || true);
   });
 }
 
-test('catalog.js has no require (it is the root of the dependency graph)', () => {
-  assert.ok(!/\brequire\s*\(/.test(read('src/catalog.js')));
-});
-
-test('search.js and storage.js only require ./catalog.js', () => {
-  for (const f of ['search.js', 'storage.js']) {
+test('module dependency graph is exactly the documented one (no cycles, no stray requires)', () => {
+  for (const [f, allowed] of Object.entries(REQUIRES)) {
     const text = read(`src/${f}`);
-    const reqs = [...text.matchAll(/\brequire\s*\(\s*(['"`])(.*?)\1\s*\)/g)].map((m) => m[2]);
-    for (const r of reqs) assert.equal(r, './catalog.js', `${f} requires ${r}`);
+    const reqs = [...text.matchAll(/\brequire\s*\(\s*(['"`])(.*?)\1\s*\)/g)].map((m) => m[2]).sort();
+    assert.deepEqual(reqs, [...allowed].sort(), `${f} requires ${JSON.stringify(reqs)}`);
   }
 });
 
-test('catalog / search / storage are UMD (module.exports for Node, RecipeApp global for browsers)', () => {
-  for (const f of ['catalog.js', 'search.js', 'storage.js']) {
+test('catalog / segment / search / planner / storage are UMD (module.exports for Node, RecipeApp global for browsers)', () => {
+  for (const f of UMD) {
     const text = read(`src/${f}`);
     assert.ok(/module\.exports/.test(text), `${f}: module.exports`);
     assert.ok(/RecipeApp/.test(text), `${f}: RecipeApp`);
@@ -61,16 +66,21 @@ test('catalog / search / storage are UMD (module.exports for Node, RecipeApp glo
 
 test('classic-script load order works with no module system (as in a browser)', () => {
   const ctx = vm.createContext({});
-  for (const f of ['catalog.js', 'search.js', 'storage.js']) {
+  for (const f of UMD) {
     new vm.Script(read(`src/${f}`), { filename: f }).runInContext(ctx);
   }
   const app = vm.runInContext('RecipeApp', ctx);
-  for (const name of ['GENRES', 'ITEMS', 'RECIPES', 'search', 'normalizeKey', 'splitInput', 'resolveItem',
+  for (const name of ['GENRES', 'ITEMS', 'RECIPES',
+    'MAX_KEY_LENGTH', 'CONNECTIVES', 'normalizeKey', 'buildLexicon', 'analyzeWord',
+    'search', 'splitInput', 'resolveItem',
+    'createPlanner', 'plan', 'nearMisses', 'verifyUniverse',
     'STORAGE_KEY', 'SCHEMA_VERSION', 'defaultSettings', 'sanitizeSettings', 'loadSettings', 'saveSettings', 'getLocalStorage']) {
     assert.ok(name in app, `RecipeApp.${name} missing`);
   }
   const sample = JSON.parse(JSON.stringify(app.search({ input: '卵、ご飯、玉ねぎ', seasonings: ['salt', 'oil'], genres: [] })));
   assert.deepEqual(sample.matches, ['cn-onion-egg-chahan']);
+  const glued = JSON.parse(JSON.stringify(app.search({ input: '卵ご飯玉ねぎ', seasonings: ['salt', 'oil'], genres: [] })));
+  assert.deepEqual(glued.matches, ['cn-onion-egg-chahan']);
   assert.equal(JSON.parse(JSON.stringify(app.RECIPES)).length, fixture('recipe-contract.json').recipes.length);
 });
 

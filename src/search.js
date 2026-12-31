@@ -1,35 +1,26 @@
 (function (root, factory) {
   'use strict';
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./catalog.js'));
+    module.exports = factory(require('./catalog.js'), require('./segment.js'));
   } else {
-    root.RecipeApp = Object.assign(root.RecipeApp || {}, factory(root.RecipeApp));
+    root.RecipeApp = Object.assign(root.RecipeApp || {}, factory(root.RecipeApp, root.RecipeApp));
   }
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (catalog) {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (catalog, segment) {
   'use strict';
 
   const { ITEMS, RECIPES } = catalog;
-
-  function normalizeKey(text) {
-    if (typeof text !== 'string') return '';
-    return text.normalize('NFKC').toLowerCase().trim()
-      .replace(/[\u30A1-\u30F6]/g, (kana) => String.fromCharCode(kana.charCodeAt(0) - 0x60));
-  }
+  const { analyzeWord, buildLexicon, normalizeKey } = segment;
+  const lexicon = buildLexicon(ITEMS);
 
   function splitInput(text) {
     if (typeof text !== 'string') return [];
     return text.normalize('NFKC').split(/[、,;\/・。\s]+/).map((word) => word.trim()).filter(Boolean);
   }
 
-  const idsByAlias = new Map();
-  const seasoningIds = new Set();
-  for (const item of ITEMS) {
-    if (item.type === 'seasoning') seasoningIds.add(item.id);
-    for (const alias of item.aliases) idsByAlias.set(normalizeKey(alias), item.id);
-  }
+  const seasoningIds = new Set(ITEMS.filter((item) => item.type === 'seasoning').map((item) => item.id));
 
   function resolveItem(text) {
-    return idsByAlias.get(normalizeKey(text)) ?? null;
+    return lexicon.get(normalizeKey(text)) ?? null;
   }
 
   function search(options) {
@@ -56,13 +47,15 @@
     const recognized = new Set();
     const unrecognized = new Map();
     for (const word of words) {
-      const key = normalizeKey(word);
-      const id = idsByAlias.get(key);
-      if (id !== undefined) {
-        recognized.add(id);
-        available.add(id);
-      } else if (!unrecognized.has(key)) {
-        unrecognized.set(key, word);
+      const { kind, items } = analyzeWord(word, lexicon, ITEMS);
+      if (kind === 'exact' || kind === 'tiled') {
+        for (const id of items) {
+          recognized.add(id);
+          available.add(id);
+        }
+      } else {
+        const key = normalizeKey(word);
+        if (!unrecognized.has(key)) unrecognized.set(key, word);
       }
     }
 

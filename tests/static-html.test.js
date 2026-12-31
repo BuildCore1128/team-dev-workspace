@@ -15,6 +15,7 @@ const TESTIDS = [
   'open-settings', 'ingredient-input', 'search-button', 'results', 'result-count', 'recipe-card', 'preferred-badge',
   'unrecognized-notice', 'no-match', 'empty-input', 'recipe-detail', 'detail-title', 'detail-minutes',
   'detail-ingredient', 'detail-step', 'detail-back',
+  'near-miss-list', 'near-miss-item', 'shopping-plan',
 ];
 
 test('document basics: doctype, lang, viewport, title, charset', () => {
@@ -33,7 +34,7 @@ test('CSP meta is exactly the one in SPEC §5', () => {
 
 test('no inline script / style, no event-handler attributes, no style attributes', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.ok(scripts.length >= 4, 'at least 4 script tags');
+  assert.ok(scripts.length >= 6, 'at least 6 script tags');
   for (const [, attrs, body] of scripts) {
     assert.ok(/\bsrc="/.test(attrs), `inline script found: ${attrs}`);
     assert.equal(body.trim(), '', 'script tag must be empty');
@@ -44,9 +45,9 @@ test('no inline script / style, no event-handler attributes, no style attributes
   assert.ok(!/javascript:/i.test(html), 'javascript: URL');
 });
 
-test('scripts: relative paths, defer, in the order catalog → search → storage → app', () => {
+test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → app', () => {
   const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
-  assert.deepEqual(srcs, ['./src/catalog.js', './src/search.js', './src/storage.js', './src/app.js']);
+  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js', './src/app.js']);
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) assert.ok(/\bdefer\b/.test(m[0]), `defer: ${m[0]}`);
   assert.ok(!/\btype="module"/.test(html), 'type=module is not allowed');
 });

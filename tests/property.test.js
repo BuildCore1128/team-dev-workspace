@@ -9,6 +9,9 @@ const { fixture, load } = require('./helpers/load.js');
 const { search } = load('search.js');
 const contract = fixture('recipe-contract.json');
 const { resolve, unresolved } = fixture('alias-cases.json');
+const oracleT05 = require('./helpers/oracle-t05.js');
+// Words are analysed by the brute-force segmentation oracle over the PM-minimum lexicon (all-or-nothing tiling).
+const pmLexicon = new Map(resolve.map(([text, id]) => [oracleT05.normalizeKey(text), id]));
 
 // ---------- oracle (fixtures only) ----------
 const kata2hira = (s) => s.replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -25,9 +28,9 @@ function oracle({ input, seasonings, genres }) {
   const unr = [];
   const seen = new Set();
   for (const t of tokens) {
-    const id = aliasIndex.get(key(t));
-    if (id) {
-      if (!rec.includes(id)) rec.push(id);
+    const analysis = oracleT05.bruteAnalyze(t, pmLexicon, contract.items);
+    if (analysis.kind === 'exact' || analysis.kind === 'tiled') {
+      for (const id of analysis.items) if (!rec.includes(id)) rec.push(id);
     } else if (!seen.has(key(t))) {
       seen.add(key(t));
       unr.push(t);
