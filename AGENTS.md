@@ -21,6 +21,8 @@
 - **PM 所有のファイルは編集禁止:** `tests/fixtures/*`、`tests/helpers/*`、`tests/*.test.js`（直下のもの全部）、`tests/e2e/*`、`docs/SPEC.md`、`docs/PROGRESS.md`、`docs/prompts/*`、`AGENTS.md`、`package.json`、`.gitignore`。
   - 自分で書くテストは `tests/unit/` の下にだけ置く（PM 所有ではない）。
   - これらのテストが落ちる場合は、**テストではなく実装を直す。** どうしてもテストや仕様が誤りだと考える場合は、編集せず報告の `open_questions` に根拠付きで書く。
+- **`scripts/`、`.github/`、`start.cmd`、`start.sh`、`pm-tools/`、`.env.example`、`.npmrc`、`.nvmrc`、`.gitattributes` は、指示書が名指ししたときだけ編集する。** 製品のタスクでは触らない。`package.json` の `scripts`・`engines` も同じ（`dependencies` は足さない）。
+- **鍵・トークン・パスワード・個人のパス・メールアドレス・会社や顧客の情報を、ファイル・テスト・ログ・報告に書かない。** テストに鍵の形が要るときは、実行時に文字列を組み立てる（ソースに鍵の形の文字列を残さない）。
 - **`git commit` / `git push` / ブランチ操作はしない。** 変更は作業ツリーに残す。レビューは PM が行う。
 - 外部ライブラリ・ビルド工程・フレームワーク・CDN・外部フォント・外部通信は使わない。`npm install` が不要な状態を保つ（`package.json` に `dependencies` を足さない）。
 - ユーザー入力は必ず `textContent` / `value` で扱い、`innerHTML` に入れない。

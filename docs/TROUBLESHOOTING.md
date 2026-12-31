@@ -1,0 +1,48 @@
+# セットアップで困ったとき
+
+最終更新: 2026-12-31。**この文書の「確認済み」は、2026-12-31 に Windows 11（Node 24、Edge 159）で実際に再現・実行した項目だけ**です。それ以外は「未確認」と書いてあります。
+
+## 1. 先にやること
+
+```powershell
+node --version     # v22.9.0 以上
+npm run setup      # 環境の確認だけ（何もインストールしない・何も書かない）
+```
+
+## 2. よくある失敗
+
+| 症状 | 原因 | 対処 | 確認 |
+| --- | --- | --- | --- |
+| `node` が見つからない | Node.js が無い／PATH に無い | Windows: `winget install OpenJS.NodeJS.LTS`（入れたら、PowerShell を開き直す）。macOS: `brew install node`。Linux: nvm（`.nvmrc` あり） | 未確認（手順は各ツールの公式の方法） |
+| `npm test` が 1 件も動かず終わる | Node が古い | `node --version` が 22.9 未満なら入れ替える | 未確認 |
+| `npm test` の 1 件が `package-lock.json must not exist` で失敗 | 誰かが `npm install` を実行して `package-lock.json` ができた | そのファイルを削除する（`Remove-Item package-lock.json`）。`.npmrc` があれば、通常は作られない | 確認済み（依存ゼロでも `npm install` はロックファイルを作る。`.npmrc` の `package-lock=false` で作られなくなる） |
+| `npm run e2e` が `No Chrome/Edge found` | ブラウザが無い／標準の場所に無い | Chrome か Edge を入れる。または環境変数 `E2E_BROWSER` に実行ファイルのパスを入れる（PowerShell: `$env:E2E_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"`） | 未確認（メッセージはコードの文言） |
+| `npm run e2e` で、ブラウザが起動直後に終了する | 会社の端末のセキュリティ、サンドボックス内での実行、権限 | 通常の PowerShell から実行する。Linux の CI やコンテナでは `--no-sandbox` が要る場合がある（CI は専用の設定済み） | Codex のサンドボックス内で再現。通常の PowerShell では成功 |
+| `npm start` が「ポートは使用中」で終わる | 8080 を別のプログラムが使っている | `npm start -- --port 8090`、または環境変数 `PORT` | 未確認（`scripts/serve.js` の仕様） |
+| `npm start` で開いたページが `403 Forbidden` | リポジトリのパスに、Windows の短い名前（`ABCDEF~1` のような 8.3 形式）が含まれると、以前の版のサーバーは配信先を「リポジトリの外」と誤判定した | 最新の版にする（修正済み）。直らないときは `npm start -- --root <リポジトリの絶対パス>` | 確認済み（短い名前のパスで再現し、修正後に 200 になることを実測。`tests/unit/serve.test.js` に回帰テスト） |
+| `npm start` で `pm-tools/…` や `scripts/…` や `.env` を開こうとすると 403 | 設計どおり。開発用サーバーは、隠しファイル（`.` で始まる名前）、`node_modules`、`pm-tools`、`scripts`、リポジトリの外を指す `..`・シンボリックリンク・ジャンクションを配信しない（鍵や AI の設定が、ブラウザから見えないようにするため）。それ以外のファイル（`docs/` など）は配信する | これは **開発用で、公開用ではない**。`127.0.0.1` だけで待ち受ける。外に公開しない | 確認済み（`tests/unit/serve.test.js`） |
+| 日本語がコマンドプロンプトで文字化けする | `cmd.exe` の文字コード | PowerShell か Windows Terminal を使う。`start.cmd` は ASCII だけで書いてある | 未確認 |
+| `git clone` した直後に、ファイルが「変更済み」と出る | 改行コード（Windows の `core.autocrlf=true`）。リポジトリの中身は LF | 見かけだけの差。`git status` が空なら問題なし。`git diff` に差が出るなら `git add --renormalize .` は **しない**（相談する） | 確認済み（リポジトリは LF、`autocrlf=true` の PC では作業ツリーが CRLF になる） |
+| `gh` の操作で 403 | 書き込み権限が無い | リポジトリ管理者（CEO）に、共同編集者として招待してもらう。**権限を回避しない** | 確認済み（過去に 403 を実際に確認） |
+| `git push` が `main` で拒否される | `main` は保護されている | ブランチを作って push し、PR を出す。Merge は管理者だけ | 確認済み |
+| PowerShell で `.ps1` が実行できない | 実行ポリシー | このリポジトリの手順は `.ps1` を使いません（`npm run …`、`node …`、`start.cmd`）。 | — |
+
+## 3. AI 開発ハーネス（`pm-tools/`）で困ったとき
+
+| 症状 | 原因 | 対処 |
+| --- | --- | --- |
+| `claude コマンドが見つかりません` / `codex コマンドが見つかりません` | CLI が入っていない／PATH に無い | `pm-tools/README.md` の「導入」を見る。入れたら、PowerShell を開き直す |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` が「未設定」 | 鍵が無い | `claude` と `codex login` でログインするか、`pm-tools/.env` に書く（`pm-tools/.env.example` を参照）。**鍵をチャットやコミットに貼らない** |
+| `gh が github.com にログイン済み` が NG | `gh auth login` が未実施 | `gh auth login -h github.com` |
+| doctor の「push 権限（dry-run）」が NG | 書き込み権限が無い | 管理者に招待してもらう |
+| 作業が `BLOCKED` で止まる | 種類は `node pm-tools/harness/run.mjs status` に出る | `pm-tools/harness/README.md` の「止まったとき」 |
+| 実行中に止めたい | — | `node pm-tools/harness/run.mjs stop`（解除は `resume`） |
+| 鍵を誤ってチャットやコミットに出した | — | **その鍵を、発行元の画面で無効にして再発行する**。コミットしてしまったら、push する前なら、そのコミットを作り直す（まだ誰にも渡っていないので、自分のブランチなら可）。push してしまったら、管理者に知らせる。履歴の書き換えは勝手にしない |
+
+## 4. 動作を確認した環境
+
+| 環境 | 結果 |
+| --- | --- |
+| Windows 11、Node 24.18、Edge 159 | 手元の作業ツリーで `npm test` 257 件成功、`npm run e2e` 52 件成功。`git clone` した空のディレクトリでの検証結果は PR に記載 |
+| macOS、Linux | **未確認**（開発 PC が Windows のみ）。CI（GitHub Actions）の結果で確認する |
+| Safari、Firefox、スマートフォン実機、Windows の日本語入力での実操作 | **未確認** |
