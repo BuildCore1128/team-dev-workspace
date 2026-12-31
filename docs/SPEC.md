@@ -106,9 +106,9 @@
 1. `String.prototype.normalize('NFKC')` を適用する。
 2. 正規表現 `/[、,;\/・。\s]+/` で分割し、前後の空白を除いて空語を捨てる。（NFKC により `，`→`,`、`；`→`;`、`／`→`/`、全角空白→空白 になる）
 3. 各語の **正規化キー** = NFKC → 小文字化 → 前後 trim → カタカナ（U+30A1〜U+30F6）をひらがなへ。
-4. 品目の `aliases`（それぞれを同じ方法で正規化したキー）との **完全一致** で品目に解決する。
+4. 各語を **§8.1 の規則（`analyzeWord`）** で解決する。
    - 部分一致・あいまい一致・推測は **しない**。解決できなければ `unrecognized`。
-   - `aliases` の正規化キーは品目間で衝突してはならない。
+   - `aliases` の正規化キーは品目間で衝突してはならない（`buildLexicon` が例外で止める）。
 5. 食材欄に調味料名を書いても、その調味料を持っているものとして扱う（品目の type は問わない）。
 
 ### 3.4 判定と並び順
@@ -226,14 +226,16 @@ docs/                仕様・進捗・タスクプロンプト
 
 - 結果領域に `status` に応じた要素のうち該当するものだけを出す（`recipe-card` と `no-match` と `empty-input` が同時に出ない）。
 - `unrecognized-notice` は `ok` と `no-match` のときに出る（`empty-input` では出ない）。
-- 検索は「作れる料理を探す」の送信時だけ実行する（入力中の自動検索はしない）。
+- 検索は「作れる料理を探す」の送信（ボタン・Enter）で実行する。
+- 一度検索したあとは、食材欄の入力を変えると、最後の入力から約 300ms 後に結果と提案（`near-miss-list`・`shopping-plan`）を自動で作り直す。日本語入力の変換中は更新せず、確定したあとに更新する。
+- ジャンルか調味料を変えて設定を保存したときは、結果を消し、もう一度送信するまで自動更新しない。
 - 各画面の切替後に `hidden` でない画面だけが DOM から見える。
 
 ### 6.3 フォーカスと読み上げ
 
 | 操作 | フォーカス先 |
 | --- | --- |
-| 検索を実行 | `results` |
+| 検索を送信（ボタン・Enter） | `results`（自動更新ではフォーカスを動かさない。結果の料理カードにあるときは、更新後も同じ `data-recipe-id` のカードへ。カードが無くなったときは `results`） |
 | 設定を保存／キャンセル | `ingredient-input` |
 | 設定を変える | 設定画面の見出し（`tabindex="-1"`） |
 | 料理カードを開く | `detail-title` |
@@ -262,3 +264,70 @@ docs/                仕様・進捗・タスクプロンプト
 | 画面 | `tests/e2e/ui.e2e.mjs`（Edge/Chrome のヘッドレス。http のサブパスと file:// の両方） | `npm run e2e` |
 
 最終判定は PM が自分で実行して行う（開発者の報告は鵜呑みにしない）。
+
+---
+
+## 8. v1.1 追加仕様（T05）
+
+### 8.1 区切りなし入力の解決（`src/segment.js`）
+
+「卵ご飯玉ねぎ」「たまごとごはんとたまねぎ」のように、区切りなしで書かれた語を、辞書（品目の別名）だけを根拠に分解する。
+推測はしない。**分解の全体が辞書で説明できる場合だけ**解決する（all-or-nothing）。
+
+`analyzeWord(word, lexicon, items)` → `{ kind, items }`。同期・純粋。非文字列は `unresolved`。
+
+1. `key = normalizeKey(word)`。`lexicon.has(key)` なら `exact`（`items` は 1 品目）。**他の規則より先に判定する**（`トマトケチャップ` は 1 品目 `ketchup`）。
+2. `key` が空、または `key.length > MAX_KEY_LENGTH`（= 100、UTF-16 コードユニット）なら `unresolved`。
+3. それ以外は、`key` を **辞書キー** と **つなぎ語（`CONNECTIVES` = `と`・`や`。正規化後の表記）** だけで隙間なく分割（tiling）する。
+   - つなぎ語は、品目キーの **直後にだけ** 置ける（先頭・連続・末尾は不可）。つなぎ語は品目を作らない。
+   - 分割は複数あり得る。**品目キーの個数が最小**の分割だけを候補にする（つなぎ語は個数に数えない）。
+   - 候補が 0 件 → `unresolved`。候補の品目集合（重複除去）がすべて同じ → `tiled`。異なる集合が 2 つ以上 → `ambiguous`。
+4. `items` は、カタログ順（`items` 引数の並び順）に並べ、カタログにない id は後ろに id の文字列昇順で並べる。`unresolved`／`ambiguous` では `[]`。
+5. 計算量は多項式でなければならない。分割の数は指数的に増える（例：`a`×100 を `a`・`aa`・`aaa` で割る方法は天文学的）ので、**分割を列挙してはならない**。
+   `ambiguous` の判定も、分割を列挙せず、最短経路の計算だけで厳密に行う。
+
+`search()` は §3.3 の分割後の各語に `analyzeWord` を使い、`exact` と `tiled` を `recognized`、`unresolved` と `ambiguous` を `unrecognized`（語そのまま）に入れる。
+`resolveItem(text)` は、`exact` のときだけ品目 id、それ以外は `null`（従来どおり）。
+
+`src/segment.js` の公開物: `MAX_KEY_LENGTH`、`CONNECTIVES`、`normalizeKey`、`buildLexicon(items)`、`analyzeWord`。
+`search.js` の `normalizeKey` は、`segment.js` のものをそのまま再公開する。
+
+### 8.2 買い足しプランナーと検証（`src/planner.js`）
+
+`createPlanner(items, recipes)` が、次の関数を持つオブジェクトを返す。`items.length <= 30` でなければ `RangeError`。
+レシピの `required` に未知の id があれば `Error`。`src/planner.js` はこれを既定のカタログで作り、`plan`・`nearMisses`・`verifyUniverse` もトップレベルで公開する（`createPlanner` も公開）。
+
+- `plan({ have, budget, only })` → `{ add, unlocks, gain }`
+  - 「家にあるもの」に **最大 `budget` 個の品目を足したとき、新たに作れるようになる料理の数が最大**になる足し方を **厳密に**求める（貪欲法は不可。1 個ずつでは 0 件なのに、2 個の組で 5 件増える例が正解表にある）。
+  - `budget` は 1〜4 の整数。それ以外・非整数は空の結果 `{ add: [], unlocks: [], gain: 0 }`。
+  - `only`: `'any'` | `'ingredient'` | `'seasoning'`（足してよい品目の type。それ以外の値は `'any'`）。
+  - 最大の増加が 0 なら空の結果。
+  - 最大が複数あるときの決め方（順に）: ① 足す品目が **少ない** もの ② 足す品目の id を **カタログ順に並べた列** の辞書順で最小のもの。
+  - `add`: カタログ順。`unlocks`: 新たに作れるようになる料理の id を、`minutes` 昇順→id 昇順。`gain` = `unlocks.length`。
+  - `have` は配列以外なら `[]`。未知の id・文字列以外は無視。重複は無視。**入力を変更しない。**
+- `nearMisses({ have, genres, maxMissing })` → `[{ recipeId, missing }]`
+  - 不足する必須品目が **1 個以上 `maxMissing` 個以下** の料理。`maxMissing` は 1〜3 の整数、それ以外は `[]`。
+  - 並び順: 不足数の少ない順 → `genres` に含まれるジャンルが先 → `minutes` 昇順 → id 昇順。`missing` はカタログ順。
+- `candidates(have)` → 作れる料理の id（レシピ定義順）。
+- `verifyUniverse()` → `{ states, recipes, monotonicityViolations, zeroStates, maxCandidates, histogram }`
+  - **品目のすべての所持パターン（2^n 通り）** について、作れる料理を計算し、「品目を 1 つ足して作れる料理が減るパターンの数」（`monotonicityViolations`、正しいなら 0）、
+    作れる料理が 0 件のパターンの数（`zeroStates`）、最大の候補数（`maxCandidates`）、候補数ごとのパターン数（`histogram[k]` = 作れる料理がちょうど k 品のパターンの数）を返す。
+  - `n > 26` なら `RangeError`、レシピが 31 品を超えるなら `RangeError`。
+  - 実カタログ（n = 24）で数秒以内に終わること（1678 万通り × 24 回の遷移）。検索（`search()`）を 1678 万回呼ぶ作りは不可。
+
+アルゴリズムの方針（指示書の補足）: 品目を **ビットマスク**、レシピの必須品目を **ビットマスク** にして、`(必須 & ~所持) === 0` で判定する。
+
+### 8.3 画面の追加
+
+検索の結果欄（`results`）に、`status` が `ok` または `no-match` のときだけ、次を **カードや案内の後ろ**に出す。`empty-input` のときは出さない。
+`have` = `recognized`（検索結果）∪ 設定の調味料。
+
+| testid | 内容 |
+| --- | --- |
+| `near-miss-list` | 見出し「あと少しで作れる料理」を含むまとまり。`nearMisses({ have, genres: 設定のジャンル, maxMissing: 2 })` の先頭 5 件が 1 件以上あるときだけ表示 |
+| `near-miss-item` | `li`。1 件につき 1 つ。`data-recipe-id`。文言は `{料理名}：あと{不足品目の表示名を「、」区切り}`（例：`卵焼き：あと砂糖`） |
+| `shopping-plan` | `plan({ have, budget: 3, only: 'any' })` の `gain > 0` のときだけ表示。文言は `買い足すなら：{add の表示名を「、」区切り}。作れるようになる料理：{unlocks の料理名を「、」区切り}` |
+
+- 料理カード（`recipe-card`）ではないので、`data-testid="recipe-card"` を付けない。ボタンにしない（表示のみ）。
+- 文字は 16px 以上、コントラスト 4.5:1 以上（§6.4）。
+- 詳細は `tests/e2e/ui.e2e.mjs` の「assist panels」を参照。
