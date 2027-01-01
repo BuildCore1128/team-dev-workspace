@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -99,13 +99,18 @@ function ready(child, port) {
   });
 }
 
-async function withWorker(temp, geminiPort, name, vars, verify, withKey = true) {
+async function withWorker(temp, geminiPort, name, vars, verify, withKey = true, country = 'JP') {
   stop.signal.throwIfAborted();
   const directory = join(temp, name);
   const envFile = join(directory, '.env');
+  const cfPath = join(directory, 'cf.json');
   const logs = join(directory, 'logs');
   await mkdir(logs, { recursive: true });
   await writeFile(envFile, withKey ? `GEMINI_API_KEY=${key}\n` : '', { mode: 0o600 });
+  // Miniflare は更新日時が 30 日より古いファイルを使わず、国情報を取得し直す。
+  await writeFile(cfPath, JSON.stringify({ country }), { mode: 0o600 });
+  const { mtimeMs } = await stat(cfPath);
+  assert.ok(Math.abs(Date.now() - mtimeMs) <= 5000, 'cf.json の更新日時が現在時刻から 5 秒以内ではありません。');
   const env = {
     ...process.env,
     XDG_CONFIG_HOME: join(directory, 'config'),
@@ -116,9 +121,14 @@ async function withWorker(temp, geminiPort, name, vars, verify, withKey = true) 
     WRANGLER_SEND_METRICS: 'false',
   };
   for (const name of Object.keys(env)) {
-    if (['GEMINI_API_KEY', 'NPM_CONFIG_OFFLINE'].includes(name.toUpperCase())) delete env[name];
+    if ([
+      'GEMINI_API_KEY', 'NPM_CONFIG_OFFLINE',
+      'CLOUDFLARE_CF_FETCH_PATH', 'CLOUDFLARE_CF_FETCH_ENABLED',
+    ].includes(name.toUpperCase())) delete env[name];
   }
   env.npm_config_offline = 'true';
+  env.CLOUDFLARE_CF_FETCH_PATH = cfPath;
+  env.CLOUDFLARE_CF_FETCH_ENABLED = 'true';
   const listener = createServer();
   const port = await listen(listener);
   await close(listener);
@@ -213,7 +223,7 @@ async function expectSuccess(response, remaining, dailyLimit = 8) {
 }
 
 async function run(temp, port) {
-  const worker = (name, vars, verify, withKey) => withWorker(temp, port, name, vars, verify, withKey);
+  const worker = (name, vars, verify, withKey, country) => withWorker(temp, port, name, vars, verify, withKey, country);
   await worker('api', { PER_IP_DAILY_LIMIT: 8 }, async (request, post) => {
     await check('GET /api/health', async () => {
       const response = await request('/api/health');
@@ -299,17 +309,24 @@ async function run(temp, port) {
     }
     assert.equal(calls.length - before, 5);
   }));
-  for (const [code, vars, status, withKey] of [
-    ['region_not_supported', { BLOCKED_COUNTRIES: 'JP' }, 403, true],
+  for (const [code, vars, status, withKey, country, label = code] of [
+    ['region_not_supported', {}, 403, true, 'GB', 'region_not_supported（既定の遮断リストの国 GB）'],
+    ['region_not_supported', { BLOCKED_COUNTRIES: 'JP' }, 403, true, 'JP', 'region_not_supported（遮断リスト JP）'],
     ['ai_disabled', { AI_ENABLED: 'false' }, 503, true],
     ['ai_not_configured', {}, 503, false],
   ]) {
-    await worker(code, vars, (_request, post) => check(code, async () => {
+    const name = country ? `${code}-${country}` : code;
+    await worker(name, vars, (_request, post) => check(label, async () => {
       const before = calls.length;
       await expectError(await post('eggs'), status, code);
       assert.equal(calls.length, before);
-    }), withKey);
+    }), withKey, country);
   }
+  await worker('region-allowed-US', {}, (_request, post) => check('遮断リストにない国 US は通す', async () => {
+    const before = calls.length;
+    await expectSuccess(await post('eggs'), 99, 100);
+    assert.equal(calls.length - before, 1);
+  }), true, 'US');
 }
 
 const interrupt = () => stop.abort();
@@ -328,7 +345,7 @@ try {
   }
 } catch (error) {
   failed++;
-  const detail = typeof error.message === 'string' && /^(準備前に|90 秒|子プロセスの起動に)/.test(error.message)
+  const detail = typeof error.message === 'string' && /^(準備前に|90 秒|子プロセスの起動に|cf\.json の更新日時が)/.test(error.message)
     ? ` ${error.message}` : /^[A-Z_]+$/.test(error.code ?? '') ? ` (${error.code})` : '';
   console.log(`FAIL workerd の検査を完了できませんでした。${detail}`);
 } finally {
