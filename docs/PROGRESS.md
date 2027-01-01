@@ -6,9 +6,12 @@
 
 | 役割 | 担当 |
 | --- | --- |
-| アーキテクト | ユーザー |
-| PM | Claude |
-| 開発者 | GPT-6.2-sol ultra（Codex CLI） |
+| CEO（アーキテクト） | ユーザー。方針・優先順位の判断。**`main` への Merge は CEO だけ** |
+| PM / CTO | Claude（Claude Code）。企画・仕様・指示書・検収・PR 文・運用記録。コードは書かない |
+| 開発者 | Codex（`codex exec`、モデル `gpt-6.2-sol`）。推論強度は作業の大きさで選ぶ（小 `high`、中 `xhigh` 以上、核心・難所 `ultra`）。呼ぶたびに、要求したモデルと強度を記録する |
+| チームの人 | KWONHO04 ほか。通常どおり開発・レビュー（AI は必須ではない。`CONTRIBUTING.md`） |
+
+新しい PC・新しいセッションは、先に `HANDOVER.md` を読む。
 
 ## 方針（PM の運用ルール）
 
@@ -31,6 +34,11 @@
 | T04 | 磨き込み（フォーカス枠、文字サイズ、入力欄属性、別名の追加、画面の崩れ） | `styles.css`, `index.html`, `src/app.js`, `src/catalog.js`（aliases のみ）, `tests/unit/` | `docs/prompts/T04-polish.md` の完了条件。PM が `npm test`・`npm run e2e`・ハッシュ照合・実ブラウザでのフォーカス確認を実行 | 完了（2026-12-30 PM が実行して合格。E は変更なし） |
 | T05 | 区切りなし入力の厳密な解析、買い足しプランナー、全数検証、画面への追加表示 | `src/segment.js`, `src/planner.js`（新規）, `src/search.js`, `src/app.js`, `index.html`, `styles.css`, `tests/unit/` | `docs/prompts/T05-solver.md` の完了条件。PM が `npm test`・`npm run e2e`・ハッシュ照合・参照実装との差分ファズ・変異テストを実行 | **合格（2026-12-31、PM が自分で実行）**。画面への統合は C1 |
 | C1 | T05 の画面と、PR #9（入力のたびに検索結果を自動更新）の統合。回帰テストの追加。README の更新 | `src/app.js`, `tests/e2e/ui.e2e.mjs`（シナリオの追加のみ）, `README.md` | PR #9 の挙動をすべて残す。`npm test`・`npm run e2e` 全件成功。PM が実差分と実行結果で判定 | **合格（2026-12-31、PM が自分で実行）**。下の「C1」を参照 |
+| H1 | ハーネスの移植性（設定の既定値、環境変数ファイル、AI の子プロセスに渡す鍵の許可リスト、Google 系の鍵の検出、OS 別の実行ファイル・ブラウザの検出、`doctor`） | `pm-tools/harness/**`, `pm-tools/.env.example` | 指示書 `pm-tools/ops/briefs/H1-harness-portability.md` の完了条件。PM が実差分・再実行・変異で判定 | 合格（2026-12-31）。指摘 4 件は H3 で修正。下の「H1〜H3」 |
+| H2 | 開発環境（依存なしの開発サーバー、環境確認、起動ファイル、`.env.example`、`.npmrc`、`.nvmrc`、npm scripts、GitHub Actions の CI） | `scripts/`, `start.cmd`, `start.sh`, `.github/workflows/ci.yml`, `package.json`（`scripts`・`engines` のみ）, `tests/unit/` ほか | 指示書 `pm-tools/ops/briefs/H2-dev-environment.md` の完了条件 | 合格（2026-12-31）。指摘 1 件は H3 で修正 |
+| H3 | H1・H2 のレビュー指摘の修正（Windows の 8.3 短縮名を含むパスで `GET /` が 403、空の環境変数、`.env.example` のまま使うと全コマンドが失敗、未テストの 2 か所） | `scripts/serve.js`, `pm-tools/harness/lib/{config,proc}.mjs` ほか 6 ファイル | 指示書 `pm-tools/ops/briefs/H3-fixes-from-review.md` | 合格（2026-12-31） |
+| H4 | CI の統合試験（Ubuntu・手動実行）の失敗の修正: git の作者が無い環境で、ハーネスの結果のコミットが `Author identity unknown` で失敗する。`doctor` に作者の確認を足し、試験の部品が試験用の作者を自分で用意する | `pm-tools/harness/lib/doctor.mjs`, `pm-tools/harness/selftest/{fixture,unit}.mjs` | 指示書 `pm-tools/ops/briefs/H4-ci-findings.md` | 合格（2026-12-31、PM が再実行と変異で判定）。下の「H1〜H4」 |
+| HD | 引き継ぎ文書（PM が執筆）: `HANDOVER.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md`、`docs/TROUBLESHOOTING.md`、`.github/pull_request_template.md`、`README.md`、`pm-tools/README.md` | 文書のみ | 手順どおりに、空のディレクトリから clone して動くこと（実測は下の「引き継ぎ PR #11 の検証」） | 合格（2026-12-31、PM が実測）。下の「引き継ぎ PR #11 の検証」 |
 
 ## 決定事項
 
@@ -50,6 +58,11 @@
 | D12 | 分割の曖昧さは、分割を列挙せず、最短経路（状態 = 位置・直前が品目か・指定品目を使ったか）の計算だけで厳密に判定する | 分割の数は指数的に増える。テストに、列挙すると終わらない入力（2^20 通り）がある |
 | D13 | 買い足しは **厳密探索**（ビットマスク、予算 1〜4）。貪欲法は不可。同点は 少ない個数 → カタログ順の辞書順 | 実カタログの無作為な冷蔵庫 4 万個で、貪欲法は予算 2 で 22.3%、予算 3 で 38.5% が最適解に負けた（PM の測定）。正解表 P03 は 1 個ずつでは 0 件増、2 個の組で 5 件増 |
 | D14 | 全数検証（`verifyUniverse`）は、表（`Uint16Array`）を一度作って 2^24 通りを数える。LLM・埋め込み・WASM・Worker・外部ライブラリは使わない | この規模では不要で、決定的に検証できない。参照実装で約 0.7 秒 |
+| D15 | 開発用サーバー `scripts/serve.js` は、依存ゼロの Node 標準だけで作る。待ち受けは `127.0.0.1` 固定が既定、GET / HEAD だけ、`..`・隠しファイル・`node_modules`・`pm-tools`・`scripts`・シンボリックリンク／ジャンクションの先は 403 | 「`npm install` 不要」（`AGENTS.md`）を保ちつつ、`file://` と別の挙動（サブパス、MIME）を手元で確認できるようにするため。外のネットワークへ公開しない |
+| D16 | `package.json` に依存を足さない。`.npmrc` は `package-lock=false`。`engines.node` は `>=22.9`、`.nvmrc` は `24`。`npm install` は不要で、ロックファイルも作らない | 静的テストが `dependencies`・ロックファイルを禁止している。`npm install` はゼロ依存でも `package-lock.json` を作る（実測）。`--env-file-if-exists` が 22.9 以降のため |
+| D17 | AI の鍵（Claude・Codex・Gemini）は、リポジトリの外に置く。AI の子プロセスには、ツールごとの許可リストにある鍵だけを渡し、名前に KEY / TOKEN / SECRET / PASSWORD / CREDENTIAL を含む他の変数と `GEMINI_`・`GOOGLE_`・`VERTEX_` は渡さない | 公開リポジトリ。ある AI に別の会社の鍵が渡る経路を断つ（BACKLOG #14・#15） |
+| D18 | CI（GitHub Actions）は、`contents: read` だけ、外部アクションは SHA で固定、秘密情報は使わない。`test`（Ubuntu・Windows・macOS × Node 22・24）、`e2e`（3 OS）を PR と `main` で実行。ハーネスの統合試験（約 20 分）は手動実行（`workflow_dispatch`）だけ | 3 OS の動作を、この Windows 機以外でも機械で確かめる。実行時間と権限を最小にする |
+| D19 | 製品は **ビルドしない**（静的ファイルをそのまま配信）。「本番ビルドの確認」は、該当なし。代わりに、`index.html` と `src/*.js` を配信サーバー（http サブパス）と `file://` の両方で開く e2e（52 件）を使う | `SPEC.md` §5「ビルドなし・依存なし」 |
 
 ## 未解決事項
 
@@ -211,3 +224,54 @@ PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM �
 仕様の更新: Codex が `open_questions` で指摘したとおり、`SPEC.md` §6.2 の「検索は送信時だけ」が PR #9 の自動更新と食い違っていた。PM が §6.2 と §6.3 を、現在の挙動に合わせて更新した。
 
 未確認: Windows の日本語入力での実操作（e2e は、変換の開始・確定のイベントを合成して確認している）、Safari・Firefox、スマートフォン実機、GitHub Pages 公開後の表示（Pages は未設定）。
+
+### H1〜H4 — 移植性・開発環境・修正（2026-12-31、PM が実差分と再実行で判定）
+
+目的: 別の PC（CEO の個人 PC）とチームの人が、`git clone` だけで動かせる状態にする（CEO 指示 2026-12-31 夜）。コードの実装と修正はすべて Codex に指示した（PM は指示書、検収、文書だけ）。指示書は `pm-tools/ops/briefs/`。
+
+Codex を実際に呼んだ記録（モデルと強度は、呼び出し時に要求した値。詳細は `pm-tools/ops/records/codex-calls.jsonl`）:
+
+| 呼び出し | 内容 | モデル / 強度 | 時間（JST） | 有効トークン（入力 − キャッシュ + 出力） | 変更ファイル |
+| --- | --- | --- | --- | --- | --- |
+| H1 | ハーネスの移植性（設定の既定値、環境変数ファイル、鍵の許可リスト、Google 系の鍵の検出、OS 別の検出、`doctor`） | gpt-6.2-sol / xhigh | 21:24:11〜21:33:02 | 201,932 | 14 |
+| H2 | 開発環境（開発サーバー、環境確認、起動ファイル、`.env.example`、`.npmrc`、`.nvmrc`、npm scripts、CI）。H1 と同時に、別々の作業ツリーで実行 | gpt-6.2-sol / xhigh | 21:24:15〜21:30:12 | 121,843 | 12 |
+| H3 | H1・H2 のレビュー指摘の修正 | gpt-6.2-sol / high | 21:48:00〜21:51:46 | 98,772 | 6 |
+| H4 | CI の統合試験（Ubuntu）の失敗の修正（git の作者が無い環境） | gpt-6.2-sol / high | 23:28:59〜23:33:16 | 105,828 | 3 |
+
+CEO が承認した Codex の呼び出しは 4 回（H1・H2 = xhigh、修正は最大 2 回 = high）。**4 回とも使った**。これ以上の呼び出しには、CEO の新しい承認が要る。
+
+PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM が Codex のサンドボックスの外で実行した結果）:
+
+| 確認 | 結果 |
+| --- | --- |
+| 変更の範囲 | 各呼び出しの前後のスナップショットを比較。H1・H2・H3・H4 とも、指示書で許可したファイルだけが変わった（H4 は `doctor.mjs`・`fixture.mjs`・`unit.mjs` の 3 つ。`lib/git.mjs` は無変更）。H1 と H2 は、互いのファイルに触れていない |
+| H1 の実行 | ハーネスの単体試験 33 件中 32 件成功・1 件スキップ（POSIX 専用）。本物の `doctor` は、値を表示せずに全項目 OK／情報で終了コード 0 |
+| H2 の実行 | `npm test`（通常の隔離あり）256 件中 256 件成功（既存 233 + 新規 23）。`start.sh` は `sh -n`・`bash -n` で構文 OK。`start.cmd` は CRLF、`start.sh` は LF。起動ファイルは ASCII のみ |
+| PM が見つけた不具合（Codex のテストは見逃した） | ①開発サーバーが、リポジトリのパスに Windows の 8.3 短縮名を含むと `GET /` で 403 を返す（`realpathSync` の JS 版は短縮名を展開せず、`.native` と非同期版は展開するため、比較が食い違う。PM が原因を実測で特定）。②`pm-tools/.env.example` をそのままコピーすると、`HARNESS_ALLOWED_REPOS=` の空値が「設定あり」と扱われ、ハーネスの全コマンドが失敗。③`runChild` の `detached`（POSIX のプロセスグループ）と `doctor` の伏せ字処理が、1 行消してもテストが落ちない。④`.env.example` のコメントの不整合。→ 4 件とも H3 に指示 |
+| H3 の実行 | `npm test` 257 件中 257 件成功（スキップ 0）。ハーネスの単体試験 38 件中 37 件成功・1 件スキップ（POSIX 専用）。`.env.example` を無修正でコピーして `status`・`doctor` とも終了コード 0。8.3 短縮名ルートの開発サーバーで `GET /` が 200 |
+| H3 の検出力（PM が 1 行ずつ壊した 9 種の変異） | 8 種を検出。残り 1 種（`runChild` が `spawnOptions` を使わなくなる）は、Windows では動作が変わらない同値変異。POSIX では、`selftest/unit.mjs` の「プロセスグループごと止める」試験が検出するはずだが、CI の Ubuntu・macOS では、POSIX 専用の「プロセスグループごと止める」試験が成功した（この変異をそのまま入れた CI は、実行していないので、変異を **検出するかは未確認**。`pm-tools/harness/BACKLOG.md` #17） |
+| ハーネスの統合試験（偽の AI、本物の git・プロセス） | 引き継ぎ後の作業ツリーで 38 件中 38 件成功（失敗 0、スキップ 0、約 19 分、Windows）。Ubuntu の CI での 1 回目の結果と修正は、下の H4 |
+| 画面の試験 | `npm run e2e`: 52 シナリオ中 52 成功（Edge 159。http サブパスと file://） |
+| **H4 のきっかけ（CI の手動ジョブ `harness-integration`、Ubuntu、実行 `52979003474`）** | **38 件中 28 件が失敗**（成功 10）。原因は、CI のランナーに git の作者（`user.name`・`user.email`）が無く、ハーネスの結果のコミットが `Author identity unknown` で失敗したこと。試験が、手元の PC にある git の作者に暗黙に頼っていた。PM が、作者の無い環境（`GIT_CONFIG_GLOBAL` に `useConfigOnly = true` のファイルを指定、`GIT_CONFIG_NOSYSTEM=1`、作者の環境変数を除去）を Windows で再現し、**同じ 28 件が同じ種類の原因で失敗する** ことを確認した |
+| H4 の実行（PM が Codex のサンドボックスの外で再実行） | `npm test` 257 件中 257 件成功。ハーネスの単体試験 **39 件中 38 件成功・1 件スキップ・失敗 0**（通常の環境と、作者の無い環境の **両方** で同じ）。本物の `doctor`: 作者あり → `OK git の作者（user.name・user.email） — 設定あり`（名前・メールは表示しない）、終了コード 0。作者なし → `NG …` と直し方を表示、終了コード 1 |
+| H4 の検出力（PM が 1 行ずつ壊した 6 種の変異） | **6 種すべてを検出**（各 37 成功・1 失敗）。作者の環境変数の削除（名前・メール）、コミッターの確認の無視、作者の確認の無視、値の表示、NG を出さない、の各変異。元に戻すと 38 成功 |
+| **H4 のあとの統合試験（作者の無い環境、Windows）** | **38 件中 38 件成功**（失敗 0、スキップ 0、約 7 分）。修正前は、同じ環境で 38 件中 28 件が失敗していた |
+| GitHub から clone した空のディレクトリでの統合試験（通常の環境、`33e5577`） | 38 件中 38 件成功（失敗 0、約 34 分）。実行後の変更 0 |
+| **H4 のあとの統合試験（Ubuntu の CI、手動実行 `workflow_dispatch`、実行 `52984803856`、`bd59f06`、Node 24）** | **38 件中 38 件成功**（失敗 0、スキップ 0、約 23 秒）。ログに `Author identity unknown` は 0 件。試験の名前を、Windows の作者なし環境の 38 件と突き合わせて、**完全に一致**（片方だけにある試験 0）。同じジョブは、修正前（`21ba799`）は 28 件失敗していた |
+
+Codex のサンドボックス内では、`npm test` が子プロセスの起動（`spawn EPERM`）で動かず、Codex は `--test-isolation=none` で代替した。PM が通常の環境で、隔離ありのまま再実行した値を上に書いた。
+
+### 引き継ぎ PR #11 の検証（2026-12-31、PM が自分で実行した実測）
+
+詳細な実行記録は `pm-tools/ops/records/2026-12-31-handover-pr11-verification.txt`。対象は、`main`（`6e76608`）の上の 4 コミット（先頭 `33e5577`）。
+
+| 確認 | 結果 |
+| --- | --- |
+| GitHub から、空のディレクトリへ `git clone`（この PC の作業ツリーのファイルは使わない） | 追跡ファイル 126、変更 0。`npm run setup`（何も書かない）→ `npm test` **257 / 257**（隔離あり）→ `npm run e2e` **52 / 52**（Edge 159）→ `npm run harness:test` **37 成功・1 スキップ・失敗 0** → `npm run harness:doctor` 終了コード 0。実行後も変更 0 |
+| 開発サーバー（`npm start`）と実ブラウザ | `127.0.0.1:8080` だけで待ち受け。ファイルは 200、`.git`・`.env`・`pm-tools`・`scripts`・`node_modules`・`..` は 403、POST は 405。Edge で実際に開き、設定 → 「卵、ご飯、玉ねぎ」の検索 → 料理カードの表示、ページの例外 0（7 項目成功）。ポート使用中のメッセージ、`--port`、`PORT` も確認。`start.cmd`（`--open` だけ除いた複製）は本物の `cmd.exe` で起動して 200 |
+| CI（GitHub Actions、実行 `52974641424`） | **9 ジョブ成功**（`harness-integration` は手動実行専用でスキップ）。Ubuntu・Windows・macOS × Node 22・24 の `npm test` と、ハーネスの部品の試験。3 OS の画面テストは 52 / 52（Ubuntu: Chrome、macOS: Chrome、Windows: Edge）。Ubuntu・macOS で、POSIX 専用の「プロセスグループごと止める」試験も成功。警告・注意なし |
+| 秘密情報・個人情報の検査（全履歴） | `main`、`develop`、`release/ceo-review-v1`（Merge 済み）、この PR のブランチの履歴にあるテキストファイルの全版 161 個（画像などのバイナリは除く）と、全 29 コミットの作者・コミッター・メッセージを、鍵の形、この PC の鍵置き場と環境変数の値、OS のユーザー名・短縮名・個人フォルダ名、メールアドレス、個人のパスで検索。**ファイルの内容の該当は 0 件**。履歴は書き換えない。作者メールの扱いは CEO に別途報告した |
+
+発見して、BACKLOG に積んだもの: 単一ブランチ・浅い clone では、`doctor` が `NG 基準ブランチ` とだけ出して直し方を示さない（#18。通常の clone では起きない）。
+
+未確認（実行していない）: `start.sh` の実行と `--open` の自動起動、`start.cmd` / `start.sh` のダブルクリック、macOS でのハーネスの統合試験（Ubuntu は 1 回目が失敗 → H4 で修正 → 修正後は成功。macOS は未実行。#17）、本物の AI を呼ぶ実機試験と、ハーネス経由の本物の push・PR、Windows の日本語入力、Safari・Firefox・スマートフォン実機、GitHub Pages。製品の「本番ビルド」は、ビルド工程がないため該当なし（D19）。

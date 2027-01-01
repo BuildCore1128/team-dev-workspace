@@ -47,7 +47,7 @@ A small collaborative project bringing together a data science developer in Sout
 
 ## 動かし方・確認方法
 
-アプリは `index.html` をブラウザで開くだけで動きます（サーバーもインストールも不要です）。Windows PowerShell でリポジトリを取得してブラウザで開くには、以下を実行します。
+**アプリを見るだけなら**、`index.html` をブラウザで開くだけです（サーバーもインストールも不要です）。Windows PowerShell でリポジトリを取得してブラウザで開くには、以下を実行します。
 
 ```powershell
 git clone https://github.com/BuildCore1128/team-dev-workspace.git
@@ -55,9 +55,26 @@ cd team-dev-workspace
 Start-Process .\index.html
 ```
 
-- **自動テスト**は Node.js 22 以上で `npm test` を実行します。外部ライブラリは使いません。
-- **画面のテスト**は Node.js 22 以上と Chrome または Edge を用意して `npm run e2e` を実行します。`http` のサブパス（GitHub Pages と同じ形）と `file://` の両方で画面操作を確かめます。ブラウザが見つからないときは、環境変数 `E2E_BROWSER` に実行ファイルのパスを指定してください。
-- 仕様は `docs/SPEC.md`、進捗と決定事項は `docs/PROGRESS.md` にあります。
+**開発する人は** Node.js 22.9 以上と git を用意してください（`npm install` は不要です。依存ライブラリはありません）。
+
+```powershell
+npm run setup    # 環境の確認だけ（何もインストールせず、何も書き込みません）
+npm test         # 自動テスト（数秒）
+npm run e2e      # 画面のテスト（Chrome または Edge が必要）
+npm start        # 開発サーバーを http://127.0.0.1:8080/ で起動（止めるのは Ctrl+C）
+```
+
+- Windows では `start.cmd`、macOS / Linux では `start.sh` で、環境の確認から開発サーバーの起動までを一度に行えます。
+- **画面のテスト**は、`http` のサブパス（GitHub Pages と同じ形）と `file://` の両方で画面操作を確かめます。ブラウザが見つからないときは、環境変数 `E2E_BROWSER` に実行ファイルのパスを指定してください。
+- うまくいかないときは [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) を見てください。
+- 仕様は `docs/SPEC.md`、進捗と決定事項は `docs/PROGRESS.md`、構成は [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) にあります。
+
+## チームで開発するには
+
+- 開発の決まり（ブランチ、コミット、Pull Request、レビュー）は [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+- 新しい PC や新しい Claude セッションで、これまでの経緯と続きの作業を知るには [`HANDOVER.md`](HANDOVER.md)。
+- Claude と Codex による開発の仕組み（任意）は [`pm-tools/README.md`](pm-tools/README.md)。**アプリの実行にも、上のテストにも必要ありません。**
+- `main` は保護されています。Pull Request を出し、Merge はリポジトリ管理者が行います。
 
 ## GitHub Pages で公開する手順
 

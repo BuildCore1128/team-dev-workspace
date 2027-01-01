@@ -142,11 +142,19 @@ index.html           画面（1 ページ）
 styles.css           見た目
 src/catalog.js       ジャンル・品目・レシピ（データ）
 src/search.js        検索
+src/segment.js       区切りなし入力の分割（§8.1）
+src/planner.js       買い足しプランナーと全数検証（§8.2）
 src/storage.js       設定の保存
 src/app.js           画面の組み立て（DOM）
-tests/               自動テスト
-docs/                仕様・進捗・タスクプロンプト
+tests/               自動テスト（単体・契約・静的は `npm test`、画面は `npm run e2e`）
+docs/                仕様・進捗・タスクプロンプト・アーキテクチャ・トラブルシュート
+scripts/             開発用（サーバー serve.js、環境確認 setup.js）。配信物ではない
+start.cmd, start.sh  開発用の起動ファイル。配信物ではない
+.github/             CI（GitHub Actions）と PR テンプレート
+pm-tools/            AI 開発ハーネスと PM の道具（任意）。製品の動作には使われない
 ```
+
+アプリとして動くのは `index.html`・`styles.css`・`src/` だけ。それ以外は開発と運用のためのファイルで、アプリは読み込まない。
 
 - **ビルドなし・依存なし。** `index.html` をダブルクリックで開いても（file://）、GitHub Pages のサブパス（`/team-dev-workspace/`）でも動く。
 - **クラシックスクリプト**（`<script src="./src/xxx.js">` を `defer` で順に読む）。ES モジュール（`import`/`export`）は使わない（file:// で動かなくなるため）。

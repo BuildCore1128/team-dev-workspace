@@ -1,0 +1,119 @@
+:root {
+  --bg: #fffaf3;
+  --surface: #ffffff;
+  --text: #2b2118;
+  --muted: #5c4d3f;
+  --line: #d9c9b0;
+  --primary: #b3361b;
+  --primary-text: #ffffff;
+  --focus: #1a5fb4;
+  --badge-bg: #fde8c8;
+  --badge-text: #5a2a00;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.app-title { font-size: 1.5rem; line-height: 1.4; margin: 8px 0 16px; }
+h2 { font-size: 1.3rem; line-height: 1.4; margin: 20px 0 8px; }
+h3 { font-size: 1.1rem; line-height: 1.4; margin: 20px 0 8px; }
+p { margin: 8px 0; }
+
+:focus-visible,
+[tabindex="-1"]:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; padding: 8px 12px 12px; background: var(--surface); }
+legend { font-weight: bold; padding: 0 6px; }
+
+.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 24px; height: 24px; flex: none; accent-color: var(--primary); }
+
+button {
+  font: inherit;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: 2px solid var(--primary);
+  cursor: pointer;
+}
+button.primary { background: var(--primary); color: var(--primary-text); font-weight: bold; }
+button.secondary { background: var(--surface); color: var(--primary); }
+.button-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px; }
+.summary-line { display: block; }
+
+#search-form { margin: 20px 0 8px; }
+#search-form label { display: block; font-weight: bold; margin-bottom: 4px; }
+input[type="text"] {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--muted);
+  border-radius: 8px;
+}
+
+.results { margin-top: 16px; padding: 4px 0; }
+.result-count { font-weight: bold; font-size: 1.15rem; }
+.notice { background: #fff3cd; color: #4a3a00; border: 1px solid #e0c26a; border-radius: 8px; padding: 8px 12px; overflow-wrap: anywhere; }
+.message { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+
+.card-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 12px; }
+.recipe-card {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.card-name { display: block; font-weight: bold; font-size: 1.1rem; }
+.card-meta { display: block; color: var(--muted); }
+.badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+.ingredient-list, .step-list { padding-left: 1.4em; margin: 8px 0; }
+.ingredient-list li, .step-list li { margin: 4px 0; overflow-wrap: anywhere; }
+#detail-ingredients { list-style: disc; }
+.noscript { padding: 16px; background: #fff3cd; color: #4a3a00; }
+
+.assist { margin-top: 20px; padding: 12px; background: #fff3cd; color: #3d2f00; border: 1px solid #e0c26a; border-radius: 8px; overflow-wrap: anywhere; }
+.assist h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.assist-list { margin: 4px 0 0; padding-left: 1.4em; }

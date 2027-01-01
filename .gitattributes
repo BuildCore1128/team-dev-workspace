@@ -1,0 +1,3 @@
+# Keep each launcher in its platform's line-end format.
+*.cmd text eol=crlf
+*.sh text eol=lf
