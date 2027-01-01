@@ -57,11 +57,31 @@ node pm-tools/harness/run.mjs stop        # 긴급 정지. 실행 중인 자식 
 | `secret` | 公開前の検査で機密・個人情報らしきものを検出 | 内容を確認 |
 | `timeout` / `agent-output` / `git` / `unknown` | 一時的な失敗が続いた | **12 時間後に 1 回だけ自動で再開**する。それでも止まれば人が見る |
 
-`PR_PENDING` は失敗ではなく「PR をまだ作れない」状態。理由は `status` と `report` に出る（`base-unmerged` / `access` / `no-gh-auth` / `pr-create-failed`）。直れば 60 分ごと（試行回数に応じて最大 8 倍まで）の再確認で、自動的に PR になる。
+`PR_PENDING` は失敗ではなく「PR をまだ作れない」状態。理由は `status` と `report` に出る（`base-unmerged` / `approval-required` / `access` / `no-gh-auth` / `pr-create-failed` / `pr-verify-failed`）。直れば 60 分ごと（試行回数に応じて最大 8 倍まで）の再確認で、自動的に PR になる。
+
+## 外部送信の承認（CEO だけが書く）
+
+push と PR 作成は、**承認ファイルに有効な承認があるときだけ**実行される。無いときは `PR_PENDING`（理由 `approval-required`）で待つ（ブランチと PR 文は手元に残る）。ファイルは `<stateDir>/approvals.json`（既定 `pm-tools/harness/state/approvals.json`。`.gitignore` 済み。設定 `approvalsFile` で場所を変えられる）。**ハーネスにも AI にも、このファイルを書く関数は無い**。CEO（または CEO が指名した人）が手で書く。
+
+```json
+{
+  "version": 1,
+  "approvals": [
+    { "id": "A-1", "operation": "push", "repo": "owner/name", "branch": "harness/*", "expiresAt": "2027-01-02T00:00:00Z", "count": 3 },
+    { "id": "A-2", "operation": "pr-create", "repo": "owner/name", "branch": "harness/*", "expiresAt": "2027-01-02T00:00:00Z", "count": 3 }
+  ]
+}
+```
+
+- `operation` は `push` か `pr-create`。`branch` は完全一致か `*` を含むパターン（`*` は `/` をまたがない）。`sha`（40 桁の小文字 16 進）を書くと、その commit だけに有効。`expiresAt` は未来の日時、`count` は使える回数（使用は台帳に記録される）。
+- ファイルが無い・壊れている・`version` が 1 でない・項目が足りない承認は、**無効**（安全側）。理由は `status` に出る。
+- 既存の PR が見つかったとき、PR 作成の承認は使わない。
 
 ## 安全装置（コードで強制。AI への指示ではない）
 
 - push できるのは `harness/*` ブランチを同名で送る 1 通りだけ（保護ブランチ・`+`・`--force*`・`--delete`・`--all`・別 remote はすべて例外）。
+- **検収した内容だけが送られる**: APPROVED の時点の tree と基準を記録し、commit の直後に照合する（食い違えば BLOCKED(git)）。push は照合済みの commit だけを送り、push 後に `ls-remote` と PR の head が同じことを確認する。
+- **UI を変えるタスクは、ブラウザでの e2e が必須**: e2e の無効設定・ファイルの欠落・集計なしの異常終了・0 件・下限（`gates.e2eMinScenarios`）割れ・必須シナリオ（`gates.e2eRequiredScenarios`）の欠落は、検収に進めない。
 - `gh` で呼べるのは `auth status`・`pr create`・`pr list`・`pr view` だけ。承認・マージ・ブランチ保護の操作は、関数として存在しない。
 - 開発者（Codex）が触ってよいのは `allowedFiles` と `tests/unit/**` だけ。PM 所有ファイル（`tests/`・`docs/`・`AGENTS.md`・`package.json`・`README.md` など）を触ると、ゲートが元に戻して差し戻す。commit・ブランチ切替も検出して戻す。
 - 差分に外部通信・`innerHTML`・`eval`・外部 URL・秘密情報・個人パス・メールアドレスがあれば差し戻し。PR 作成の直前にも、全差分を再検査する。

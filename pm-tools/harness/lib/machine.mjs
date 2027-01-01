@@ -53,6 +53,8 @@ export function newTask(fields) {
     baseSha: null,
     specSha: null,
     headSha: null,
+    reviewedTree: null,
+    reviewedBase: null,
     pmManifest: null,
     spec: null,
     revisions: [],

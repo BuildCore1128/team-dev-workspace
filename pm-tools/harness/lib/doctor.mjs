@@ -73,7 +73,8 @@ export function doctor(cfg, store, { envFiles = [], checkLogin = false } = {}) {
     add('git の作者（user.name・user.email）', identityOk, identityOk ? '設定あり' :
       'git config --global user.name "<名前>" と git config --global user.email "<メール>" を設定してください（ハーネスが commit に使います）');
     const base = git(['rev-parse', '--verify', '--quiet', '--end-of-options', cfg.baseBranch]);
-    add('基準ブランチ', base.code === 0);
+    add('基準ブランチ', base.code === 0, base.code === 0 ? '' :
+      `\`${cfg.baseBranch}\` が見つかりません。\`git fetch ${cfg.remote} ${cfg.prTarget}:refs/remotes/${cfg.remote}/${cfg.prTarget}\` で取得するか、設定 baseBranch を実在するブランチにしてください`);
     const status = git(['-c', 'core.fsmonitor=false', 'status', '--porcelain']);
     const dirty = status.out.split('\n').filter(Boolean).length;
     add('本体の作業ツリー', status.code === 0, status.code !== 0 ? '状態を確認できません' : dirty ? `未コミットの変更 ${dirty} 件` : 'クリーン',

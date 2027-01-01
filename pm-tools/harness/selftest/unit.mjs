@@ -10,9 +10,9 @@ import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { acquireLock, holderAlive } from '../lib/lock.mjs';
 import { TRANSITIONS, RECOVERY, abandon, block, newTask, recover, transition, unblock } from '../lib/machine.mjs';
-import { assertSafePush, classifyPushError, repoSlugFromUrl, safeSlug } from '../lib/git.mjs';
+import { assertSafePush, classifyPushError, repoSlugFromUrl, safeSlug, commitAll, git, headTreeSha, pushBranch, remoteBranchSha, workTreeSha } from '../lib/git.mjs';
 import { agentEnv, classifyClaudeError, effectiveTokens, resolveCodex, selectClaude, selectCodex } from '../lib/agents.mjs';
-import { cleanEnv, proposalScopeProblems } from '../lib/gates.mjs';
+import { cleanEnv, proposalScopeProblems, isUiChange, parseE2e, runE2e } from '../lib/gates.mjs';
 import { HARNESS_DIR, defaultConfig, loadConfig as readConfig, loadEnvFiles } from '../lib/config.mjs';
 import { doctor } from '../lib/doctor.mjs';
 import { killTree, runChild, isPidAlive, spawnOptions } from '../lib/proc.mjs';
@@ -20,8 +20,9 @@ import { Store } from '../lib/store.mjs';
 import { composePrBody } from '../lib/pr.mjs';
 import { enforceVerdict, validateProposal } from '../lib/stages.mjs';
 import { HarnessError, atomicWriteFile, atomicWriteJson, fillTemplate, findLeaks, globToRegExp, isInside, longPath, matchesAny, overlapsGlob, readJson, redact } from '../lib/util.mjs';
-import { FAKE_SK, sleep, waitFor, isAlive } from './fixture.mjs';
+import { FAKE_SK, sleep, waitFor, isAlive, makeWorld } from './fixture.mjs';
 import { makeCtx, recoverCrashed } from '../lib/tick.mjs';
+import * as approvals from '../lib/approvals.mjs';
 
 process.env.HARNESS_NO_ENV_FILE = '1';
 
@@ -726,6 +727,59 @@ test('doctor: コマンドの出力を伏せ、指定時だけログイン状態
   }
 });
 
+// ==== H9: doctor が基準ブランチの直し方を表示する（BACKLOG #18） ====
+
+test('doctor: H9 基準ブランチがない場合だけ直し方を表示する', async (t) => {
+  const d = tmp();
+  let verifyStatus;
+  const spawnMock = t.mock.method(childProcess, 'spawnSync', (cmd, args) => {
+    if (args.includes('--version')) return { status: 0, stdout: '4.5.6' };
+    if (cmd === 'git' && args.includes('rev-parse') && args.includes('--verify')) {
+      return { status: verifyStatus, stdout: verifyStatus === 0 ? 'a'.repeat(40) + '\n' : '',
+        stderr: 'Alice Example <alice@example.org> C:\\Users\\alice' };
+    }
+    return { status: 0, stdout: '' };
+  });
+  syncBuiltinESMExports();
+  try {
+    const cfg = loadConfig({
+      repo: d, stateDir: d, repoSlug: 'fixture/repo', allowedRepos: ['fixture/repo'], remote: 'origin',
+      ghCmd: { cmd: 'fake-gh', args: [] }, claudeCmd: { cmd: 'fake-claude', args: [] }, codexCmd: { cmd: 'fake-codex', args: [] },
+    }, {});
+    const store = new Store(cfg);
+    const lines = [];
+    t.mock.method(console, 'log', (line) => lines.push(line));
+    const inspect = (baseBranch, status) => {
+      verifyStatus = status;
+      lines.length = 0;
+      const code = doctor({ ...cfg, baseBranch }, store);
+      const output = lines.join('\n');
+      assert.doesNotMatch(output, /alice/i);
+      assert.ok(!output.includes(d), 'リポジトリのパスは画面に出ない');
+      return { code, line: lines.find((line) => /^(?:OK|NG) +基準ブランチ(?: — |$)/.test(line)) };
+    };
+
+    await t.test('既定の基準ブランチがなければ取得方法を表示する', () => {
+      const { code, line } = inspect(cfg.baseBranch, 1);
+      assert.equal(code, 1);
+      assert.equal(line, 'NG   基準ブランチ — `origin/main` が見つかりません。`git fetch origin main:refs/remotes/origin/main` で取得するか、設定 baseBranch を実在するブランチにしてください');
+    });
+    await t.test('別の基準ブランチがなければ設定された名前を表示する', () => {
+      const { code, line } = inspect('upstream/develop', 1);
+      assert.equal(code, 1);
+      assert.match(line, /^NG +基準ブランチ — `upstream\/develop` が見つかりません。/);
+    });
+    await t.test('基準ブランチがあれば OK だけを表示する', () => {
+      const { line } = inspect(cfg.baseBranch, 0);
+      assert.equal(line, 'OK   基準ブランチ');
+    });
+  } finally {
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    rmrf(d);
+  }
+});
+
 // ------------------------------------------------------------------ クラッシュ復旧の「止める／止めない」の判定
 
 const SLEEPER = ['-e', 'setInterval(() => {}, 1000)'];
@@ -763,4 +817,400 @@ test('recoverCrashed: 記録された子プロセスが生きていて起動時�
     assert.equal(task.stage, 'BLOCKED', '復旧を繰り返しても進まないタスクは止める（無限ループ防止）');
     assert.equal(task.blocked.kind, 'unknown');
   } finally { for (const o of orphans) { try { process.kill(o.pid, 'SIGKILL'); } catch { /* 既に終了 */ } } rmrf(d); }
+});
+
+// ==== H7: e2e を必須にする（BACKLOG #1） ====
+
+const H7_ONE_PASS = "console.log('  ok   g / n\\ne2e: 1 scenarios, 1 passed, 0 failed');\n";
+
+function h7E2e(t, gates = {}) {
+  const dir = tmp();
+  t.after(() => rmrf(dir));
+  const cfg = loadConfig({ stateDir: dir, gates: { e2e: ['base.mjs'], e2eExtraGlob: 'extra-{{id}}.mjs', e2eMinScenarios: 0, ...gates } });
+  return {
+    write: (source, file = 'base.mjs') => fs.writeFileSync(path.join(dir, file), source),
+    run: (ui = false) => runE2e(cfg, { id: 'H-0001' }, dir, path.join(dir, 'run'), () => false, { ui }),
+  };
+}
+
+test('H7 runE2e: 無効設定は UI タスクだけ拒否する', async (t) => {
+  const { run } = h7E2e(t, { e2e: null });
+  assert.deepEqual(await run(true), {
+    name: 'e2e', ok: false, unavailable: true, required: true, skipped: true,
+    reason: 'UI を変更するタスクですが、e2e を実行しない設定です（検収できません）',
+  });
+  assert.deepEqual(await run(false), { name: 'e2e', ok: true, required: false, skipped: true, reason: null });
+});
+
+test('H7 runE2e: 基本ファイルの欠落は UI の有無によらず失敗する', async (t) => {
+  const { run } = h7E2e(t);
+  for (const ui of [false, true]) {
+    const r = await run(ui);
+    assert.equal(r.ok, false);
+    assert.equal(r.unavailable, true);
+    assert.equal(r.required, ui);
+    assert.equal(r.reason, 'e2e のファイルがありません: base.mjs');
+  }
+});
+
+test('H7 runE2e: タスク固有ファイルが無ければ基本の結果だけで合格する', async (t) => {
+  const { run, write } = h7E2e(t);
+  write(H7_ONE_PASS);
+  const r = await run();
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.scenarios, 1);
+  assert.deepEqual(r.results.map((x) => x.label), ['base']);
+});
+
+test('H7 runE2e: 下限が 0 でも 0 件は失敗する', async (t) => {
+  const { run, write } = h7E2e(t);
+  write("console.log('e2e: 0 scenarios, 0 passed, 0 failed');");
+  const r = await run();
+  assert.equal(r.ok, false);
+  assert.equal(r.unavailable, false);
+  assert.equal(r.results[0].code, 0);
+  assert.equal(r.scenarios, 0);
+});
+
+test('H7 runE2e: 集計前に異常終了すると環境不備になる', async (t) => {
+  const { run, write } = h7E2e(t);
+  write('process.exit(1);');
+  const r = await run();
+  assert.equal(r.ok, false);
+  assert.equal(r.results[0].code, 1);
+  assert.equal(r.results[0].scenarios, null);
+  assert.equal(r.unavailable, true);
+});
+
+test('H7 runE2e: 集計後のシナリオ失敗とブラウザ起動失敗を区別する', async (t) => {
+  const { run, write } = h7E2e(t);
+  write("console.log('  FAIL g / n\\ne2e: 1 scenarios, 0 passed, 1 failed'); process.exitCode = 1;");
+  const failed = await run();
+  assert.equal(failed.ok, false);
+  assert.equal(failed.unavailable, false);
+  assert.match(failed.reason, /g \/ n/);
+  write(`${H7_ONE_PASS}console.error('browser exited early');`);
+  const browser = await run();
+  assert.equal(browser.ok, false);
+  assert.equal(browser.unavailable, true);
+  assert.equal(browser.results[0].code, 0);
+});
+
+test('H7 runE2e: 下限は基本の件数だけで判定する', async (t) => {
+  const { run, write } = h7E2e(t, { e2eMinScenarios: 2 });
+  write(H7_ONE_PASS);
+  write(H7_ONE_PASS, 'extra-H-0001.mjs');
+  const low = await run();
+  assert.equal(low.ok, false);
+  assert.equal(low.unavailable, false);
+  assert.equal(low.scenarios, 2);
+  assert.match(low.reason, /シナリオ数が下限を下回っています（1 < 2）/);
+  write("console.log('  ok   g / n\\n  ok   g / other\\ne2e: 2 scenarios, 2 passed, 0 failed');");
+  const enough = await run();
+  assert.equal(enough.ok, true, enough.reason);
+  assert.equal(enough.scenarios, 3);
+});
+
+test('H7 runE2e: 必須名は基本の ok 行に必要で、欠落名は最大 5 件表示する', async (t) => {
+  const names = ['g / a', 'g / b', 'g / c', 'g / d', 'g / e', 'g / f'];
+  const { run, write } = h7E2e(t, { e2eRequiredScenarios: names });
+  const requiredOutput = `console.log(${JSON.stringify([...names.map((name) => `  ok   ${name}`), 'e2e: 6 scenarios, 6 passed, 0 failed'].join('\n'))});`;
+  write(H7_ONE_PASS);
+  write(requiredOutput, 'extra-H-0001.mjs');
+  const missing = await run();
+  assert.equal(missing.ok, false);
+  assert.equal(missing.unavailable, false);
+  for (const name of names.slice(0, 5)) assert.ok(missing.reason.includes(name), name);
+  assert.ok(!missing.reason.includes(names[5]));
+  write(requiredOutput);
+  const present = await run();
+  assert.equal(present.ok, true, present.reason);
+});
+
+test('H7 isUiChange: タスクの指定または変更パスの glob で判定する', () => {
+  const cfg = defaultConfig({});
+  assert.equal(isUiChange(cfg, { ui: true }, []), true);
+  for (const file of ['index.html', 'styles.css', 'src/app.js']) {
+    assert.equal(isUiChange(cfg, { ui: false }, [{ file, status: 'D' }]), true, file);
+  }
+  const search = [{ file: 'src/search.js', status: 'M' }];
+  assert.equal(isUiChange(cfg, { ui: false }, search), false);
+  assert.equal(isUiChange({ gates: { uiGlobs: ['src/*.js'] } }, { ui: false }, search), true);
+});
+
+test('H7 composePrBody: ブラウザ検証の未実行とシナリオ成功を表示する', () => {
+  const skipped = composePrBody({ gate: { e2e: { skipped: true } } }, {});
+  assert.match(skipped, /ブラウザでの e2e[^\n]*\*\*未実行\*\*（実行しない設定のため、ブラウザでの検証はしていません）/);
+  assert.doesNotMatch(skipped, /シナリオ成功/);
+  const missing = composePrBody({ gate: {} }, {});
+  assert.match(missing, /ブラウザでの e2e[^\n]*\*\*未実行\*\*（未検証）/);
+  assert.match(composePrBody({ gate: { e2e: { ok: true, scenarios: 44 } } }, {}), /44 シナリオ成功/);
+});
+
+test('H7 parseE2e: ok 行の名前だけを前後の空白なしで返す', () => {
+  const r = parseE2e('  ok   g / a  \r\n  FAIL g / b\r\n  ok   g / c\r\ne2e: 3 scenarios, 2 passed, 1 failed\r\n');
+  assert.deepEqual(r.passedNames, ['g / a', 'g / c']);
+});
+
+test('H7 config: e2e の下限と文字列配列の既定値と型を検査する', () => {
+  const gates = defaultConfig({}).gates;
+  assert.equal(gates.e2eMinScenarios, 52);
+  assert.deepEqual(gates.e2eRequiredScenarios, []);
+  assert.deepEqual(gates.uiGlobs, ['index.html', 'styles.css', 'src/app.js']);
+  for (const value of [-1, Infinity, NaN, '52']) {
+    assert.throws(() => loadConfig({ gates: { e2eMinScenarios: value } }), /gates\.e2eMinScenarios/);
+  }
+  for (const key of ['e2eRequiredScenarios', 'uiGlobs']) {
+    for (const value of ['x', ['x', 1]]) {
+      assert.throws(() => loadConfig({ gates: { [key]: value } }), (e) => e.message.includes(`gates.${key}`));
+    }
+  }
+});
+
+// ==== H6: 外部送信の承認ファイル（BACKLOG #5） ====
+
+const H6_REQUEST = { operation: 'push', repo: 'alice/fixture', branch: 'harness/H-0001-fixture', sha: 'a'.repeat(40) };
+const H6_APPROVAL = {
+  id: 'A-fixture', operation: 'push', repo: 'Alice/Fixture', branch: 'harness/*', count: 2, expiresAt: '2099-01-01T00:00:00Z',
+};
+
+function withApprovalStore(name, fn) {
+  test(`H6: ${name}`, () => {
+    const stateDir = tmp();
+    try {
+      const cfg = loadConfig({ stateDir });
+      fn(cfg, new Store(cfg));
+    } finally { rmrf(stateDir); }
+  });
+}
+
+function writeApprovalFixture(cfg, ...entries) {
+  fs.writeFileSync(approvals.approvalsPath(cfg), JSON.stringify({ version: 1, approvals: entries }));
+}
+
+withApprovalStore('承認ファイルがないか不正なら拒否し、有効なら許可する', (cfg, store) => {
+  const file = path.join(cfg.stateDir, 'approvals.json');
+  assert.equal(approvals.approvalsPath(cfg), file);
+  for (const [contents, reason] of [
+    [null, /ファイルがありません/], ['{ broken', /JSON/],
+    [JSON.stringify({ version: 2, approvals: [H6_APPROVAL] }), /version/], ['{"version":1,"approvals":{}}', /approvals/],
+  ]) {
+    if (contents !== null) fs.writeFileSync(file, contents);
+    const result = approvals.checkApproval(cfg, store, H6_REQUEST);
+    assert.equal(result.ok, false);
+    assert.match(result.reason, reason);
+    assert.deepEqual(approvals.loadApprovals(cfg).approvals, []);
+  }
+  writeApprovalFixture(cfg, H6_APPROVAL);
+  assert.deepEqual(approvals.loadApprovals(cfg), { approvals: [H6_APPROVAL], problems: [] });
+  assert.deepEqual(approvals.checkApproval(cfg, store, H6_REQUEST), { ok: true, id: H6_APPROVAL.id });
+});
+
+withApprovalStore('設定された承認ファイルを使い、設定の型を検証する', (cfg, store) => {
+  const approvalsFile = path.join(cfg.stateDir, 'ceo-approvals.json');
+  const custom = loadConfig({ stateDir: cfg.stateDir, approvalsFile });
+  assert.equal(approvals.approvalsPath(custom), approvalsFile);
+  writeApprovalFixture(custom, H6_APPROVAL);
+  assert.equal(approvals.checkApproval(custom, store, H6_REQUEST).ok, true);
+  assert.equal(approvals.checkApproval(cfg, store, H6_REQUEST).ok, false);
+  assert.throws(() => loadConfig({ stateDir: cfg.stateDir, approvalsFile: 1 }), /approvalsFile/);
+});
+
+withApprovalStore('操作・リポジトリ・ブランチを照合し、ワイルドカードはスラッシュをまたがない', (cfg, store) => {
+  writeApprovalFixture(cfg, H6_APPROVAL);
+  for (const [change, reason] of [
+    [{ operation: 'pr-create' }, /操作/], [{ repo: 'bob/fixture' }, /リポジトリ/],
+    [{ branch: 'other/fixture' }, /ブランチ/], [{ branch: 'harness/sub/fixture' }, /ブランチ/],
+  ]) {
+    const result = approvals.checkApproval(cfg, store, { ...H6_REQUEST, ...change });
+    assert.equal(result.ok, false);
+    assert.match(result.reason, reason);
+  }
+  writeApprovalFixture(cfg, { ...H6_APPROVAL, branch: 'harness/**' });
+  assert.equal(approvals.checkApproval(cfg, store, { ...H6_REQUEST, branch: 'harness/sub/fixture' }).ok, false);
+  writeApprovalFixture(cfg, { ...H6_APPROVAL, branch: H6_REQUEST.branch });
+  assert.equal(approvals.checkApproval(cfg, store, H6_REQUEST).ok, true);
+  assert.equal(approvals.checkApproval(cfg, store, { ...H6_REQUEST, branch: `${H6_REQUEST.branch}-other` }).ok, false);
+});
+
+withApprovalStore('期限切れの承認を除外し、拒否理由に期限を示す', (cfg, store) => {
+  const expired = { ...H6_APPROVAL, expiresAt: '2000-01-01T00:00:00Z' };
+  const other = { ...H6_APPROVAL, id: 'A-other', operation: 'pr-create' };
+  writeApprovalFixture(cfg, expired, other);
+  const loaded = approvals.loadApprovals(cfg);
+  assert.deepEqual(loaded.approvals, [other]);
+  assert.match(loaded.problems[0], /期限/);
+  const result = approvals.authorize(cfg, store, H6_REQUEST);
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /期限/);
+  assert.deepEqual(store.ledgerRows(), []);
+});
+
+withApprovalStore('SHA を省略でき、指定した場合は完全一致を要求する', (cfg, store) => {
+  const otherSha = 'b'.repeat(40);
+  writeApprovalFixture(cfg, H6_APPROVAL);
+  assert.equal(approvals.checkApproval(cfg, store, H6_REQUEST).ok, true);
+  assert.equal(approvals.checkApproval(cfg, store, { ...H6_REQUEST, sha: otherSha }).ok, true);
+  writeApprovalFixture(cfg, { ...H6_APPROVAL, sha: H6_REQUEST.sha });
+  assert.equal(approvals.checkApproval(cfg, store, H6_REQUEST).ok, true);
+  const result = approvals.checkApproval(cfg, store, { ...H6_REQUEST, sha: otherSha });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /SHA/);
+});
+
+withApprovalStore('不正な項目と重複 ID を破棄しても、有効な別の承認を使える', (cfg, store) => {
+  const invalid = [
+    null,
+    ...Object.entries({ id: '', operation: 'merge', repo: 'no-slug', branch: 1, sha: 'A'.repeat(40), expiresAt: 'invalid', count: '1', note: 1 })
+      .map(([field, value], i) => ({ ...H6_APPROVAL, id: `A-invalid-${i}`, [field]: value })),
+    { ...H6_APPROVAL, id: 'A-missing', count: undefined },
+  ];
+  const duplicate = { ...H6_APPROVAL, id: 'A-duplicate' };
+  writeApprovalFixture(cfg, ...invalid, duplicate, duplicate, H6_APPROVAL);
+  const loaded = approvals.loadApprovals(cfg);
+  assert.deepEqual(loaded.approvals, [H6_APPROVAL]);
+  assert.equal(loaded.problems.length, invalid.length + 2);
+  assert.equal(loaded.problems.filter((p) => p.includes('重複')).length, 2);
+  assert.deepEqual(approvals.checkApproval(cfg, store, H6_REQUEST), { ok: true, id: H6_APPROVAL.id });
+});
+
+withApprovalStore('使用回数を台帳に記録し、上限で拒否しても AI の利用量と予算判定は変わらない', (cfg, store) => {
+  writeApprovalFixture(cfg, H6_APPROVAL);
+  const file = approvals.approvalsPath(cfg);
+  const original = fs.readFileSync(file, 'utf8');
+  store.ledgerAppend({ tool: 'claude', costUsd: cfg.limits.claudeUsdPerDay, ok: false, approval: H6_APPROVAL.id });
+  store.ledgerAppend({ tool: 'codex', effectiveTokens: 123, ok: true });
+  const usage = store.usageToday();
+  const budgets = ['claude', 'codex'].map((tool) => store.budgetBlock(tool));
+  assert.equal(approvals.usedCount(store, H6_APPROVAL.id), 0);
+  for (let i = 0; i < H6_APPROVAL.count; i += 1) {
+    assert.deepEqual(approvals.authorize(cfg, store, H6_REQUEST), { ok: true, id: H6_APPROVAL.id });
+  }
+  const denied = approvals.authorize(cfg, store, H6_REQUEST);
+  assert.equal(denied.ok, false);
+  assert.match(denied.reason, /回数/);
+  assert.equal(approvals.usedCount(store, H6_APPROVAL.id), H6_APPROVAL.count);
+  const rows = store.ledgerRows().filter((r) => r.tool === 'approval');
+  assert.equal(rows.length, H6_APPROVAL.count);
+  for (const { at, day, ...row } of rows) {
+    assert.deepEqual(row, { tool: 'approval', approval: H6_APPROVAL.id, ...H6_REQUEST, ok: true });
+  }
+  assert.deepEqual(store.usageToday(), usage);
+  assert.deepEqual(['claude', 'codex'].map((tool) => store.budgetBlock(tool)), budgets);
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+});
+
+test('H6: 承認ファイルを作成・変更する関数を公開しない', () => {
+  assert.deepEqual(Object.keys(approvals).sort(), ['approvalsPath', 'authorize', 'checkApproval', 'loadApprovals', 'usedCount']);
+});
+
+// ==== H5: 検収した内容と push する内容の一致（BACKLOG #4） ====
+
+test('H5 workTreeSha: 実 index と HEAD を変えず、未追跡ファイルを含む commit の tree を再現する', (t) => {
+  const repo = tmp(); t.after(() => rmrf(repo));
+  git(repo, ['init', '-q']);
+  const write = (name, content) => fs.writeFileSync(path.join(repo, name), content);
+  write('.gitignore', 'ignored.txt\n');
+  write('tracked.txt', 'original\n');
+  const before = commitAll(repo, 'initial').sha;
+  write('tracked.txt', 'staged\n');
+  git(repo, ['add', '-A']);
+  write('tracked.txt', 'working\n');
+  const withoutNewFile = workTreeSha(repo);
+  write('new.txt', 'a');
+  write('ignored.txt', 'a');
+  const status = () => git(repo, ['status', '--porcelain']).out;
+  const beforeStatus = status();
+  const index = () => fs.readFileSync(path.join(repo, '.git', 'index'));
+  const beforeIndex = index();
+  const tree = workTreeSha(repo);
+  assert.deepEqual(index(), beforeIndex);
+  assert.equal(status(), beforeStatus);
+  assert.equal(git(repo, ['rev-parse', 'HEAD']).out.trim(), before);
+  assert.equal(fs.readFileSync(path.join(repo, 'tracked.txt'), 'utf8'), 'working\n');
+  assert.notEqual(tree, withoutNewFile);
+  assert.equal(workTreeSha(repo), tree);
+  write('ignored.txt', 'b');
+  assert.equal(workTreeSha(repo), tree);
+  write('new.txt', 'b');
+  const changed = workTreeSha(repo);
+  assert.notEqual(changed, tree);
+  assert.equal(fs.readFileSync(path.join(repo, 'new.txt'), 'utf8'), 'b');
+  assert.equal(fs.readFileSync(path.join(repo, 'ignored.txt'), 'utf8'), 'b');
+  assert.equal(commitAll(repo, 'reviewed').committed, true);
+  assert.equal(headTreeSha(repo), changed);
+  assert.deepEqual(git(repo, ['ls-tree', '--name-only', 'HEAD']).out.trim().split(/\r?\n/), ['.gitignore', 'new.txt', 'tracked.txt']);
+});
+
+test('H5 pushBranch: expectedSha と一致するブランチだけをローカルの origin に送る', (t) => {
+  const w = makeWorld(); t.after(() => w.cleanup());
+  const base = git(w.repo, ['rev-parse', 'HEAD']).out.trim();
+  fs.writeFileSync(path.join(w.repo, 'change.txt'), 'change\n');
+  const { sha } = commitAll(w.repo, 'reviewed');
+  const branch = 'harness/h5-match';
+  const other = 'harness/h5-mismatch';
+  git(w.repo, ['branch', branch, sha]);
+  git(w.repo, ['branch', other, base]);
+  assert.deepEqual(pushBranch(w.cfg, branch, { expectedSha: sha }), { ok: true });
+  assert.deepEqual(remoteBranchSha(w.cfg, branch), { ok: true, sha });
+  const bad = pushBranch(w.cfg, other, { expectedSha: sha });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.kind, 'mismatch');
+  assert.deepEqual(w.originBranches().sort(), [branch, 'main']);
+});
+
+test('H5 remoteBranchSha: 別の SHA、存在しないブランチ、問い合わせ失敗を区別する', (t) => {
+  const w = makeWorld(); t.after(() => w.cleanup());
+  const base = git(w.repo, ['rev-parse', 'HEAD']).out.trim();
+  fs.writeFileSync(path.join(w.repo, 'change.txt'), 'change\n');
+  const { sha } = commitAll(w.repo, 'reviewed');
+  const remote = remoteBranchSha(w.cfg, 'main');
+  assert.deepEqual(remote, { ok: true, sha: base });
+  assert.notEqual(remote.sha, sha);
+  assert.deepEqual(remoteBranchSha(w.cfg, 'harness/h5-missing'), { ok: true, sha: null });
+  const missing = remoteBranchSha({ ...w.cfg, remote: path.join(w.root, 'missing.git') }, 'main');
+  assert.equal(missing.ok, false);
+  assert.match(missing.message, /ls-remote/);
+});
+
+test('H5 pushBranch: 送信前の比較と送信後の照会を個別に行う', (t) => {
+  const branch = 'harness/h5-remote';
+  const expectedSha = '1'.repeat(40);
+  const different = '2'.repeat(40);
+  const commands = [];
+  const sent = [];
+  let local = different;
+  let readback;
+  const mock = t.mock.method(childProcess, 'spawnSync', (cmd, args) => {
+    const operation = args[4];
+    commands.push(operation);
+    if (operation === 'show-ref') return { status: 0, stdout: `${local}\n` };
+    if (operation === 'push') { sent.push(args.at(-1)); return { status: 0 }; }
+    assert.equal(operation, 'ls-remote');
+    return readback;
+  });
+  syncBuiltinESMExports();
+  try {
+    const cfg = { repo: '.', remote: 'origin', branchPrefix: 'harness/' };
+    readback = { status: 0, stdout: `${expectedSha}\trefs/heads/${branch}\n` };
+    const blocked = pushBranch(cfg, branch, { expectedSha });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.kind, 'mismatch');
+    assert.deepEqual(commands, ['show-ref']);
+
+    local = expectedSha;
+    commands.length = 0;
+    for (const response of [{ status: 0, stdout: `${different}\trefs/heads/${branch}\n` }, { status: 128 }]) {
+      readback = response;
+      const result = pushBranch(cfg, branch, { expectedSha });
+      assert.equal(result.ok, false);
+      assert.equal(result.kind, 'mismatch');
+      assert.match(result.message, /push は済んで/);
+    }
+    assert.deepEqual(commands, ['show-ref', 'push', 'ls-remote', 'show-ref', 'push', 'ls-remote']);
+    assert.deepEqual(sent, Array(2).fill(`${expectedSha}:refs/heads/${branch}`));
+  } finally {
+    mock.mock.restore();
+    syncBuiltinESMExports();
+  }
 });

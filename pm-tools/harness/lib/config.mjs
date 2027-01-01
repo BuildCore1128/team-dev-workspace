@@ -42,7 +42,10 @@ export function defaultConfig(env = process.env) {
     codexCmd: null,
     ghCmd: null,
     // ゲートの実行コマンド（node の引数）。e2e が null なら実行しない
-    gates: { unit: ['--test'], e2e: ['tests/e2e/ui.e2e.mjs'], e2eExtraGlob: 'tests/e2e/tasks/{{id}}.e2e.mjs' },
+    gates: {
+      unit: ['--test'], e2e: ['tests/e2e/ui.e2e.mjs'], e2eExtraGlob: 'tests/e2e/tasks/{{id}}.e2e.mjs',
+      e2eMinScenarios: 52, e2eRequiredScenarios: [], uiGlobs: ['index.html', 'styles.css', 'src/app.js'],
+    },
     contentRules: [
       { name: '外部通信', re: '\\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource)\\b', files: ['src/**', 'index.html'] },
       { name: '動的コード実行', re: '\\b(eval|new Function)\\s*\\(', files: ['src/**'] },
@@ -58,6 +61,7 @@ export function defaultConfig(env = process.env) {
     autoUnblockHours: 12,
     autoUnblockKinds: ['timeout', 'agent-output', 'git', 'unknown'],
     repoSlug: null, // テスト用の上書き。通常は remote の URL から決める
+    approvalsFile: null,
     prScreenshots: 'none', // 'none' | 'commit'（UI 変更の before/after を docs/pr-assets/ に commit する）
     maxTransientDeferrals: 6,
     limits: {
@@ -100,6 +104,7 @@ export function validateConfig(cfg) {
     bad('repo は絶対パスを指定してください');
   }
   if (!cfg.stateDir) bad('stateDir');
+  if (cfg.approvalsFile !== null && typeof cfg.approvalsFile !== 'string') bad('approvalsFile は null または文字列を指定してください');
   if (!cfg.branchPrefix || !cfg.branchPrefix.endsWith('/') || /^(main|master|develop)\/?$/.test(cfg.branchPrefix)) bad('branchPrefix は "harness/" のような接頭辞にしてください');
   if (!Array.isArray(cfg.allowedRepos) || !cfg.allowedRepos.length || cfg.allowedRepos.some(
     (slug) => typeof slug !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/.test(slug),
@@ -109,6 +114,11 @@ export function validateConfig(cfg) {
   }
   for (const [k, v] of Object.entries(cfg.timeoutsMin)) if (!(typeof v === 'number' && v > 0)) bad(`timeoutsMin.${k}`);
   if (!Array.isArray(cfg.allowedRoots) || cfg.allowedRoots.some((g) => typeof g !== 'string' || g.includes('..') || g.startsWith('/') || /^[A-Za-z]:/.test(g))) bad('allowedRoots');
+  if (!Number.isFinite(cfg.gates?.e2eMinScenarios) || cfg.gates.e2eMinScenarios < 0) bad('gates.e2eMinScenarios');
+  for (const k of ['e2eRequiredScenarios', 'uiGlobs']) {
+    const v = cfg.gates[k];
+    if (!Array.isArray(v) || v.some((s) => typeof s !== 'string')) bad(`gates.${k}`);
+  }
   return cfg;
 }
 

@@ -1,6 +1,7 @@
 // git の安全ラッパー。AI は git の書き込みをしない。書き込み（commit・push）はここだけが行い、禁止事項はコードで拒否する。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { ensureDir, HarnessError, matchesAny, toPosix } from './util.mjs';
 
@@ -185,12 +186,29 @@ export function classifyPushError(text) {
 }
 
 /** 保護された対象への送信を拒否したうえで、タスクのブランチだけを push する。 */
-export function pushBranch(cfg, branch) {
-  const argv = [cfg.remote, `${branch}:refs/heads/${branch}`];
+export function pushBranch(cfg, branch, { expectedSha } = {}) {
+  const ref = `refs/heads/${branch}`;
+  const argv = [cfg.remote, `${branch}:${ref}`];
   assertSafePush(cfg, argv);
+  if (expectedSha !== undefined) {
+    const local = git(cfg.repo, ['show-ref', '--verify', '--hash', ref], { allowFail: true });
+    if (local.code !== 0 || local.out.trim() !== expectedSha) {
+      const actual = local.code === 0 ? local.out.trim().slice(0, 12) : '取得不可';
+      return { ok: false, kind: 'mismatch', message: `push 前のブランチの SHA が一致しません（実際 ${actual}、期待 ${expectedSha?.slice(0, 12) || 'なし'}）。` };
+    }
+    // 照合後にブランチが動いても、確認した commit を送る。
+    argv[1] = `${expectedSha}:${ref}`;
+  }
   const r = git(cfg.repo, ['push', ...argv], { allowFail: true, timeout: 300000 });
-  if (r.code === 0) return { ok: true };
-  return { ok: false, kind: classifyPushError(`${r.err}\n${r.out}`), message: `${r.err}${r.out}`.trim().slice(0, 600) };
+  if (r.code !== 0) return { ok: false, kind: classifyPushError(`${r.err}\n${r.out}`), message: `${r.err}${r.out}`.trim().slice(0, 600) };
+  if (expectedSha !== undefined) {
+    const remote = remoteBranchSha(cfg, branch);
+    if (!remote.ok || remote.sha !== expectedSha) {
+      const detail = remote.ok ? `実際 ${remote.sha?.slice(0, 12) || 'なし'}、期待 ${expectedSha.slice(0, 12)}` : remote.message;
+      return { ok: false, kind: 'mismatch', message: `push は済んでいますが、リモートのブランチの SHA の一致を確認できません（${detail}）。` };
+    }
+  }
+  return { ok: true };
 }
 
 export function pmOwnedRegexList(cfg) {
@@ -201,4 +219,26 @@ export function isPmOwned(cfg, file) {
   const { dirs, files, free } = pmOwnedRegexList(cfg);
   if (matchesAny(file, free)) return false;
   return matchesAny(file, dirs) || matchesAny(file, files);
+}
+
+export function workTreeSha(dir) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-index-'));
+  const env = { GIT_INDEX_FILE: path.join(temp, 'index') };
+  try {
+    git(dir, ['read-tree', 'HEAD'], { env });
+    git(dir, ['add', '-A'], { env });
+    return git(dir, ['write-tree'], { env }).out.trim();
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+export const headTreeSha = (dir) => git(dir, ['rev-parse', 'HEAD^{tree}']).out.trim();
+
+export function remoteBranchSha(cfg, branch) {
+  const ref = `refs/heads/${branch}`;
+  const r = git(cfg.repo, ['ls-remote', '--', cfg.remote, ref], { allowFail: true });
+  if (r.code !== 0) return { ok: false, message: `git ls-remote が失敗しました（終了コード ${r.code ?? '不明'}）。` };
+  const match = r.out.split(/\r?\n/).find((line) => line.endsWith(`\t${ref}`));
+  return { ok: true, sha: match?.split('\t')[0] ?? null };
 }

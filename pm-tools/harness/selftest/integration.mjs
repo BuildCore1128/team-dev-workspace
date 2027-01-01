@@ -74,7 +74,7 @@ withWorld('gh が使える世界では、2 件とも PR_OPEN になり、PR の 
   assert.deepEqual(findLeaks(body), []);
   // gh が許可されない操作を一度も受けていない
   const verbs = new Set(w.callsOf('gh').map((c) => c.verb));
-  assert.deepEqual([...verbs].sort(), ['auth status', 'pr create', 'pr list']);
+  assert.deepEqual([...verbs].sort(), ['auth status', 'pr create', 'pr list', 'pr view']);
 });
 
 withWorld('2 回目の tick は何もしない（冪等）。AI を 1 回も呼ばず、状態も変わらない', async (w) => {
@@ -585,3 +585,176 @@ withWorld('修正指示に対して開発者が何も変えなかったら（差
 });
 
 void GREET_V1; void SHOUT_TRIM; void SHOUT_TEST; void BAD_TEST; void sleep; void composePrBody;
+
+// ==== H7: e2e を必須にする（BACKLOG #1） ====
+
+withWorld('H7: e2e が無効なら UI タスクをレビューや push の前に止める', async (w) => {
+  const s = await run(w);
+  assert.equal(s.status, 'ok');
+  const task = w.state().tasks['H-0001'];
+  assert.equal(task.stage, 'BLOCKED');
+  assert.equal(task.blocked.kind, 'environment');
+  assert.equal(task.revisions.length, 0);
+  assert.equal(task.gate.passed, false);
+  assert.equal(task.gate.e2e.required, true);
+  const reason = 'UI を変更するタスクですが、e2e を実行しない設定です（検収できません）';
+  assert.equal(task.gate.e2e.reason, reason);
+  assert.deepEqual(task.gate.checks.find((c) => c.name === 'e2e'), { name: 'e2e', ok: false, detail: reason });
+  assert.equal(task.blocked.reason, `${reason}（開発者の責任ではないので、修正回数に数えません）`);
+  assert.equal(w.callsOf('claude', 'review').length, 0);
+  assert.deepEqual(w.originBranches(), ['main']);
+}, { scenario: happyScenario({ plan: { proposals: [proposal({ ui: true })] } }) });
+
+// ==== H6: 外部送信の承認ファイル（BACKLOG #5） ====
+
+const H6_REPO = 'alice/fixture';
+const H6_WORLD = {
+  config: { repoSlug: H6_REPO, allowedRepos: [H6_REPO] },
+  scenario: happyScenario({ plan: { proposals: [P_GREET()] } }),
+};
+const H6_PUSH_APPROVAL = {
+  id: 'A-push', operation: 'push', repo: H6_REPO, branch: 'harness/*', count: 2, expiresAt: '2099-01-01T00:00:00Z',
+};
+
+withWorld('H6: 承認がなければ push せず PR_PENDING になり、ブランチと PR 文が残る', async (w) => {
+  await run(w);
+  const tasks = Object.values(w.state().tasks);
+  assert.equal(tasks.length, 1);
+  const [t] = tasks;
+  assert.equal(t.stage, 'PR_PENDING');
+  assert.equal(t.pr.reason, 'approval-required');
+  assert.deepEqual(w.originBranches(), ['main']);
+  assert.equal(w.callsOf('gh').length, 0);
+  assert.match(fs.readFileSync(t.pr.file, 'utf8'), /## 概要/);
+  assert.equal(gitIn(w.repo, ['rev-parse', t.branch]).out.trim(), t.headSha);
+}, { ...H6_WORLD, approvals: null });
+
+withWorld('H6: push のみ承認すると PR 作成を待ち、承認追加後の再確認で PR_OPEN になる', async (w) => {
+  await run(w);
+  const st = w.state();
+  const t = st.tasks['H-0001'];
+  assert.equal(t.stage, 'PR_PENDING');
+  assert.equal(t.pr.reason, 'approval-required');
+  assert.match(t.pr.detail, /PR 作成/);
+  assert.deepEqual(w.originBranches(), [t.branch, 'main']);
+  assert.equal(w.callsOf('gh').filter((c) => c.verb === 'pr create').length, 0);
+
+  const prApproval = { ...H6_PUSH_APPROVAL, id: 'A-pr', operation: 'pr-create', sha: t.headSha, count: 1 };
+  fs.writeFileSync(path.join(w.stateDir, 'approvals.json'), JSON.stringify({ version: 1, approvals: [H6_PUSH_APPROVAL, prApproval] }));
+  t.pr.checkedAt = new Date(Date.now() - 24 * 3600e3).toISOString();
+  w.store.save(st);
+  await run(w);
+  assert.equal(stageOf(w, 'H-0001'), 'PR_OPEN');
+  assert.equal(w.callsOf('gh').filter((c) => c.verb === 'pr create').length, 1);
+}, { ...H6_WORLD, approvals: { version: 1, approvals: [H6_PUSH_APPROVAL] } });
+
+for (const [condition, change, reason] of [
+  ['期限切れ', { expiresAt: '2000-01-01T00:00:00Z' }, /期限/],
+  ['別ブランチ', { branch: 'harness/other-*' }, /ブランチ/],
+]) {
+  withWorld(`H6: ${condition}の承認では push しない`, async (w) => {
+    await run(w);
+    const t = w.state().tasks['H-0001'];
+    assert.equal(t.stage, 'PR_PENDING');
+    assert.equal(t.pr.reason, 'approval-required');
+    assert.match(t.pr.detail, reason);
+    assert.deepEqual(w.originBranches(), ['main']);
+    assert.equal(w.callsOf('gh').length, 0);
+  }, { ...H6_WORLD, approvals: { version: 1, approvals: [{ ...H6_PUSH_APPROVAL, ...change }] } });
+}
+
+withWorld('H6: 既存 PR が見つかれば PR 作成の承認は不要', async (w) => {
+  const url = `https://github.com/${H6_REPO}/pull/1`;
+  w.setScenario({ ...H6_WORLD.scenario, gh: { authed: true, existing: [{ url, state: 'OPEN' }] } });
+  await run(w);
+  const t = w.state().tasks['H-0001'];
+  assert.equal(t.stage, 'PR_OPEN');
+  assert.equal(t.pr.url, url);
+  assert.equal(w.callsOf('gh').filter((c) => c.verb === 'pr create').length, 0);
+  assert.equal(w.callsOf('gh').filter((c) => c.verb === 'pr view').length, 1);
+}, { ...H6_WORLD, approvals: { version: 1, approvals: [H6_PUSH_APPROVAL] } });
+
+// ==== H5: 検収した内容と push する内容の一致（BACKLOG #4） ====
+
+async function approveH5(w) {
+  w.setScenario(happyScenario({ plan: { proposals: [P_GREET()] } }));
+  const summary = await run(w, { maxSteps: 5 });
+  assert.deepEqual(summary.actions.map((a) => a.kind), ['plan', 'spec', 'implement', 'gate', 'review']);
+  const state = w.state();
+  assert.equal(state.tasks['H-0001'].stage, 'APPROVED');
+  return state;
+}
+
+async function assertH5ReviewBlocked(w, reason) {
+  await run(w, { maxSteps: 1 });
+  const t = w.state().tasks['H-0001'];
+  assert.equal(t.stage, 'BLOCKED');
+  assert.equal(t.blocked.kind, 'git');
+  assert.equal(t.blocked.resumeStage, 'IMPLEMENTED');
+  assert.match(t.blocked.reason, reason);
+  assert.deepEqual(w.originBranches(), ['main']);
+  assert.equal(w.callsOf('gh').length, 0);
+}
+
+withWorld('H5 検収後に実装を 1 文字変えると push の前に止まる', async (w) => {
+  const state = await approveH5(w);
+  fs.appendFileSync(path.join(state.tasks['H-0001'].worktree, 'src/greet.js'), ' ');
+  await assertH5ReviewBlocked(w, /tree は/);
+});
+
+withWorld('H5 検収後に基準 SHA が変わると push の前に止まる', async (w) => {
+  const state = await approveH5(w);
+  const t = state.tasks['H-0001'];
+  assert.notEqual(t.baseSha, t.specSha);
+  t.baseSha = t.specSha;
+  w.store.save(state);
+  await assertH5ReviewBlocked(w, /基準は/);
+});
+
+withWorld('H5 検収時の tree が記録されていないタスクは push の前に止まる', async (w) => {
+  const state = await approveH5(w);
+  delete state.tasks['H-0001'].reviewedTree;
+  w.store.save(state);
+  await assertH5ReviewBlocked(w, /tree の記録がありません/);
+});
+
+withWorld('H5 commit 後に未追跡ファイルが増えると push の前に止まる', async (w) => {
+  const state = await approveH5(w);
+  const hooks = path.join(w.root, 'hooks');
+  fs.mkdirSync(hooks);
+  fs.writeFileSync(path.join(hooks, 'post-commit'), '#!/bin/sh\nprintf x > post-commit.txt\n', { mode: 0o755 });
+  gitIn(state.tasks['H-0001'].worktree, ['config', 'core.hooksPath', hooks]);
+  await assertH5ReviewBlocked(w, /commit 後に未 commit/);
+});
+
+withWorld('H5 PR の head SHA が違っていれば作成後に BLOCKED になる', async (w) => {
+  w.setScenario(happyScenario({ plan: { proposals: [P_GREET()] }, gh: { view: { headRefOid: '0'.repeat(40) } } }));
+  await run(w, { maxSteps: 6 });
+  const t = w.state().tasks['H-0001'];
+  assert.equal(t.stage, 'BLOCKED');
+  assert.equal(t.blocked.kind, 'git');
+  assert.equal(t.blocked.resumeStage, 'APPROVED');
+  assert.match(t.blocked.reason, /PR の head/);
+  assert.ok(w.originBranches().includes(t.branch));
+  assert.ok(w.callsOf('gh').some((c) => c.verb === 'pr view'));
+});
+
+withWorld('H5 origin と PR の head SHA が一致すれば PR_OPEN になる', async (w) => {
+  await approveH5(w);
+  await run(w, { maxSteps: 1 });
+  const t = w.state().tasks['H-0001'];
+  assert.equal(t.stage, 'PR_OPEN');
+  assert.equal(gitIn(w.origin, ['rev-parse', `refs/heads/${t.branch}`]).out.trim(), t.headSha);
+  const calls = w.callsOf('gh');
+  assert.deepEqual(calls.map((c) => c.verb), ['auth status', 'pr list', 'pr create', 'pr view']);
+  assert.deepEqual(calls.at(-1).argv.slice(-2), ['--json', 'state,mergedAt,url,headRefOid']);
+});
+
+withWorld('H5 PR の head SHA を読み取れなければ照合を再試行できる', async (w) => {
+  w.setScenario(happyScenario({ plan: { proposals: [P_GREET()] }, gh: { view: { headRefOid: null } } }));
+  await run(w, { maxSteps: 6 });
+  const t = w.state().tasks['H-0001'];
+  assert.equal(t.stage, 'PR_PENDING');
+  assert.equal(t.pr.reason, 'pr-verify-failed');
+  assert.ok(w.callsOf('gh').some((c) => c.verb === 'pr create'));
+});
