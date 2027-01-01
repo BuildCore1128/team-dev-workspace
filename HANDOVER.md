@@ -1,6 +1,6 @@
 # HANDOVER — 新しい PC・新しい Claude セッションで、ここから続けるための引き継ぎ
 
-最終更新: 2027-01-01（JST）／ 基準: `main` の `4e6cfc2`（PR #11 取り込み後）。AI チャットの追加（PR #13、ブランチ `feature/ai-chat-v1`）とハーネスの P0 改善（PR #12）は、CEO の Merge 待ち
+最終更新: 2027-01-02（JST）／ 基準: `main` の `5e93bfb`（PR #11・#12・#13 はすべて CEO が Merge 済み）。検索ページの AI おすすめ（ブランチ `feature/ai-recommend-v1`）は、CEO の Merge 待ち
 
 この文書は **まず読む 1 枚** です。新しい Claude / Codex のセッションは、先にこれを読み、次に `docs/PROGRESS.md`（決定事項・受け入れの記録）、`docs/SPEC.md`（仕様）の順に読んでください。AI を使わない人は、`README.md` と `CONTRIBUTING.md` だけで開発できます。
 
@@ -41,8 +41,9 @@
 
 ### 未完了・未確認（正直に）
 
-- **AI チャット（`chat.html` + Cloudflare Worker + Gemini）**: 2027-01-01 に実装し、PM が検収。`main` には **まだ入っていない**（PR #13、ブランチ `feature/ai-chat-v1`、CEO の Merge 待ち）。仕様・利用制限・運用は `docs/AI_CHAT.md`。Worker `shokulink-api`（Cloudflare 無料プラン）は CEO のアカウントで、**本番へデプロイ済み**（バージョン `7a0e8709-ef72-4c07-a905-c8dc39abed87`、2027-01-01。`worker/` はその後変えていない）。本物の Gemini（`gemini-3.5-flash-lite`）で答えが返ること、本番の Worker への外部検査、実ブラウザ（Edge）の検査は、PM が実行して成功した（記録は `docs/PROGRESS.md`）。鍵（Gemini）は Worker の Secret だけにあり、リポジトリにもページにもない。鍵の入れ替えの手順は `docs/AI_CHAT.md` §7（開発中に鍵が画面に表示されたため、入れ替えを推奨）。EEA・スイス・英国の扱い、18 歳未満の扱い、無料枠のデータ利用は CEO の判断事項（`docs/AI_CHAT.md` §5）。**有料プランへの切り替えは、CEO の承認なしには行わない。**
-- GitHub Pages: CEO が、配信元を **GitHub Actions** に設定済み（2027-01-01）。配信の流れ `.github/workflows/pages.yml` は、AI チャットのブランチに含まれており、**`main` に入るまで公開されない**（環境 `github-pages` が `main` からの配信だけを許している）。公開するファイルは、アプリの実行に必要な 13 ファイルだけ。PR #13 の CI で `worker-e2e` が失敗した（地域の検査が、実行するマシンの国に依存していた。GitHub のランナーで 16 件中 15 件）。テストだけを直した（Codex 4 回目 = A4。`docs/AI_CHAT.md` §8）。
+- **検索ページの AI おすすめ（`recommend/` + Worker の `POST /api/recommend`）**: 2027-01-02 に実装し、PM が検収。ブランチ `feature/ai-recommend-v1`（PR は CEO の Merge 待ち。**Merge しても、本番の Worker は古いまま**で、画面は従来の検索に切り替わる。新しい経路を有効にするには、CEO が Worker を再デプロイする）。仕様は `docs/AI_RECOMMEND.md`、製品の要件・範囲・状態・バックログは `docs/PRODUCT_REQUIREMENTS.md`・`docs/MVP_SCOPE.md`・`docs/DEVELOPMENT_STATUS.md`・`docs/DEVELOPMENT_BACKLOG.md`・`docs/ACCEPTANCE_CRITERIA.md`・`docs/AI_PROVIDER_STRATEGY.md`。
+- **AI チャット（`chat.html` + Cloudflare Worker + Gemini）**: 2027-01-01 に実装し、PM が検収。**`main` に Merge 済み**（PR #13）。仕様・利用制限・運用は `docs/AI_CHAT.md`。Worker `shokulink-api`（Cloudflare 無料プラン）は CEO のアカウントで、**本番へデプロイ済み**（バージョン `7a0e8709-ef72-4c07-a905-c8dc39abed87`、2027-01-01。`worker/` はその後変えていない）。本物の Gemini（`gemini-3.5-flash-lite`）で答えが返ること、本番の Worker への外部検査、実ブラウザ（Edge）の検査は、PM が実行して成功した（記録は `docs/PROGRESS.md`）。鍵（Gemini）は Worker の Secret だけにあり、リポジトリにもページにもない。鍵の入れ替えの手順は `docs/AI_CHAT.md` §7（開発中に鍵が画面に表示されたため、入れ替えを推奨）。EEA・スイス・英国の扱い、18 歳未満の扱い、無料枠のデータ利用は CEO の判断事項（`docs/AI_CHAT.md` §5）。**有料プランへの切り替えは、CEO の承認なしには行わない。**
+- GitHub Pages: CEO が、配信元を **GitHub Actions** に設定済み（2027-01-01）。配信の流れ `.github/workflows/pages.yml` は `main` に入っており、公開は稼働中（環境 `github-pages` が `main` からの配信だけを許している）。公開するファイルは、アプリの実行に必要なファイルだけ（13 ファイル。検索ページの AI おすすめの PR では 17 ファイル）。PR #13 の CI で `worker-e2e` が失敗した（地域の検査が、実行するマシンの国に依存していた。GitHub のランナーで 16 件中 15 件）。テストだけを直した（Codex 4 回目 = A4。`docs/AI_CHAT.md` §8）。
 - Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機は **未確認**。
 - macOS / Linux: **CI（GitHub Actions）では確認済み**（PR #11 の初回実行、2026-12-31）。Ubuntu・macOS・Windows × Node 22・24 の `npm test`（257 件。Windows 専用の 1 件はスキップ）とハーネスの部品の試験（その時点で 38 件、POSIX・Windows 専用の 1 件ずつをスキップ）、3 OS の画面テスト（52 件）が成功。**人が macOS・Linux の PC で `start.sh` を実行したことはまだない**（CI は `start.sh` を実行しない）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が **38 件中 28 件失敗**（CI に git の作者が無かったため。H4 で修正）。**修正後（`bd59f06`）の再実行は、38 件中 38 件成功**（Ubuntu、実行 52984803856）。macOS の統合試験は未実行。
 - ハーネスの **本物の push と `gh pr create` の経路** は、まだ一度も本物の GitHub に対して実行していない（PR #10 は人の手順で出した）。
@@ -62,12 +63,13 @@
 5. 18:31: CEO が PR #10 を Merge（`main` = `6e76608`。リモートのブランチは自動削除）。
 6. 夜: この引き継ぎ作業（移植性、チーム開発の土台、CI、文書）。
 7. 2027-01-01: PR #11 が Merge（`main` = `4e6cfc2`）。ハーネスの P0 改善（PR #12）と、AI チャット（PR #13）を作成。Worker `shokulink-api` を本番へデプロイし、本物の Gemini での答えを確認。PR #13 の CI で `worker-e2e` が失敗し、Codex の 4 回目（A4、`ultra`）でテストを直した。
+8. 2027-01-02（未明）: CEO の指示で、検索ページを Gemini のおすすめに変える作業（ブランチ `feature/ai-recommend-v1`）。仕様と本物の Gemini での実測 → Codex 3 回（B1 Worker `ultra`、B2 画面 `xhigh`、B3 S6 の修正 `high`）→ PM の検収（全試験、本物のブラウザ + 手元の Worker + 本物の Gemini）。本番の Worker・公開ページには触れていない。
 
 ## 4. これから（優先順位）
 
 | 順 | 内容 | 担当 | メモ |
 | --- | --- | --- | --- |
-| 1 | **PR #12（ハーネスの P0 改善）と PR #13（AI チャット）のレビューと Merge。順序は PR #12 → PR #13 を推奨** | CEO | 衝突は台帳 `pm-tools/ops/records/codex-calls.jsonl` の 1 か所だけ（両方の行を残す。H5〜H10 のあとに A1〜A4）。PR #12 の Merge 後に、PM が `main` を PR #13 のブランチへ取り込む。PR #13 の Merge で `pages.yml` が動き、サイトが公開される。PR #11（引き継ぎ）は Merge 済み |
+| 1 | **検索ページの AI おすすめの PR のレビューと Merge。先に、Worker の再デプロイ（`npm run worker:deploy`、CEO のログインが要る）。PR #11・#12・#13 は Merge 済み** | CEO | 衝突は台帳 `pm-tools/ops/records/codex-calls.jsonl` の 1 か所だけ（両方の行を残す。H5〜H10 のあとに A1〜A4）。PR #12 の Merge 後に、PM が `main` を PR #13 のブランチへ取り込む。PR #13 の Merge で `pages.yml` が動き、サイトが公開される。PR #11（引き継ぎ）は Merge 済み |
 | 2 | GitHub Pages の公開 | CEO（管理者操作） | `README.md` の手順どおり。Source = `main` / root |
 | 3 | ハーネスの P0（#4・#5・#1）と #18 は実装済み（2027-01-01、別の PR）。残り: #17（追加した macOS の統合試験を、GitHub の手動実行で確かめて記録する）、P1 の項目 | Codex（Claude が指示・検収） | 実装は 1 項目ずつ。台帳に残す |
 | 4 | 使用量の上限の確認 | CEO | 目標値（1 日 20 タスク、PR 5 件、修正 5 回、Codex 50 回）と、実際の契約・予算の確認 |
