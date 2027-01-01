@@ -1,0 +1,24 @@
+{
+  "name": "shokulink-api",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "PER_IP_MINUTE_LIMIT": 5,
+    "PER_IP_DAILY_LIMIT": 20,
+    "GLOBAL_MINUTE_LIMIT": 10,
+    "GLOBAL_DAILY_LIMIT": 200,
+    "MAX_MESSAGE_CHARS": 200,
+    "AI_ENABLED": "true",
+    "ALLOWED_ORIGINS": "https://buildcore1128.github.io,http://127.0.0.1:8080,http://localhost:8080",
+    "BLOCKED_COUNTRIES": "AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE,IS,LI,NO,CH,GB",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite"
+  },
+  "secrets": { "required": ["GEMINI_API_KEY"] },
+  "durable_objects": {
+    "bindings": [{ "name": "USAGE_LIMITER", "class_name": "UsageLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }]
+}

@@ -14,6 +14,11 @@ Thumbs.db
 *.pem
 secrets/
 
+# Cloudflare Worker（wrangler）の手元の状態と、手元用の鍵ファイル（コミット禁止）
+.wrangler/
+.dev.vars
+.dev.vars.*
+
 # AI 開発ハーネスの実行時の状態（台帳・ログ・ロック。個人の PC のパスや出力を含みうる）
 pm-tools/harness/state/
 

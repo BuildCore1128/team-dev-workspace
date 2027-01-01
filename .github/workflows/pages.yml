@@ -1,0 +1,54 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Assemble only the public files
+        run: |
+          set -eu
+          mkdir _site
+          cp index.html styles.css chat.html _site/
+          cp -R src chat _site/
+          echo "Published files:"
+          find _site -type f | sort
+          diff -u - <(find _site ! -type d | LC_ALL=C sort) <<'EXPECTED'
+          _site/chat.html
+          _site/chat/chat-core.js
+          _site/chat/chat.css
+          _site/chat/chat.js
+          _site/chat/config.js
+          _site/index.html
+          _site/src/app.js
+          _site/src/catalog.js
+          _site/src/planner.js
+          _site/src/search.js
+          _site/src/segment.js
+          _site/src/storage.js
+          _site/styles.css
+          EXPECTED
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -11,7 +11,12 @@
     "verify": "npm test && npm run e2e",
     "harness:doctor": "node pm-tools/harness/run.mjs doctor",
     "harness:test": "node pm-tools/harness/selftest/unit.mjs",
-    "harness:test:full": "node pm-tools/harness/selftest/unit.mjs && node pm-tools/harness/selftest/integration.mjs"
+    "harness:test:full": "node pm-tools/harness/selftest/unit.mjs && node pm-tools/harness/selftest/integration.mjs",
+    "worker:check": "node scripts/worker-tool.mjs check",
+    "worker:dev": "node scripts/worker-tool.mjs dev",
+    "worker:deploy": "node scripts/worker-tool.mjs deploy",
+    "worker:e2e": "node scripts/worker-e2e.mjs",
+    "e2e:chat": "node tests/e2e/chat.e2e.mjs"
   },
   "engines": {
     "node": ">=22.9"

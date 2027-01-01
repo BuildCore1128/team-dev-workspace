@@ -1,6 +1,6 @@
 # 進捗管理（PM: Claude）
 
-最終更新: 2026-12-31
+最終更新: 2027-01-01
 
 ## 体制
 
@@ -39,6 +39,10 @@
 | H3 | H1・H2 のレビュー指摘の修正（Windows の 8.3 短縮名を含むパスで `GET /` が 403、空の環境変数、`.env.example` のまま使うと全コマンドが失敗、未テストの 2 か所） | `scripts/serve.js`, `pm-tools/harness/lib/{config,proc}.mjs` ほか 6 ファイル | 指示書 `pm-tools/ops/briefs/H3-fixes-from-review.md` | 合格（2026-12-31） |
 | H4 | CI の統合試験（Ubuntu・手動実行）の失敗の修正: git の作者が無い環境で、ハーネスの結果のコミットが `Author identity unknown` で失敗する。`doctor` に作者の確認を足し、試験の部品が試験用の作者を自分で用意する | `pm-tools/harness/lib/doctor.mjs`, `pm-tools/harness/selftest/{fixture,unit}.mjs` | 指示書 `pm-tools/ops/briefs/H4-ci-findings.md` | 合格（2026-12-31、PM が再実行と変異で判定）。下の「H1〜H4」 |
 | HD | 引き継ぎ文書（PM が執筆）: `HANDOVER.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md`、`docs/TROUBLESHOOTING.md`、`.github/pull_request_template.md`、`README.md`、`pm-tools/README.md` | 文書のみ | 手順どおりに、空のディレクトリから clone して動くこと（実測は下の「引き継ぎ PR #11 の検証」） | 合格（2026-12-31、PM が実測）。下の「引き継ぎ PR #11 の検証」 |
+| A1 | AI チャットの Worker（Gemini への中継、利用制限、Origin・地域・入力の検査、配信前点検、本物の workerd での実機検査） | `worker/`, `scripts/worker-*.mjs`, `tests/unit/worker-*.test.mjs`, `.github/workflows/ci.yml`, `package.json` | `docs/AI_CHAT.md` の契約どおり。単体テストと実機検査が全件成功 | 完了（PM が再実行。実機検査で不具合を発見 → A3 で修正） |
+| A2 | AI チャット画面（別ページ。検索ページは変えない） | `chat.html`, `chat/`, `index.html`（リンク 1 行）, `styles.css`（1 ルール）, `tests/e2e/chat.e2e.mjs`, `tests/unit/chat-*.test.js` | 検索ページの CSP と静的テストを変えない。チャット画面テストが全件成功 | 完了（PM が再実行して合格） |
+| A3 | 実機検査で見つかった不具合（`redirect`）の修正、配信ワークフロー `pages.yml`（アプリの 13 ファイルだけを公開） | `worker/src/gemini.mjs`, `.github/workflows/pages.yml`, `tests/unit/*`, `scripts/worker-e2e.mjs` | 本物の workerd で全件成功。302 の転送先に要求が届かない | 完了（PM が再実行して合格） |
+| A4 | PR #13 の CI の `worker-e2e` の失敗の修正（地域の検査が、実行するマシンの国に依存） | `scripts/worker-e2e.mjs` | 国を問わず、国の取得を止めた環境でも 18/18 | 完了（手元で検証。GitHub の CI の結果は PR #13） |
 
 ## 決定事項
 
@@ -63,6 +67,11 @@
 | D17 | AI の鍵（Claude・Codex・Gemini）は、リポジトリの外に置く。AI の子プロセスには、ツールごとの許可リストにある鍵だけを渡し、名前に KEY / TOKEN / SECRET / PASSWORD / CREDENTIAL を含む他の変数と `GEMINI_`・`GOOGLE_`・`VERTEX_` は渡さない | 公開リポジトリ。ある AI に別の会社の鍵が渡る経路を断つ（BACKLOG #14・#15） |
 | D18 | CI（GitHub Actions）は、`contents: read` だけ、外部アクションは SHA で固定、秘密情報は使わない。`test`（Ubuntu・Windows・macOS × Node 22・24）、`e2e`（3 OS）を PR と `main` で実行。ハーネスの統合試験（約 20 分）は手動実行（`workflow_dispatch`）だけ | 3 OS の動作を、この Windows 機以外でも機械で確かめる。実行時間と権限を最小にする |
 | D19 | 製品は **ビルドしない**（静的ファイルをそのまま配信）。「本番ビルドの確認」は、該当なし。代わりに、`index.html` と `src/*.js` を配信サーバー（http サブパス）と `file://` の両方で開く e2e（52 件）を使う | `SPEC.md` §5「ビルドなし・依存なし」 |
+| D20 | AI チャットの鍵（Gemini）は、Cloudflare Worker の Secret にだけ置く。ブラウザ・リポジトリ・ページ・ログ・応答には出さない。サービスに使う AI は Gemini だけで、開発用の Claude・Codex の API は入れない | 公開リポジトリとページに置くと、誰でも盗める。CEO の方針（2027-01-01） |
+| D21 | 利用回数は、SQLite 型の Durable Object で同期的に数える（端末ごとに 1 分 5 回・1 日 20 回、全体で 1 分 10 回・1 日 200 回。日付は米国太平洋時間）。Gemini が失敗したときは回数を戻す（`ai_no_answer` は戻さない）。数えられないときは受け付けない（fail-closed） | KV は同時に来ると数えそこなう。無料枠を守る |
+| D22 | チャットは別ページ（`chat.html` + `chat/`）。検索ページ（`index.html`・`src/`）は、外部と一切通信しない（CSP と静的テストを維持する） | AI が止まっても、料理の検索は使える |
+| D23 | 公開は GitHub Actions（`pages.yml`）で、アプリの 13 ファイルだけ。`main` からだけ配信する | リポジトリ全体を載せると、内部資料まで公開される |
+| D24 | EEA・スイス・英国（32 か国）は既定で断る。18 歳以上向けの表示と、入力が Google の製品改善に使われうる注意書きを画面に出す | Gemini の無料枠の規約 |
 
 ## 未解決事項
 
@@ -75,6 +84,10 @@
 | Q5 | push と PR の権限。当初は `origin`（BuildCore1128）への push が 403 だった | アーキテクト | 解決（2026-12-31: `msuleu4-web` に書き込み権限が付与された。`main` は保護されており、Merge は CEO だけが行う） |
 | Q6 | `docs/HOW_IT_WORKS.md`（別端末で作られたとみられる未追跡ファイル。PM は作成していない）を commit に含めるか | アーキテクト | CEO 指示（2026-12-31）により、今回の PR からは除外。出どころの確認は未了 |
 | Q7 | T05 を初版と同じ PR に入れるか、続きの PR にするか | アーキテクト | 解決（2026-12-31: 初版は PR #8 で取り込み済み。T05 は、最新の `main` から作った検収用ブランチ `release/ceo-review-v1` に含めた） |
+| Q8 | Gemini の鍵の入れ替え。開発中に鍵が画面に表示されたため、CEO が新しい鍵を作り、ご自身で Worker の Secret に入れる（手順: `docs/AI_CHAT.md` §7）。済んだら `wrangler logout` | CEO | 判断待ち（入れ替えを推奨） |
+| Q9 | PR #12 と PR #13 の Merge の順序。推奨は PR #12 → PR #13（衝突は台帳 1 か所。PR #12 の Merge 後に、PM が `main` を PR #13 のブランチへ取り込む） | CEO | 判断待ち |
+| Q10 | EEA・スイス・英国を断る扱い、18 歳以上の表示だけで足りるか、利用回数の上限、攻撃対策（Turnstile・レート制限ルール）、有料プランへの切り替え。**有料プランへは、CEO の承認なしには切り替えない** | CEO | 判断待ち |
+| Q11 | 内部資料（`pm-tools/`、`HANDOVER.md`、`docs/PROGRESS.md` など）を、公開のリポジトリに置き続けるか。**以前から**（PR #11 の Merge 後）誰でも読める | CEO | 判断待ち |
 
 ## リスク
 
@@ -87,6 +100,9 @@
 | R5 | 開発者が仕様を勝手に広げる／テストを書き換える | PM 所有ファイルのハッシュを実装前後で照合 |
 | R6 | 全体を大げさに説明してしまう（実カタログには `ambiguous` になる語が無い。`monotonicityViolations` は判定規則から定義上 0） | 受け入れの記録に事実を書く。`ambiguous` は合成辞書（L01・L08・2^20 通りの規模テスト）と `tests/search-ambiguous.test.js` で検証。`monotonicityViolations` は将来レシピの規則を変えたときの再発防止であり、実装の誤り検出ではないと明記 |
 | R7 | 辞書が大きくなると分割の計算が増える | 計算量は位置 × 辞書キー長の上限に比例（入力 100 コードユニット、最長キーは数文字）。入力長 100 の語で 1 秒以内を規模テストで固定 |
+| R8 | 公開サービスの無料枠を、悪意のある人に使い切られる（全体は 1 日 200 回。端末ごとの制限は、IP を変えられると効かない） | 端末ごと・全体の回数の上限と、止めるスイッチ `AI_ENABLED`。攻撃対策（Turnstile・レート制限ルール）は CEO の判断（Q10） |
+| R9 | Gemini の鍵が、開発中に画面へ表示された | 鍵の入れ替えを推奨（Q8）。鍵は Worker の Secret だけ。全コミットと作業ツリー、本番の応答に、鍵が含まれないことを確認した |
+| R10 | テストが、実行するマシンの条件（国、パスの形式など）に依存して、CI だけで落ちる | 実機検査は、国を固定した `cf.json` を使う（A4）。PM は、CI と同じ条件（国の取得を止める、`npx` 経由）でも再現して確かめる |
 
 ## 受け入れの記録
 
@@ -260,6 +276,48 @@ PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM �
 | **H4 のあとの統合試験（Ubuntu の CI、手動実行 `workflow_dispatch`、実行 `52984803856`、`bd59f06`、Node 24）** | **38 件中 38 件成功**（失敗 0、スキップ 0、約 23 秒）。ログに `Author identity unknown` は 0 件。試験の名前を、Windows の作者なし環境の 38 件と突き合わせて、**完全に一致**（片方だけにある試験 0）。同じジョブは、修正前（`21ba799`）は 28 件失敗していた |
 
 Codex のサンドボックス内では、`npm test` が子プロセスの起動（`spawn EPERM`）で動かず、Codex は `--test-isolation=none` で代替した。PM が通常の環境で、隔離ありのまま再実行した値を上に書いた。
+
+### A1〜A4 — AI チャット（Worker・画面・修正・CI の修正）（2027-01-01、PM が実差分と再実行で判定）
+
+目的: CEO の方針（2027-01-01）「検索アプリは、辞書に頼るため、認識できる食材と提案が限られる。CEO の Gemini の無料枠の鍵で、誰でも使える公開の AI チャットにする。開発に使う Claude・Codex の API は、サービスに入れない」を実現する。鍵は Cloudflare Worker の Secret にだけ置く（D20）。仕様と運用は `docs/AI_CHAT.md`。
+
+CEO の承認: A1〜A3 は、CEO の「Worker の連携・独立検収・PR の提出まで進める」という指示の範囲内と PM が解釈して呼んだ（回数を明示した承認の文面はない）。A4 は、CEO が回数（1 回）・モデル（`gpt-6.2-sol`）・強度（`ultra`）を明示して承認した。CEO は同時に、「今後も、核心の機能開発と複雑な不具合の修正には `ultra` の使用を許可する」とした。**Merge と、有料プランへの切り替えは、CEO の承認なしには行わない。**
+
+Codex を実際に呼んだ記録（モデルと強度は、呼び出し時に要求した値。Codex の出力には、実際に応答したモデルも強度も含まれず、`--ephemeral` のため会話の記録も残らない。詳細は `pm-tools/ops/records/codex-calls.jsonl`）:
+
+| 呼び出し | 内容 | モデル / 強度 | 時間（JST） | 有効トークン（入力 − キャッシュ + 出力） | 変更ファイル |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Worker（Gemini への中継、利用制限、検査）と、配信前点検・実機検査 | gpt-6.2-sol / xhigh | 16:57:37〜17:04:46 | 114,525 | 19 |
+| A2 | チャット画面（`chat.html`）と、その単体・静的・画面のテスト | gpt-6.2-sol / xhigh | 16:57:44〜17:07:10 | 122,545 | 10 |
+| A3 | `redirect` の修正、配信ワークフロー `pages.yml`、検索ページのハッシュ固定を構造の検査へ | gpt-6.2-sol / high | 18:13:16〜18:19:04 | 100,180 | 6 |
+| A4 | CI の `worker-e2e` の失敗の修正（地域の検査が、実行するマシンの国に依存） | gpt-6.2-sol / ultra | 19:59:25〜20:02:34 | 75,362 | 1 |
+
+有効トークンの合計は 412,612。Codex のサンドボックスでは、`npm test` の子プロセスの起動と workerd が動かない（`spawn EPERM`）ため、Codex は実機検査を `not_verified` と報告し、PM がサンドボックスの外で実行した。A4 では、Codex が子エージェントの起動（`spawn_agent`）を 1 回試み、標準エラーに「親の会話の記録が無く起動に失敗」と出た。使用量として確認できたのは、親の 1 ターン分だけ。
+
+**PM が見つけた不具合（Codex の検査は見逃した）**
+
+1. **本番に出すと、すべての質問が失敗していた**（A1 の成果物）: Gemini を呼ぶ `fetch` の `redirect: 'error'` を、本物の workerd は既定で拒否する（互換フラグ `fetch_redirect_error` が要る）。実機検査をサンドボックスの外で実行して、15 件中 9 件の失敗で発覚した。A3 で `redirect: 'manual'` に直した（3xx は成功以外として `ai_unavailable`。鍵のヘッダは別のホストへ送られない）。302 の転送先に要求が 1 件も届かないことを、単体テストと実機検査の両方で確かめる。
+2. **PR #13 の CI で `worker-e2e` が失敗した**（16 件中 15 件）: 地域の検査（`region_not_supported`）が、`wrangler dev` の `request.cf.country`、つまり実行するマシンの国に依存していた。日本の PC では成功し、GitHub のランナーでは失敗した。国の取得を止めて US 固定にして再現。A4 で、シナリオごとに国を固定した `cf.json` を `CLOUDFLARE_CF_FETCH_PATH` で渡す形に直した（Worker は変えない）。
+
+| 確認（すべて PM が自分で実行） | 結果 |
+| --- | --- |
+| `npm test` | 327 / 327（Node 24.18 と Node 22.24） |
+| `npm run e2e`（既存の画面。Edge 159） | 52 / 52 |
+| `npm run e2e:chat`（チャット画面。Worker への通信は CDP で横取り） | 12 / 12 |
+| `npm run worker:check`（ログイン不要） | 成功（`npx` 経由も成功） |
+| `npm run worker:e2e`（本物の workerd と偽の Gemini） | **18 / 18**。日本の PC、国の取得を止めた（US 固定）条件（CI の失敗の再現。修正前は 15 / 16）、継承した環境に FR の `cf.json` を指す変数がある条件の 3 つすべて |
+| ガードを 1 つずつ外す変異 | A1・A2 の分は 24 / 24、A3 の分は 12 / 12。A4 の分は 8 件中 6 件を検出。生き残った 2 件は同値変異（継承した環境変数の削除を外しても、直後の代入が同じ名前を上書きする。更新日時の検査を外しても、書いた直後のファイルは常に新しい）。更新日時を 31 日前にする追加の変異 2 件は、検出された |
+| 本番の Worker への外部検査 | ヘルスチェック、CORS（許可した Origin のみ）、Origin なし・別の Origin は 403、Content-Type 違いは 415、空の質問は 400、17 KB の本文は 413、GET は 405。応答のヘッダと本文に、鍵は含まれない |
+| 本物の Gemini（`gemini-3.5-flash-lite`） | 回数に数えられた質問は 4 回（残り回数の表示で 20 → 16）。自然な答えが返る。指示を無視させる質問は、「料理のことをお聞きください」と断る。孤立したサロゲート文字を含む質問も、普通に答えて回数に数えられる |
+| 実ブラウザ（Edge 159）で本番の Worker につなぐ検査 | 検索ページに外部通信なし。チャット画面の通信先は、自分自身と Worker だけ。コンソールエラーなし。幅 390px で横スクロールなし。12 / 12（本物の答えあり）、9 / 9（なし） |
+| 秘密情報・個人情報の検査（全コミットと作業ツリー） | 鍵の実値、鍵の形、個人の PC のパス、Cloudflare のアカウント情報は 0 件。例外は、コミットの作者欄と、テストの「@ を含む偽の URL」だけ |
+| 独立レビュー（読み取り専用のサブエージェント。GitHub 上のレビューではない） | 致命的な問題なし。major 2（地域の検査の依存 → A4 で解決、回数の戻し → `docs/AI_CHAT.md` §8 に記録）、minor 8 |
+
+Worker のデプロイ（CEO の承認のもと、2027-01-01 09:41Z）: バージョン `7a0e8709-ef72-4c07-a905-c8dc39abed87`。A3 のあとのコミット（`72e170d`）の `worker/` から。その後、`worker/` は変えていない。Secret `GEMINI_API_KEY` は残っている。`observability` は `false`。
+
+未確認（実行していない）: GitHub Actions 上での `pages.yml` の実行（`main` に入るまで動かない）、公開サイトそのものの確認、Windows の日本語入力・Safari・Firefox・スマートフォン実機、有料プランでの動作（切り替えていない）。
+
+PR #12（ハーネスの P0 改善）との衝突: Git 上は `pm-tools/ops/records/codex-calls.jsonl` の 1 か所だけ（どちらも末尾に行を足す）。`ci.yml`・`HANDOVER.md`・`docs/PROGRESS.md` は自動で統合される。推奨の順序は PR #12 → PR #13。PR #12 の Merge 後に、`main` を PR #13 のブランチへ取り込み、台帳は両方の行を残す（H5〜H10 のあとに A1〜A4）。スクラッチで取り込んだ結果は、`npm test` 327 / 327、ハーネスの単体試験は 66 件成功・1 件スキップ・失敗 0。
 
 ### 引き継ぎ PR #11 の検証（2026-12-31、PM が自分で実行した実測）
 

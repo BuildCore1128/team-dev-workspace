@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'">
+  <title>AIに相談する｜冷蔵庫にあるもので、何作る？</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./chat/chat.css">
+  <script src="./chat/config.js" defer></script>
+  <script src="./chat/chat-core.js" defer></script>
+  <script src="./chat/chat.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><h1>AIに相談する</h1></header>
+
+  <main>
+    <p class="header-link"><a href="./index.html" data-testid="back-to-search">料理の検索に戻る</a></p>
+    <noscript><p>このページを使うには JavaScript を有効にしてください。</p></noscript>
+
+    <section class="panel" id="chat-view" data-testid="chat-view" aria-label="AIチャット" hidden>
+      <div class="notice chat-notice" data-testid="chat-notice">
+        <p>AIが答えます。間違うことがあるので、参考にしてください。</p>
+        <p>入力した内容は Google に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。</p>
+        <p>このチャットは 18 歳以上の方向けです。1 日 20 回までご利用いただけます。</p>
+      </div>
+
+      <section class="chat-examples" data-testid="chat-examples" aria-labelledby="chat-examples-title">
+        <h2 id="chat-examples-title">質問の例</h2>
+        <button type="button" data-testid="chat-example">卵とキムチと納豆で、何か作れますか？</button>
+        <button type="button" data-testid="chat-example">豚肉と玉ねぎがあります。簡単な夕食を教えてください。</button>
+        <button type="button" data-testid="chat-example">余ったご飯で、おやつを作りたいです。</button>
+      </section>
+
+      <div class="chat-log" id="chat-log" data-testid="chat-log" role="log" aria-label="会話" aria-live="polite"></div>
+      <form class="search-form" id="chat-form" data-testid="chat-form" autocomplete="off">
+        <label for="chat-input">料理についての質問</label>
+        <input type="text" id="chat-input" data-testid="chat-input" maxlength="200" enterkeyhint="send">
+        <button type="submit" class="primary" id="chat-send" data-testid="chat-send">送信する</button>
+      </form>
+      <p id="chat-status" data-testid="chat-status" role="status" hidden>考え中…</p>
+      <p class="notice" id="chat-error" data-testid="chat-error" role="alert" hidden></p>
+      <p id="chat-remaining" data-testid="chat-remaining" role="status" hidden></p>
+      <button type="button" class="chat-reset" id="chat-reset" data-testid="chat-reset">新しい会話</button>
+    </section>
+  </main>
+</body>
+</html>
