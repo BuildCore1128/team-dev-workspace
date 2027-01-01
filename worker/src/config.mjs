@@ -23,7 +23,10 @@ function apiBase(value) {
 }
 
 export function readConfig(env) {
-  const model = env.GEMINI_MODEL;
+  const modelPattern = /^[a-z0-9.\-]+$/;
+  const textModel = env.GEMINI_MODEL;
+  const visionModel = env.GEMINI_VISION_MODEL;
+  const model = typeof textModel === 'string' && modelPattern.test(textModel) ? textModel : GEMINI_MODEL;
   const enabled = env.AI_ENABLED === undefined ? 'true' : env.AI_ENABLED;
   return {
     limits: {
@@ -38,7 +41,8 @@ export function readConfig(env) {
     blockedCountries: list(env.BLOCKED_COUNTRIES, BLOCKED_COUNTRIES, country => country.toUpperCase()),
     apiKey: typeof env.GEMINI_API_KEY === 'string' ? env.GEMINI_API_KEY.trim() : '',
     provider: env.AI_PROVIDER === 'gemini' ? env.AI_PROVIDER : DEFAULT_PROVIDER,
-    model: typeof model === 'string' && /^[a-z0-9.\-]+$/.test(model) ? model : GEMINI_MODEL,
+    model,
+    visionModel: typeof visionModel === 'string' && modelPattern.test(visionModel) ? visionModel : model,
     apiBase: apiBase(env.GEMINI_API_BASE),
     timeoutMs: positiveInteger(env.GEMINI_TIMEOUT_MS, 25000),
   };

@@ -9,12 +9,16 @@ import { isDeepStrictEqual } from 'node:util';
 import { SYSTEM_INSTRUCTION } from '../worker/src/prompt.mjs';
 import { RECOMMEND_SYSTEM_INSTRUCTION } from '../worker/src/recommend/prompt.mjs';
 import { RECOMMEND_SCHEMA } from '../worker/src/recommend/schema.mjs';
+import { buildVisionPrompt, VISION_SYSTEM_INSTRUCTION } from '../worker/src/vision/prompt.mjs';
+import { VISION_SCHEMA } from '../worker/src/vision/schema.mjs';
 import { spawnWrangler, WORKER_CONFIG } from './worker-tool.mjs';
 
 const host = '127.0.0.1';
 const origin = 'https://example.org';
 const key = ['AI', 'za', 'x'.repeat(35)].join('');
 const modelPath = '/v1beta/models/gemini-3.5-flash-lite:generateContent';
+const visionModel = 'gemini-vision-e2e';
+const visionPath = `/v1beta/models/${visionModel}:generateContent`;
 const calls = [];
 const stop = new AbortController();
 let passed = 0;
@@ -75,8 +79,26 @@ function recommendAnswer(message) {
   return JSON.stringify(data);
 }
 
+const visionImage = { mimeType: 'image/jpeg', data: btoa('\xff\xd8\xffvision-sample') };
+const malformedVisionImage = { ...visionImage, data: btoa('\xff\xd8\xffmalformed-answer') };
+const visionCandidate = {
+  id: 'upstream', name: '卵 10個入', ingredientName: '卵', quantity: 10, unit: '個', confident: true, note: '',
+};
+
+function visionAnswer(parts) {
+  if (parts[0].inlineData.data === malformedVisionImage.data) return '{"status":"ok"}';
+  if (parts[1].text === buildVisionPrompt('fridge')) {
+    return JSON.stringify({ status: 'no_food', candidates: [visionCandidate], ignored: 0 });
+  }
+  return JSON.stringify({
+    status: 'ok', ignored: 1,
+    candidates: [{ ...visionCandidate, note: '￥１２０' }, { ...visionCandidate, name: '合計120円' }],
+  });
+}
+
 const gemini = createServer(async (request, response) => {
-  if (request.method !== 'POST' || request.url !== modelPath) {
+  const vision = request.url === visionPath;
+  if (request.method !== 'POST' || (!vision && request.url !== modelPath)) {
     response.writeHead(404).end();
     return;
   }
@@ -85,6 +107,14 @@ const gemini = createServer(async (request, response) => {
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks));
     calls.push({ apiKey: request.headers['x-goog-api-key'], headers: request.headers, path: request.url, body });
+    if (vision) {
+      const text = visionAnswer(body.contents.at(-1).parts);
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }],
+        usageMetadata: { promptTokenCount: 25, candidatesTokenCount: 15 },
+      }));
+      return;
+    }
     const structured = Object.hasOwn(body.generationConfig, 'responseJsonSchema');
     const text = body.contents.at(-1).parts[0].text;
     const message = structured ? JSON.parse(text).request : text;
@@ -170,7 +200,8 @@ async function withWorker(temp, geminiPort, name, vars, verify, withKey = true, 
   }
   env.npm_config_offline = 'true';
   env.CLOUDFLARE_CF_FETCH_PATH = cfPath;
-  env.CLOUDFLARE_CF_FETCH_ENABLED = 'true';
+  // 地域を指定する既存の試験は cf.json を使う。画像の試験は国の取得を無効にしても動く。
+  env.CLOUDFLARE_CF_FETCH_ENABLED = name === 'vision' ? process.env.CLOUDFLARE_CF_FETCH_ENABLED ?? 'true' : 'true';
   const listener = createServer();
   const port = await listen(listener);
   await close(listener);
@@ -381,6 +412,66 @@ async function checkRecommendation(worker) {
   }), true, 'GB');
 }
 
+async function checkVision(worker) {
+  await worker('vision', { GEMINI_VISION_MODEL: visionModel, PER_IP_DAILY_LIMIT: 4 }, async (request, postChat) => {
+    const postVision = (kind = 'receipt', image = visionImage) => request('/api/vision', {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, image }),
+    });
+    await check('vision は画像を 1 回送り、金額を除いて候補を返す', async () => {
+      const before = calls.length;
+      const response = await postVision();
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+      assert.deepEqual(await noKey(response), {
+        status: 'ok', kind: 'receipt', candidates: [{ ...visionCandidate, id: 'c1' }],
+        ignored: 1, notices: ['candidates_removed'],
+        usage: { dailyLimit: 4, dailyRemaining: 3 },
+        meta: { provider: 'gemini', model: visionModel, inputTokens: 25, outputTokens: 15 },
+      });
+      assert.equal(calls.length - before, 1);
+      const { apiKey, path, body } = calls[before];
+      assert.equal(path, visionPath);
+      assert.ok(apiKey === key);
+      assert.deepEqual(body.systemInstruction, { parts: [{ text: VISION_SYSTEM_INSTRUCTION }] });
+      assert.ok(isDeepStrictEqual(body.contents, [{ role: 'user', parts: [
+        { inlineData: visionImage }, { text: buildVisionPrompt('receipt') },
+      ] }]));
+      assert.deepEqual(body.generationConfig.responseJsonSchema, VISION_SCHEMA);
+    });
+    await check('vision は宣言と異なる署名を Gemini に送らない', async () => {
+      const before = calls.length;
+      const response = await postVision('receipt', { ...visionImage, mimeType: 'image/png' });
+      assert.equal(response.status, 400);
+      assert.deepEqual((await noKey(response)).error, {
+        code: 'invalid_request', message: '写真を読み取れませんでした。別の写真でお試しください。',
+      });
+      assert.equal(calls.length, before);
+    });
+    await check('vision は形の不正な Gemini 応答を拒否する', async () => {
+      const before = calls.length;
+      await expectError(await postVision('receipt', malformedVisionImage), 422, 'ai_no_answer');
+      assert.equal(calls.length - before, 1);
+    });
+    await check('vision の no_food は 200 と空の候補一覧を返す', async () => {
+      const response = await postVision('fridge');
+      assert.equal(response.status, 200);
+      const { status, candidates, kind, usage } = await noKey(response);
+      assert.equal(status, 'no_food');
+      assert.equal(kind, 'fridge');
+      assert.deepEqual(candidates, []);
+      assert.deepEqual(usage, { dailyLimit: 4, dailyRemaining: 1 });
+    });
+    await check('chat と vision は利用回数を共有する', async () => {
+      const before = calls.length;
+      await expectSuccess(await postChat('egg'), 0, 4);
+      await expectError(await postVision(), 429, 'daily_limit', true);
+      assert.equal(calls.length - before, 1);
+    });
+  });
+}
+
 async function run(temp, port) {
   const worker = (name, vars, verify, withKey, country) => withWorker(temp, port, name, vars, verify, withKey, country);
   await worker('api', { PER_IP_DAILY_LIMIT: 8 }, async (request, post) => {
@@ -487,6 +578,7 @@ async function run(temp, port) {
     assert.equal(calls.length - before, 1);
   }), true, 'US');
   await checkRecommendation(worker);
+  await checkVision(worker);
 }
 
 const interrupt = () => stop.abort();
