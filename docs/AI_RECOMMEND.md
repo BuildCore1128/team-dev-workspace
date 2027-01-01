@@ -345,6 +345,8 @@ OUTPUT. Only JSON that matches the given schema.
 
 **S2 根拠のある食材だけが「ある」。** `understood.ingredients[]` の `quote` は、`norm(quote)` が `norm(request)` の一部でなければならない。**そうでない項目は捨てる。**（AI が言っていない食材を「持っている」と言うのを防ぐ。）`id` は `u` + 数字（`/^u[1-9][0-9]{0,1}$/`）で、重複は後ろを捨てる。`avoid[]` の `quote` も同じ検査をする（根拠のない除外条件は捨てる）。
 
+**S2b 数字の条件にも根拠を求める（実測: 草案の指示で、時間も人数も書いていない依頼に対し、Gemini が `maxMinutes: 15`・`servings: 1` を返したことがあった）。** `understood.maxMinutes` が 0 より大きいとき、`norm(request)` に、その数を**十進数字の並びとして**含むこと（前後が数字でない。例: `15` は `15분`・`15分`・`in 15 minutes` に含まれ、`115` には含まれない）。含まなければ 0 に直す（条件を無視する。料理は外さない）。`understood.servings` も同じ規則で 0 に直す。1 時間（`1시간`・`1時間`・`one hour`）のように数字で書かれていない条件は、この検査では根拠にならず無視される（AI への指示では守るよう求めている）。`goals` は、列挙値のどれかであれば通す（画面では「AI の解釈」と書く。§6）。
+
 **S3 材料の `have`（所持）は Worker が決める。**
 - `ref` が空 → `have: false`。
 - `ref` が `u…` → それが S2 を通った食材で、**かつ** `norm(材料の name) === norm(その食材の name)` のときだけ `have: true`。**それ以外は `have: false` に降ろす**（足りない材料として表示する。料理は外さない）。
@@ -370,7 +372,7 @@ OUTPUT. Only JSON that matches the given schema.
 
 **S4 除外条件（アレルギー・避けたい食材）。** S2 を通った `avoid[]` の各項目について、次のどちらかに当てはまる料理を外す（`norm` 後に比べる）: ① **料理名・材料の `name`** が、その `avoid` の `name` または `quote` を**部分として含む**。② **材料の `name`（2 文字以上）** が、その `avoid` の `name` に**含まれる**（例: `peanuts` を避けるときの `peanut`、`豚肉のバラ` を避けるときの `豚肉`。複数形や長い言い方を見逃さない）。言語をまたぐ一致（豚肉 と 돼지고기）は、この検査では見つからない。だから AI への指示（§3）と、画面の固定の注意書き（§6）で補い、**この機能は「安全」と断定しない**（§7）。
 
-**S5 時間と人数。** `understood.maxMinutes > 0` のとき、`minutes` がそれを超える料理を外す。`understood.servings > 0` のとき、`servings` が等しくない料理を外す。
+**S5 時間と人数。** S2b を通した後の `understood.maxMinutes > 0` のとき、`minutes` がそれを超える料理を外す。S2b を通した後の `understood.servings > 0` のとき、`servings` が等しくない料理を外す。応答の `understood.servings`・`understood.maxMinutes` も、S2b の後の値を返す。
 
 **S6 安全な表現（補助の検査。主な防御は AI への指示）。** 文字列の検査で、次の 2 種類を外す。対象の文字列は、料理名・`summary`・`steps[]`・`healthNotes[]`。比べるときは `norm` をかける。
 - **(a) 病気・効果・寿命の言及。** 次の語が 1 つでも入っていたら対象。見つかった料理を外す。ただし、`healthNotes` の 1 行だけが該当するときは、**その 1 行だけ**を外し、料理は残す。
@@ -410,8 +412,9 @@ OUTPUT. Only JSON that matches the given schema.
 
 - **送信の流れ**: 入力が空 → 今までどおり「食材を入力してください」（呼ばない）。200 文字超 → 呼ばずに従来の検索に切り替え、「AI で探せるのは 200 文字までです」と伝える。それ以外 → `POST /api/recommend`（調味料の ID と好みのジャンルの ID は、保存済みの設定から）。
 - **待ち時間**: 「AI がおすすめを考えています…」を出す（`role="status"`）。ボタンは送信中、押しても 2 回目を送らない。
-- **成功**: カードを並べる。各カードに、料理名、調理時間の目安（約N分）、難しさ（かんたん／ふつう／むずかしい）、N 人分、材料の一覧（「ある」「足りない」の印。**色だけに頼らず文字でも示す**。「なくてもOK」の材料はそう書く）、**「足りない材料：…」を目立つ行で**（無ければ「足りない材料はありません」）、作り方（番号付き）、健康のひとこと。上に「AI が読み取った条件」（食材・除く食材・人数・時間・目標。目標は下のラベル）。固定の注意書き。残りの回数（「今日あと N 回（AI 検索とチャットの合計）」）。
+- **成功**: カードを並べる。各カードに、料理名、調理時間の目安（約N分）、難しさ（かんたん／ふつう／むずかしい）、N 人分、材料の一覧（「ある」「足りない」の印。**色だけに頼らず文字でも示す**。「なくてもOK」の材料はそう書く）、**「足りない材料：…」を目立つ行で**（無ければ「足りない材料はありません」）、作り方（番号付き）、健康のひとこと。上に「AI が読み取った条件」（食材・除く食材・人数・時間。0 のものは出さない）と、「目標（AI の解釈）：…」（目標は下のラベル。AI が依頼文から解釈したものなので、そう明記する）。固定の注意書き。残りの回数（「今日あと N 回（AI 検索とチャットの合計）」）。
 - **目標のラベル**: `balanced`=バランス／`low_sodium`=塩分控えめ／`high_protein`=高たんぱく／`more_vegetables`=野菜多め／`low_calorie`=低カロリー／`low_sugar`=糖質控えめ／`low_fat`=脂質控えめ。
+- **使い方のヒント**（`data-testid="ai-hint"`、`ai-notice` の中）: 「食材の名前だけでなく、「豆腐と卵で、15分、塩分控えめ」のような文章でも探せます。日本語・한국어・English・中文に対応しています。」入力欄のラベル（「冷蔵庫にある食材」）とプレースホルダは変えない（`tests/static-html.test.js` が固定している）。
 - **固定の注意書き**（`data-testid="ai-safety-note"`）: 「AI の提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。」
 - **プライバシーの案内**（`data-testid="ai-notice"`、検索フォームの近く）: 「AI で探すため、入力した内容は Google（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI 機能は 18 歳以上の方向けです。AI 検索とチャットを合わせて、1 日 20 回までご利用いただけます。」
 - **`off_topic`**: 「料理や食材について入力してください。」を出し、従来の検索には切り替えない。
@@ -423,7 +426,7 @@ OUTPUT. Only JSON that matches the given schema.
   - その他のコード（`origin_not_allowed` `invalid_request` `payload_too_large` `unsupported_media_type` `method_not_allowed`）: 「AI 検索を使えませんでした。いつもの検索結果を表示しています。」
 - **従来の検索との切り替え**: AI の結果を表示している間は、入力欄の編集による**自動更新を止める**（次に送信するまで）。従来の結果（失敗のとき）を表示している間は、今までどおり自動更新する（AI は呼ばない）。
 - **DOM の置き方**: AI 用の表示（状態・案内・理由・カード）は、`#results` とは**別の領域**（`#ai-region` の中）に置く。`#results` の中身と、既存の `data-testid`、既存の文言は変えない（`tests/static-html.test.js` と `tests/e2e/ui.e2e.mjs` が見ている）。AI の結果を出すときは `#results` を空にし、`#ai-region` にカードを出す。失敗のときは `#ai-region` には理由の 1 行だけを出し、`#results` に従来の結果を出す。
-- **`data-testid`**: `ai-notice` `ai-status` `ai-region` `ai-understood` `ai-recipe-card` `ai-recipe-name` `ai-recipe-meta` `ai-ingredient`（`data-have="true|false"`）`ai-missing` `ai-step` `ai-health-note` `ai-safety-note` `ai-remaining` `ai-fallback-notice` `ai-off-topic` `ai-cache-note`（キャッシュに当たったとき「同じ条件の結果です（AI には送っていません）」）。
+- **`data-testid`**: `ai-notice` `ai-hint` `ai-status` `ai-region` `ai-understood` `ai-recipe-card` `ai-recipe-name` `ai-recipe-meta` `ai-ingredient`（`data-have="true|false"`）`ai-missing` `ai-step` `ai-health-note` `ai-safety-note` `ai-remaining` `ai-fallback-notice` `ai-off-topic` `ai-cache-note`（キャッシュに当たったとき「同じ条件の結果です（AI には送っていません）」）。
 - **安全な表示**: ブラウザは Worker の応答も検査する（型・長さ・件数）。表示は `textContent` だけ（`innerHTML` 禁止）。
 - **CSP**: `index.html` に `connect-src https://shokulink-api.ehj8464.workers.dev` を足す（`chat.html` と同じ）。それ以外は変えない。
 - **読み込み**: `<link rel="stylesheet" href="./recommend/recommend.css">` を `./styles.css` の次に足す。スクリプトは `recommend/config.js` → `recommend/recommend-core.js` → `recommend/recommend.js` の順に、`src/storage.js` の後、`src/app.js` の前に、`defer` で読む（全体の順: catalog → segment → search → planner → storage → recommend の 3 つ → app）。`recommend-core.js` は、チャットの `chat-core.js` と同じく、Node でも試験できる UMD の純粋な関数（検査・キャッシュのキー・エラーの対応）にする。`src/` には通信のコードを置かない（`tests/static-src.test.js`）。`src/app.js` は、送信のときに `window.RecommendAI`（`recommend.js` が作る）があれば、それを呼ぶだけ。
@@ -447,7 +450,7 @@ OUTPUT. Only JSON that matches the given schema.
 - **AR-W04** `/api/recommend` と `/api/chat` は**同じカウンター**を使う（合計 20 回で 1 人 1 日の上限、全体の上限も共通）。失敗の戻し方は §2.3。
 - **AR-W05** Gemini へのリクエストは §3 のとおり（鍵はヘッダだけ、`responseMimeType` と `responseJsonSchema`、`maxOutputTokens` 3072、`temperature` 0.4、`redirect: 'manual'`、再試行なし）。
 - **AR-W06** 応答の扱い（§3 の最後と §2.3）。
-- **AR-W07** 意味の検査 S1〜S9。**各規則に、破れたときの単体テストがある**（食材の根拠なし、`ref` の偽造、名前の不一致、別名での一致・不一致、除外条件、時間、人数、表現（S6 の「外すべき例」と「残すべき例」をそのままテストにする）、URL・タグ、`off_topic`、全部外れたとき）。
+- **AR-W07** 意味の検査 S1〜S9。**各規則に、破れたときの単体テストがある**（食材の根拠なし、数字の条件の根拠なし（S2b）、`ref` の偽造、名前の不一致、別名での一致・不一致、除外条件、時間、人数、表現（S6 の「外すべき例」と「残すべき例」をそのままテストにする）、URL・タグ、`off_topic`、全部外れたとき）。
 - **AR-W08** 応答の形は §2.2 のとおり。`ref`・`quote`・AI の生の文章・鍵は出ない。
 - **AR-W09** アダプタ（`createProvider`・`generateStructured`）。`tests/unit/worker-boundary.test.mjs` の決まりを守る（Gemini の名前と承認済みのホストだけ）。システム指示とスキーマが、この文書と同じ。
 - **AR-W10** 既存の `npm test`・`npm run worker:e2e`（18 件）が、すべて今までどおり成功する。チャットの動作と文言は変わらない。
