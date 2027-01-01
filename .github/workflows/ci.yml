@@ -58,6 +58,18 @@ jobs:
         if: runner.os == 'Linux'
         run: echo "E2E_BROWSER=$RUNNER_TEMP/recipe-e2e-chrome" >> "$GITHUB_ENV"
       - run: npm run e2e
+      - run: npm run e2e:chat
+
+  worker-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm run worker:check
+      - run: npm run worker:e2e
 
   harness-integration:
     if: github.event_name == 'workflow_dispatch'

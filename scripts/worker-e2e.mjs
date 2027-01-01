@@ -1,0 +1,313 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { SYSTEM_INSTRUCTION } from '../worker/src/prompt.mjs';
+import { spawnWrangler, WORKER_CONFIG } from './worker-tool.mjs';
+
+const host = '127.0.0.1';
+const origin = 'https://example.org';
+const key = ['AI', 'za', 'x'.repeat(35)].join('');
+const modelPath = '/v1beta/models/gemini-3.5-flash-lite:generateContent';
+const calls = [];
+const stop = new AbortController();
+let passed = 0;
+let failed = 0;
+
+function listen(server) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, host, () => resolve(server.address().port));
+  });
+}
+
+function close(server) {
+  return new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  });
+}
+
+const gemini = createServer(async (request, response) => {
+  if (request.method !== 'POST' || request.url !== modelPath) {
+    response.writeHead(404).end();
+    return;
+  }
+  try {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks));
+    calls.push({ apiKey: request.headers['x-goog-api-key'], path: request.url, body });
+    const message = body.contents.at(-1).parts[0].text;
+    const answer = () => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+      candidates: message === 'empty' ? [] : [{ content: { parts: [{ text: '卵焼き' }, { text: 'が作れます。' }] } }],
+    }));
+    if (message === 'unavailable') response.writeHead(500).end();
+    else if (message === 'slow') {
+      const timer = setTimeout(answer, 2000);
+      response.once('close', () => clearTimeout(timer));
+    } else answer();
+  } catch {
+    response.writeHead(500).end();
+  }
+});
+
+function ready(child, port) {
+  return new Promise((resolve, reject) => {
+    const signal = stop.signal;
+    const timeout = setTimeout(() => finish(new Error('90 秒以内に workerd が準備できませんでした。')), 90_000);
+    const onError = error => finish(new Error(`子プロセスの起動に失敗しました (${error.code ?? 'spawn'})。`));
+    const onClose = code => finish(new Error(`準備前に Wrangler が終了しました (終了コード ${code})。`));
+    const onAbort = () => finish(new Error('検査を中断しました。'));
+    const onData = stream => {
+      let tail = '';
+      stream.setEncoding('utf8');
+      stream.on('data', chunk => {
+        const text = tail + chunk;
+        if (text.includes(`Ready on http://${host}:${port}`)) finish();
+        tail = text.slice(-512);
+      });
+    };
+
+    function finish(error) {
+      clearTimeout(timeout);
+      child.off('error', onError);
+      child.off('close', onClose);
+      signal.removeEventListener('abort', onAbort);
+      if (error) reject(error);
+      else resolve();
+    }
+
+    child.once('error', onError);
+    child.once('close', onClose);
+    signal.addEventListener('abort', onAbort, { once: true });
+    onData(child.stdout);
+    onData(child.stderr);
+    if (signal.aborted) onAbort();
+  });
+}
+
+async function withWorker(temp, geminiPort, name, vars, verify, withKey = true) {
+  stop.signal.throwIfAborted();
+  const directory = join(temp, name);
+  const envFile = join(directory, '.env');
+  const logs = join(directory, 'logs');
+  await mkdir(logs, { recursive: true });
+  await writeFile(envFile, withKey ? `GEMINI_API_KEY=${key}\n` : '', { mode: 0o600 });
+  const env = {
+    ...process.env,
+    XDG_CONFIG_HOME: join(directory, 'config'),
+    WRANGLER_LOG_PATH: logs,
+    CI: '1',
+    NO_COLOR: '1',
+    WRANGLER_HIDE_BANNER: 'true',
+    WRANGLER_SEND_METRICS: 'false',
+  };
+  for (const name of Object.keys(env)) {
+    if (['GEMINI_API_KEY', 'NPM_CONFIG_OFFLINE'].includes(name.toUpperCase())) delete env[name];
+  }
+  env.npm_config_offline = 'true';
+  const listener = createServer();
+  const port = await listen(listener);
+  await close(listener);
+  const settings = {
+    ALLOWED_ORIGINS: origin,
+    GEMINI_API_BASE: `http://${host}:${geminiPort}`,
+    GEMINI_TIMEOUT_MS: 1000,
+    PER_IP_MINUTE_LIMIT: 100,
+    PER_IP_DAILY_LIMIT: 100,
+    GLOBAL_MINUTE_LIMIT: 100,
+    GLOBAL_DAILY_LIMIT: 100,
+    ...vars,
+  };
+  const child = spawnWrangler([
+    'dev', '--config', WORKER_CONFIG, '--port', String(port), '--ip', host,
+    '--persist-to', join(directory, 'storage'), '--env-file', envFile,
+    ...Object.entries(settings).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
+  ], { env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+  const closed = new Promise(resolve => child.once('close', resolve));
+  try {
+    await ready(child, port);
+    const request = (path, options) => fetch(`http://${host}:${port}${path}`, {
+      ...options, signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10_000)]), redirect: 'error',
+    });
+    const post = (message, details = {}) => request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(details.headers ?? { Origin: origin }) },
+      body: JSON.stringify({ message, history: details.history }),
+    });
+    await verify(request, post);
+  } finally {
+    if (child.pid) {
+      if (process.platform === 'win32') {
+        const result = spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+        if (result.status !== 0 && child.exitCode === null) child.kill();
+      } else {
+        try {
+          process.kill(-child.pid, 'SIGKILL');
+        } catch (error) {
+          if (error.code !== 'ESRCH') throw error;
+        }
+      }
+    }
+    await closed;
+  }
+}
+
+async function check(name, verify) {
+  stop.signal.throwIfAborted();
+  try {
+    await verify();
+    passed++;
+    console.log(`ok ${name}`);
+  } catch {
+    failed++;
+    console.log(`FAIL ${name}`);
+  }
+}
+
+async function noKey(response) {
+  const body = await response.text();
+  assert.equal(body.includes(key), false);
+  assert.equal([...response.headers].flat().some(value => value.includes(key)), false);
+  return JSON.parse(body);
+}
+
+async function expectError(response, status, code, retry = false) {
+  assert.equal(response.status, status);
+  const { error } = await noKey(response);
+  assert.equal(error.code, code);
+  if (retry) {
+    assert.ok(Number.isInteger(error.retryAfterSeconds) && error.retryAfterSeconds > 0);
+    assert.equal(response.headers.get('Retry-After'), String(error.retryAfterSeconds));
+  } else {
+    assert.equal(response.headers.get('Retry-After'), null);
+    assert.equal(Object.hasOwn(error, 'retryAfterSeconds'), false);
+  }
+}
+
+async function expectSuccess(response, remaining, dailyLimit = 8) {
+  assert.equal(response.status, 200);
+  assert.deepEqual(await noKey(response), {
+    reply: '卵焼きが作れます。', usage: { dailyLimit, dailyRemaining: remaining },
+  });
+}
+
+async function run(temp, port) {
+  const worker = (name, vars, verify, withKey) => withWorker(temp, port, name, vars, verify, withKey);
+  await worker('api', { PER_IP_DAILY_LIMIT: 8 }, async (request, post) => {
+    await check('GET /api/health', async () => {
+      const response = await request('/api/health');
+      assert.equal(response.status, 200);
+      assert.deepEqual(await noKey(response), { ok: true, aiEnabled: true });
+    });
+    await check('OPTIONS /api/chat', async () => {
+      const response = await request('/api/chat', { method: 'OPTIONS', headers: { Origin: origin } });
+      assert.equal(response.status, 204);
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+      assert.equal(response.headers.get('Access-Control-Allow-Methods'), 'GET, POST, OPTIONS');
+      assert.equal(response.headers.get('Access-Control-Allow-Headers'), 'Content-Type');
+      assert.equal(response.headers.get('Access-Control-Max-Age'), '600');
+    });
+    await check('Origin', async () => {
+      const response = await post('eggs', { headers: { Origin: 'https://other.example.org' } });
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+      await expectError(response, 403, 'origin_not_allowed');
+      assert.equal(calls.length, 0);
+    });
+    await check('Gemini の要求と成功応答', async () => {
+      const history = [{ role: 'user', text: 'rice' }, { role: 'model', text: 'soup' }];
+      const response = await post('eggs', { history });
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+      await expectSuccess(response, 7);
+      assert.equal(calls.length, 1);
+      assert.ok(calls[0].apiKey === key);
+      assert.equal(calls[0].path, modelPath);
+      assert.deepEqual(calls[0].body, {
+        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+        contents: [...history, { role: 'user', text: 'eggs' }].map(({ role, text }) => ({ role, parts: [{ text }] })),
+        generationConfig: { maxOutputTokens: 600, temperature: 0.6 },
+      });
+    });
+    for (const [message, status, code, remaining] of [
+      ['unavailable', 503, 'ai_unavailable', 6],
+      ['empty', 422, 'ai_no_answer', 4],
+      ['slow', 504, 'ai_timeout', 3],
+    ]) {
+      await check(`${code} と残り利用回数`, async () => {
+        const before = calls.length;
+        await expectError(await post(message), status, code);
+        await expectSuccess(await post('eggs'), remaining);
+        assert.equal(calls.length - before, 2);
+      });
+    }
+  });
+
+  for (const [limit, status, code] of [
+    ['PER_IP_MINUTE_LIMIT', 429, 'rate_limited'],
+    ['PER_IP_DAILY_LIMIT', 429, 'daily_limit'],
+    ['GLOBAL_MINUTE_LIMIT', 503, 'service_busy'],
+    ['GLOBAL_DAILY_LIMIT', 503, 'service_daily_limit'],
+  ]) {
+    await worker(code, { [limit]: 1 }, (_request, post) => check(limit, async () => {
+      if (limit.includes('MINUTE')) {
+        const remainingMs = 60_000 - Date.now() % 60_000;
+        if (remainingMs < 3000) await delay(remainingMs + 50, undefined, { signal: stop.signal });
+      }
+      const before = calls.length;
+      assert.equal((await post('eggs')).status, 200);
+      await expectError(await post('eggs'), status, code, true);
+      assert.equal(calls.length - before, 1);
+    }));
+  }
+  await worker('concurrent', { PER_IP_DAILY_LIMIT: 5 }, (_request, post) => check('20 件の同時実行', async () => {
+    const before = calls.length;
+    const responses = await Promise.all(Array.from({ length: 20 }, () => post('eggs')));
+    assert.equal(responses.filter(response => response.status === 200).length, 5);
+    assert.equal(responses.filter(response => response.status === 429).length, 15);
+    for (const response of responses) {
+      if (response.status === 429) await expectError(response, 429, 'daily_limit', true);
+      else await noKey(response);
+    }
+    assert.equal(calls.length - before, 5);
+  }));
+  for (const [code, vars, status, withKey] of [
+    ['region_not_supported', { BLOCKED_COUNTRIES: 'JP' }, 403, true],
+    ['ai_disabled', { AI_ENABLED: 'false' }, 503, true],
+    ['ai_not_configured', {}, 503, false],
+  ]) {
+    await worker(code, vars, (_request, post) => check(code, async () => {
+      const before = calls.length;
+      await expectError(await post('eggs'), status, code);
+      assert.equal(calls.length, before);
+    }), withKey);
+  }
+}
+
+const interrupt = () => stop.abort();
+process.once('SIGINT', interrupt);
+process.once('SIGTERM', interrupt);
+let temp;
+try {
+  const tempRoot = await realpath(tmpdir());
+  temp = await mkdtemp(join(tempRoot, 'recipe-worker-'));
+  try {
+    await run(temp, await listen(gemini));
+  } finally {
+    await close(gemini);
+    if (dirname(temp) === tempRoot) await rm(temp, { recursive: true, force: true, maxRetries: 5 });
+  }
+} catch (error) {
+  failed++;
+  const detail = typeof error.message === 'string' && /^(準備前に|90 秒|子プロセスの起動に)/.test(error.message)
+    ? ` ${error.message}` : /^[A-Z_]+$/.test(error.code ?? '') ? ` (${error.code})` : '';
+  console.log(`FAIL workerd の検査を完了できませんでした。${detail}`);
+} finally {
+  process.off('SIGINT', interrupt);
+  process.off('SIGTERM', interrupt);
+}
+console.log(`tests ${passed + failed} / pass ${passed} / fail ${failed}`);
+process.exitCode = failed ? 1 : 0;
