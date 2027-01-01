@@ -45,9 +45,9 @@ test('no inline script / style, no event-handler attributes, no style attributes
   assert.ok(!/javascript:/i.test(html), 'javascript: URL');
 });
 
-test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → app', () => {
+test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → pantry core → pantry UI → app', () => {
   const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
-  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js', './src/app.js']);
+  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js', './pantry/pantry-core.js', './pantry/pantry.js', './src/app.js']);
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) assert.ok(/\bdefer\b/.test(m[0]), `defer: ${m[0]}`);
   assert.ok(!/\btype="module"/.test(html), 'type=module is not allowed');
 });
