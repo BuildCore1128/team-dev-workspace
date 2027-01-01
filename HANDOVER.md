@@ -40,7 +40,7 @@
 
 ### 未完了・未確認（正直に）
 
-- **AI チャット（`chat.html` + Cloudflare Worker + Gemini）**: 2027-01-01 に実装し、PM が検収。`main` には **まだ入っていない**（ブランチ `feature/ai-chat-v1`、CEO の Merge 待ち）。仕様・利用制限・運用は `docs/AI_CHAT.md`。Worker `shokulink-api`（Cloudflare 無料プラン）は CEO のアカウント。鍵（Gemini）は Worker の Secret だけにあり、リポジトリにもページにもない。**鍵を、作業中のチャットに貼ってしまったため、入れ替えが必要**（`docs/AI_CHAT.md` §7）。EEA・スイス・英国の扱い、18 歳未満の扱い、無料枠のデータ利用は CEO の判断事項（`docs/AI_CHAT.md` §5）。
+- **AI チャット（`chat.html` + Cloudflare Worker + Gemini）**: 2027-01-01 に実装し、PM が検収。`main` には **まだ入っていない**（ブランチ `feature/ai-chat-v1`、CEO の Merge 待ち）。仕様・利用制限・運用は `docs/AI_CHAT.md`。Worker `shokulink-api`（Cloudflare 無料プラン）は CEO のアカウント。鍵（Gemini）は Worker の Secret だけにあり、リポジトリにもページにもない。鍵の入れ替えの手順は `docs/AI_CHAT.md` §7（開発中に鍵が画面に表示されたため、入れ替えを推奨）。EEA・スイス・英国の扱い、18 歳未満の扱い、無料枠のデータ利用は CEO の判断事項（`docs/AI_CHAT.md` §5）。
 - GitHub Pages: CEO が、配信元を **GitHub Actions** に設定済み（2027-01-01）。配信の流れ `.github/workflows/pages.yml` は、AI チャットのブランチに含まれており、**`main` に入るまで公開されない**（環境 `github-pages` が `main` からの配信だけを許している）。公開するファイルは、アプリの実行に必要な 13 ファイルだけ。
 - Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機は **未確認**。
 - macOS / Linux: **CI（GitHub Actions）では確認済み**（PR #11 の初回実行、2026-12-31）。Ubuntu・macOS・Windows × Node 22・24 の `npm test`（257 件。Windows 専用の 1 件はスキップ）とハーネスの部品の試験（その時点で 38 件、POSIX・Windows 専用の 1 件ずつをスキップ）、3 OS の画面テスト（52 件）が成功。**人が macOS・Linux の PC で `start.sh` を実行したことはまだない**（CI は `start.sh` を実行しない）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が **38 件中 28 件失敗**（CI に git の作者が無かったため。H4 で修正）。**修正後（`bd59f06`）の再実行は、38 件中 38 件成功**（Ubuntu、実行 52984803856）。macOS の統合試験は未実行。
@@ -127,5 +127,5 @@ main への直接 push・自動 Merge・force push は禁止です。API を使�
 2. GitHub Pages の公開（管理者の操作）。
 3. ハーネスの使用量の上限（回数・金額）の確認。
 4. スケジューラ登録（24 時間運用）を承認するかの判断（手動実証の報告後）。
-5. AI チャット（Gemini の無料枠）: **使うことは決定済み**（2027-01-01）。残りの判断: ① 鍵の入れ替え（チャットに貼った鍵は無効にして、新しい鍵を CEO 自身が Worker の Secret に入れる） ② EEA・スイス・英国を断る扱いを続けるか（有料枠に切り替えれば外せる） ③ 18 歳以上向けの表示だけで足りるか ④ 利用回数の上限（1 人 1 日 20 回・全体 1 日 200 回）の見直し（AI Studio の数字を見て） ⑤ 攻撃対策（Cloudflare Turnstile・レート制限ルール）を入れるか。ハーネス（`pm-tools/`）には Gemini を接続していない。
+5. AI チャット（Gemini の無料枠）: **使うことは決定済み**（2027-01-01）。残りの判断: ① 鍵の入れ替え（推奨。古い鍵を無効にして、新しい鍵を CEO 自身が Worker の Secret に入れる） ② EEA・スイス・英国を断る扱いを続けるか（有料枠に切り替えれば外せる） ③ 18 歳以上向けの表示だけで足りるか ④ 利用回数の上限（1 人 1 日 20 回・全体 1 日 200 回）の見直し（AI Studio の数字を見て） ⑤ 攻撃対策（Cloudflare Turnstile・レート制限ルール）を入れるか。ハーネス（`pm-tools/`）には Gemini を接続していない。
 6. 作業が済んだら、`wrangler logout`（CEO の PC に Cloudflare のログインが残るため）。

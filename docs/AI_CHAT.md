@@ -173,7 +173,7 @@
 - 配信の検査（ログイン不要）: `npm run worker:check`。ローカル起動: `npm run worker:dev`（`worker/.env` が要る）。実行環境での自動検査: `npm run worker:e2e`。
 - デプロイ（CEO が自分の Cloudflare にログインしてから）: `npm run worker:deploy`。Wrangler は `npx wrangler@4.176.0` で固定（リポジトリに依存を足さない）。
 - **止める**: Cloudflare の管理画面で変数 `AI_ENABLED` を `false` にする。または Secret `GEMINI_API_KEY` を削除する。次のデプロイで、設定ファイルの値に戻る点に注意。
-- **鍵の入れ替え**: Google AI Studio で新しい鍵を作り、`wrangler secret put GEMINI_API_KEY`（または管理画面）で更新し、古い鍵を削除する。チャットに貼った鍵は、必ずこの手順で入れ替える。
+- **鍵の入れ替え**: Google AI Studio で新しい鍵を作り、`wrangler secret put GEMINI_API_KEY`（または管理画面）で更新し、古い鍵を削除する。鍵が Secret 以外の場所（チャット、ログ、画面など）に出てしまったときは、必ずこの手順で入れ替える。
 - 上限の見直し: 無料枠の数字は、AI Studio の `rate-limit` 画面に出る（公式ドキュメントには載っていない）。その数字を見て `GLOBAL_*` を決める。
 - 使ったあとの片付け: `wrangler logout`。
 
