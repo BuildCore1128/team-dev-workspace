@@ -77,7 +77,7 @@ export function happyScenario(extra = {}) {
   };
 }
 
-export function makeWorld({ scenario = happyScenario(), config = {}, noRemote = false } = {}) {
+export function makeWorld({ scenario = happyScenario(), config = {}, noRemote = false, approvals } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hw-'));
   const origin = path.join(root, 'origin.git');
   const repo = path.join(root, 'repo');
@@ -115,6 +115,13 @@ export function makeWorld({ scenario = happyScenario(), config = {}, noRemote = 
   };
   const cfg = loadConfig(overrides);
   const store = new Store(cfg);
+  if (approvals !== null) {
+    const data = approvals ?? { version: 1, approvals: ['push', 'pr-create'].map((operation) => ({
+      id: `fixture-${operation}`, operation, repo: 'BuildCore1128/team-dev-workspace', branch: 'harness/*',
+      count: 1000, expiresAt: '2099-01-01T00:00:00Z',
+    })) };
+    fs.writeFileSync(path.join(cfg.stateDir, 'approvals.json'), JSON.stringify(data));
+  }
   const env = { ...process.env, FAKE_SCENARIO: scFile, HARNESS_NO_ENV_FILE: '1' };
   const world = {
     root, repo, origin, stateDir, worktreeRoot, cfg, store, scFile, env, overrides,
@@ -138,6 +145,7 @@ export function makeWorld({ scenario = happyScenario(), config = {}, noRemote = 
   };
   // in-process で偽エージェントを起動する場合に、環境変数を渡すため
   process.env.FAKE_SCENARIO = scFile;
+  process.env.FAKE_ORIGIN = origin;
   return world;
 }
 
