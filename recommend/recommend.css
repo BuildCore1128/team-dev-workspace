@@ -1,0 +1,72 @@
+#ai-notice {
+  margin-top: 12px;
+}
+
+#ai-notice p + p {
+  margin-top: 8px;
+}
+
+#ai-region:not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+
+#ai-region[hidden] {
+  display: none !important;
+}
+
+#ai-region:focus {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.ai-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.ai-card h4,
+.ai-card ul,
+.ai-card ol {
+  margin: 0;
+}
+
+.ai-card ul,
+.ai-card ol {
+  padding-inline-start: 1.5rem;
+}
+
+.ai-card li + li {
+  margin-top: 6px;
+}
+
+.ai-have {
+  display: inline-block;
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: var(--linen);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+[data-have="true"] .ai-have {
+  background: var(--green);
+  color: var(--paper);
+}
+
+[data-testid="ai-missing"] {
+  font-weight: 700;
+}
+
+[data-testid="search-button"]:disabled {
+  background: var(--linen);
+  color: var(--muted);
+  cursor: wait;
+}

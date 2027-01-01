@@ -19,9 +19,11 @@
   const ingredientInput = byId('ingredient-input');
   const results = byId('results');
   const detailTitle = byId('detail-title');
+  const recommendAI = window.RecommendAI;
   let openedCard;
   let lastSearchedInput;
   let searchRefreshTimer;
+  let pendingSearch;
 
   function element(tag, testId, text = '') {
     const node = document.createElement(tag);
@@ -175,6 +177,7 @@
 
   function scheduleSearchRefresh() {
     window.clearTimeout(searchRefreshTimer);
+    if (pendingSearch || recommendAI?.isShowingAi()) return;
     if (searchView.hidden || lastSearchedInput === undefined || ingredientInput.value === lastSearchedInput) return;
 
     searchRefreshTimer = window.setTimeout(() => {
@@ -191,6 +194,8 @@
 
   byId('setup-form').addEventListener('submit', (event) => {
     event.preventDefault();
+    recommendAI?.clear();
+    pendingSearch = undefined;
     const genres = checkedValues(genreChecks);
     const seasonings = checkedValues(seasoningChecks);
     if (genres.join(',') !== settings.genres.join(',') || seasonings.join(',') !== settings.seasonings.join(',')) {
@@ -211,9 +216,25 @@
   ingredientInput.addEventListener('input', (event) => {
     if (!event.isComposing) scheduleSearchRefresh();
   });
-  byId('search-form').addEventListener('submit', (event) => {
+  byId('search-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     window.clearTimeout(searchRefreshTimer);
+    if (pendingSearch) return;
+    if (recommendAI && ingredientInput.value.trim()) {
+      const submission = recommendAI.submit({ input: ingredientInput.value, seasonings: settings.seasonings, genres: settings.genres });
+      pendingSearch = submission;
+      const { handled } = await submission;
+      if (pendingSearch !== submission) return;
+      pendingSearch = undefined;
+      if (handled) {
+        results.replaceChildren();
+        lastSearchedInput = undefined;
+        byId('ai-region').focus();
+        return;
+      }
+    } else {
+      recommendAI?.clear();
+    }
     runSearch();
     results.focus();
   });

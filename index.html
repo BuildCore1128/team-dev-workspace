@@ -3,17 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'">
   <meta name="description" content="家にある食材と調味料から、今日作れる料理を探すWebアプリです。">
   <meta name="theme-color" content="#254d3c">
   <title>冷蔵庫にあるもので、何作る？</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./recommend/recommend.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
   <script src="./src/planner.js" defer></script>
   <script src="./src/storage.js" defer></script>
+  <script src="./recommend/config.js" defer></script>
+  <script src="./recommend/recommend-core.js" defer></script>
+  <script src="./recommend/recommend.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -52,6 +56,10 @@
           enterkeyhint="search" autocapitalize="off" spellcheck="false">
         <button type="submit" class="primary" data-testid="search-button">作れる料理を探す</button>
       </form>
+      <div id="ai-notice" class="notice" data-testid="ai-notice" hidden>
+        <p>AI で探すため、入力した内容は Google（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI 機能は 18 歳以上の方向けです。AI 検索とチャットを合わせて、1 日 20 回までご利用いただけます。</p>
+        <p data-testid="ai-hint">食材の名前だけでなく、「豆腐と卵で、15分、塩分控えめ」のような文章でも探せます。日本語・한국어・English・中文に対応しています。</p>
+      </div>
       <div class="settings">
         <div data-testid="settings-summary">
           <p id="genre-summary"></p>
@@ -59,6 +67,7 @@
         </div>
         <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
       </div>
+      <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
       <div id="results" data-testid="results" tabindex="-1" aria-live="polite"></div>
     </section>
 
