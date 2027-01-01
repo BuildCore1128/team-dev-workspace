@@ -65,7 +65,7 @@ Gemini API（x-goog-api-key ヘッダに、Secret の鍵。リダイレクトは
 | 開発者の単体 | `tests/unit/` | 同上に含む | 開発者（Codex など）が足す補助テスト |
 | 画面（e2e） | `tests/e2e/` | 52（26 シナリオ × http サブパス / `file://`） | 実ブラウザ（Chrome DevTools Protocol）で、入力・検索・詳細・自動更新・フォーカス・IME のイベント |
 | AI チャットの画面（e2e） | `tests/e2e/chat.e2e.mjs`（`npm run e2e:chat`） | 12 シナリオ | 実ブラウザで、送信・二重送信の防止・失敗時の入力保持・履歴・新しい会話。Worker への通信は CDP で横取りし、本物の Gemini は呼ばない |
-| Worker の実機検査 | `scripts/worker-e2e.mjs`（`npm run worker:e2e`） | 15 検査 | 本物の workerd（`wrangler dev`）と、偽の Gemini で、利用制限・Origin・地域・鍵の秘匿・リダイレクトの非追跡などを確かめる |
+| Worker の実機検査 | `scripts/worker-e2e.mjs`（`npm run worker:e2e`） | 18 検査 | 本物の workerd（`wrangler dev`）と、偽の Gemini で、利用制限・Origin・地域・鍵の秘匿・リダイレクトの非追跡などを確かめる。地域の検査は、シナリオごとに国を固定した `cf.json` を使い、実行するマシンの国に依存しない |
 | 変異・差分（PM の道具） | `pm-tools/tools/` | — | テストが「壊れたら落ちる」ことの検査（1 行ずつバグを入れる）、独立した参照実装との差分ファズ |
 
 ## 4. AI 開発ハーネス（`pm-tools/`）
