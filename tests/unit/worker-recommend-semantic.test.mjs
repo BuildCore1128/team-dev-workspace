@@ -246,6 +246,25 @@ test('S6b rejects nutrition numbers, but accepts cooking quantities and distinct
   assert.equal(verify(answer({}, [recipe({ healthNotes: ['350kcal', 'Detox soup'] })])), null);
 });
 
+const { good, bad } = JSON.parse(await readFile(new URL('../fixtures/recommend-s6-cases.json', import.meta.url), 'utf8'));
+const s6Fields = { name: 'name', summary: 'summary', step: 'steps', note: 'healthNotes' };
+for (const [keep, cases] of [[true, good], [false, bad]]) {
+  for (const { text, place } of cases) {
+    test(`S6 fixture ${keep ? 'keeps' : 'removes'} ${place}: ${text}`, () => {
+      assert.ok(Object.hasOwn(s6Fields, place));
+      const field = s6Fields[place];
+      const content = place === 'step' || place === 'note' ? [text] : text;
+      const result = verify(answer({}, [recipe({ [field]: content })]));
+      if (!keep && place !== 'note') {
+        assert.equal(result, null);
+        return;
+      }
+      assert.equal(result?.recipes.length, 1);
+      assert.deepEqual(result.recipes[0][field], keep ? content : []);
+    });
+  }
+}
+
 test('S7 returns an empty off_topic result and S8 rejects an empty ok result', () => {
   const data = { ...answer({ goals: ['balanced'], maxMinutes: 1 }, [null]), status: 'off_topic' };
   assert.deepEqual(verify(data), {

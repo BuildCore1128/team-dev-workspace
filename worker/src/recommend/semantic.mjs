@@ -4,12 +4,15 @@ import { CONTROL_CHARS, fold, groundedNumber, hasQuote, norm } from './text.mjs'
 
 const recipesSchema = RECOMMEND_SCHEMA.properties.recipes;
 const unsafeMarkup = /https?:\/\/|www\.|[<>]|javascript:/u;
-const healthTerms = /癌|がん(?!もどき)|糖尿|高血圧|認知症|病気|疾患|生活習慣病|寿命|長生き|免疫|デトックス|治る|治す|治療|당뇨|고혈압|질병|수명|장수|면역|해독|치료|高血压|疾病|长寿|排毒|治疗/u;
-const englishHealthTerms = /\b(?:cancer|diabetes|disease|hypertension|high blood pressure|cholesterol|lifespan|longevity|life expectancy|immune|immunity|detox)\b/u;
+const cjkHealth = /癌|糖尿|高血圧|認知症|病気|疾患|生活習慣病|寿命|長生き|免疫|デトックス|治る|治す|治療|高血压|疾病|[長长]寿(?![面麺])|排毒|治疗/u;
+const kanaCancer = /(?<!がん)がん(?!もどき|がん)(?=$|[^\p{Script=Hiragana}]|[をにのはがでともやへかだ]|など|なら|だけ|まで|より)|(?<![\p{Script=Katakana}ー])ガン(?![\p{Script=Katakana}ー])/u;
+const hangulHealth = /당뇨|고혈압|질병|수명|면역|해독|치료|항암|(?<![가-힣])장수/u;
 const koreanCancer = /(?<![가-힣])암(?=$|[^가-힣]|[을이은의에과도만]|으로|세포|환자)|(?:위|간|폐|대장|결장|직장|유방|췌장|전립선|자궁|갑상선|식도|방광|신장|피부)암/u;
+const englishHealthTerms = /\b(?:cancer|diabetes|disease|hypertension|high blood pressure|cholesterol|lifespan|longevity|life expectancy|immune|immunity|detox)\b/u;
 const calories = /\d(?:kcal|キロカロリー|カロリー|칼로리|大卡|千卡|calories?)/u;
-const grams = /\d[ ・]*(?:m?g(?![a-z])|グラム)/u;
-const nutrients = /たんぱく質|タンパク質|塩分|ナトリウム|糖質|脂質|protein|sodium|sugar|fat|단백질|나트륨|당|지방|蛋白质|钠|糖|脂肪/u;
+const grams = /\d[ ・]*(?:m?g(?![a-z])|グラム|그램|克)/u;
+const cjkNutrients = /たんぱく質|タンパク質|塩分|ナトリウム|糖質|糖分|脂質|단백질|나트륨|당류|당분|지방|蛋白质|钠|糖类|脂肪/u;
+const latinNutrients = /\b(?:protein|sodium|sugar|fat)\b/u;
 const sentenceEnd = /[!?。！？\n]|(?<!\d)\.|\.(?!\d)/u;
 
 function matchesSchema(value, schema) {
@@ -57,11 +60,13 @@ function avoidsMatch(recipe, { name, quote }) {
 
 function unsafeHealth(text, checkNutrients = false) {
   const compact = norm(text);
-  // 英語の単語境界と韓国語の「암」の境界には空白が要る。
+  // 韓国語と英語は語の境界を保つために空白を残す。
   const folded = fold(text);
-  return healthTerms.test(compact) || englishHealthTerms.test(folded) || koreanCancer.test(folded)
+  return cjkHealth.test(compact) || kanaCancer.test(compact)
+    || hangulHealth.test(folded) || koreanCancer.test(folded) || englishHealthTerms.test(folded)
     || calories.test(compact) || (checkNutrients && text.normalize('NFKC').split(sentenceEnd).some(sentence => {
-      return grams.test(fold(sentence)) && nutrients.test(norm(sentence));
+      const foldedSentence = fold(sentence);
+      return grams.test(foldedSentence) && (cjkNutrients.test(norm(sentence)) || latinNutrients.test(foldedSentence));
     }));
 }
 
