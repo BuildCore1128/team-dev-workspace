@@ -2,6 +2,12 @@ import { readConfig } from './config.mjs';
 import { clientKeyFromIp, pacificDate } from './counters.mjs';
 import { ERRORS } from './errors.mjs';
 import { askGemini } from './gemini.mjs';
+import { createProvider } from './providers/index.mjs';
+import { RECOMMEND_SYSTEM_INSTRUCTION } from './recommend/prompt.mjs';
+import { validateRecommendBody } from './recommend/request.mjs';
+import { RECOMMEND_SCHEMA } from './recommend/schema.mjs';
+import { selectedSeasonings } from './recommend/seasonings.mjs';
+import { validateRecommendation } from './recommend/semantic.mjs';
 import { validateBody } from './validate.mjs';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -32,6 +38,26 @@ async function readBody(request) {
   } finally {
     reader.releaseLock();
   }
+}
+
+async function recommend(config, { request, seasonings, genres }, fetch) {
+  const result = await createProvider(config, fetch).generateStructured({
+    system: RECOMMEND_SYSTEM_INSTRUCTION,
+    user: JSON.stringify({
+      request,
+      seasonings: selectedSeasonings(seasonings).map(({ names }, i) => ({ id: 's' + (i + 1), names })),
+      genres,
+    }),
+    schema: RECOMMEND_SCHEMA,
+    maxOutputTokens: 3072,
+    temperature: 0.4,
+  });
+  if (!result.ok) return result;
+
+  const checked = validateRecommendation(result.data, request, seasonings);
+  if (!checked) return { code: 'ai_no_answer' };
+  const { provider, model, usage } = result;
+  return { recommendation: { ...checked, meta: { provider, model, ...usage } } };
 }
 
 export async function handle(request, env, deps = {}) {
@@ -67,15 +93,17 @@ export async function handle(request, env, deps = {}) {
     if (allowedOrigin) headers.set('Access-Control-Allow-Origin', origin);
 
     const path = new URL(request.url).pathname;
+    const isRecommend = path === '/api/recommend';
+    const knownPath = isRecommend || path === '/api/chat' || path === '/api/health';
     const method = request.method;
-    if (method === 'OPTIONS' && (path === '/api/health' || path === '/api/chat')) {
+    if (method === 'OPTIONS' && knownPath) {
       if (!allowedOrigin) return fail('origin_not_allowed');
       headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       headers.set('Access-Control-Allow-Headers', 'Content-Type');
       headers.set('Access-Control-Max-Age', '600');
       return new Response(null, { status: 204, headers });
     }
-    if (path !== '/api/chat' && path !== '/api/health') return fail('not_found');
+    if (!knownPath) return fail('not_found');
     const allowedMethod = path === '/api/health' ? 'GET' : 'POST';
     if (method !== allowedMethod) {
       headers.set('Allow', `${allowedMethod}, OPTIONS`);
@@ -100,7 +128,8 @@ export async function handle(request, env, deps = {}) {
     } catch {
       return fail('invalid_request');
     }
-    const input = validateBody(body, config.maxMessageChars);
+    const validate = isRecommend ? validateRecommendBody : validateBody;
+    const input = validate(body, config.maxMessageChars);
     if (!input.ok) return fail('invalid_request');
 
     const nowMs = (deps.now ?? Date.now)();
@@ -116,13 +145,15 @@ export async function handle(request, env, deps = {}) {
     if (!reservation.ok) return fail(reservation.code, reservation.retryAfterSeconds);
     reservedKeys = reservation.keys;
 
-    const result = await askGemini(config, input, deps.fetch ?? globalThis.fetch);
+    const fetch = deps.fetch ?? globalThis.fetch;
+    const result = isRecommend ? await recommend(config, input, fetch) : await askGemini(config, input, fetch);
     if (result.code) {
       if (result.code !== 'ai_no_answer') await refund();
       return fail(result.code);
     }
     const usage = { dailyLimit: limits.perIpDaily, dailyRemaining: reservation.dailyRemaining };
-    return Response.json({ reply: result.reply, usage }, { headers });
+    const response = isRecommend ? result.recommendation : { reply: result.reply };
+    return Response.json({ ...response, usage }, { headers });
   } catch {
     await refund();
     return fail('internal_error');

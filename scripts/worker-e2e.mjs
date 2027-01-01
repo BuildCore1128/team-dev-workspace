@@ -7,6 +7,8 @@ import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { SYSTEM_INSTRUCTION } from '../worker/src/prompt.mjs';
+import { RECOMMEND_SYSTEM_INSTRUCTION } from '../worker/src/recommend/prompt.mjs';
+import { RECOMMEND_SCHEMA } from '../worker/src/recommend/schema.mjs';
 import { spawnWrangler, WORKER_CONFIG } from './worker-tool.mjs';
 
 const host = '127.0.0.1';
@@ -38,6 +40,41 @@ const redirectTarget = createServer((_request, response) => {
   response.writeHead(404).end();
 });
 
+const recommendUnderstood = { ingredients: [], avoid: [], servings: 0, maxMinutes: 0, goals: [] };
+const omelet = {
+  name: 'Omelet', summary: '', minutes: 10, difficulty: 'easy', servings: 1,
+  ingredients: [
+    { name: 'egg', amount: '1', kind: 'main', ref: 'u1' },
+    { name: 'sea salt', amount: 'a pinch', kind: 'seasoning', ref: 's1' },
+    { name: 'pepper', amount: '', kind: 'optional', ref: '' },
+  ],
+  steps: ['Cook.'], healthNotes: [],
+};
+
+function recommendAnswer(message) {
+  const data = {
+    status: 'ok', language: 'en', understood: {
+      ...recommendUnderstood,
+      ingredients: [{ id: 'u1', name: 'egg', quote: 'egg' }],
+    }, recipes: [omelet],
+  };
+  if (message === 'off topic') {
+    return JSON.stringify({ ...data, status: 'off_topic', understood: recommendUnderstood, recipes: [] });
+  }
+  if (message === 'not JSON') return 'invalid';
+  if (message === 'missing required field') return JSON.stringify({ ...data, understood: undefined });
+  if (message === 'reflect key') return JSON.stringify({ ...data, recipes: [{ ...omelet, summary: key }] });
+  if (message === 'egg with no peanuts' || message === 'egg, avoid peanuts in every dish') {
+    data.understood.avoid = [{ name: 'peanuts', quote: 'peanuts' }];
+    const excluded = {
+      ...omelet, name: 'Nut omelet',
+      ingredients: [...omelet.ingredients, { name: 'peanut', amount: '1', kind: 'main', ref: '' }],
+    };
+    data.recipes = message === 'egg with no peanuts' ? [excluded, omelet] : [excluded];
+  }
+  return JSON.stringify(data);
+}
+
 const gemini = createServer(async (request, response) => {
   if (request.method !== 'POST' || request.url !== modelPath) {
     response.writeHead(404).end();
@@ -47,10 +84,15 @@ const gemini = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks));
-    calls.push({ apiKey: request.headers['x-goog-api-key'], path: request.url, body });
-    const message = body.contents.at(-1).parts[0].text;
+    calls.push({ apiKey: request.headers['x-goog-api-key'], headers: request.headers, path: request.url, body });
+    const structured = Object.hasOwn(body.generationConfig, 'responseJsonSchema');
+    const text = body.contents.at(-1).parts[0].text;
+    const message = structured ? JSON.parse(text).request : text;
     const answer = () => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
-      candidates: message === 'empty' ? [] : [{ content: { parts: [{ text: '卵焼き' }, { text: 'が作れます。' }] } }],
+      candidates: structured
+        ? [{ finishReason: 'STOP', content: { parts: [{ text: recommendAnswer(message) }] } }]
+        : message === 'empty' ? [] : [{ content: { parts: [{ text: '卵焼き' }, { text: 'が作れます。' }] } }],
+      ...(structured && { usageMetadata: { promptTokenCount: 25, candidatesTokenCount: 15, thoughtsTokenCount: 2 } }),
     }));
     if (message === 'unavailable') response.writeHead(500).end();
     else if (message === 'redirect') {
@@ -222,6 +264,123 @@ async function expectSuccess(response, remaining, dailyLimit = 8) {
   assert.ok(isDeepStrictEqual(await noKey(response), expected), `成功応答の内容が期待値（残り ${remaining}/${dailyLimit} 回）と一致しません。`);
 }
 
+function postRecommendation(request, text, headers = { Origin: origin }) {
+  return request('/api/recommend', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ request: text, seasonings: ['salt'], genres: ['western'] }),
+  });
+}
+
+async function checkRecommendation(worker) {
+  await worker('recommend', {}, async request => {
+    const post = (text, headers) => postRecommendation(request, text, headers);
+    await check('recommend の要求と成功応答', async () => {
+      const before = calls.length;
+      const response = await post('egg');
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+      const json = await noKey(response);
+      assert.doesNotMatch(JSON.stringify(json), /"(?:ref|quote|id)"\s*:/);
+      assert.deepEqual(json, {
+        status: 'ok', language: 'en', understood: { ...recommendUnderstood, ingredients: ['egg'] },
+        recipes: [{
+          ...omelet, ingredients: [
+            { name: 'egg', amount: '1', kind: 'main', have: true },
+            { name: 'sea salt', amount: 'a pinch', kind: 'seasoning', have: true },
+            { name: 'pepper', amount: '', kind: 'optional', have: false },
+          ], missing: [],
+        }], notices: [],
+        usage: { dailyLimit: 100, dailyRemaining: 99 },
+        meta: { provider: 'gemini', model: 'gemini-3.5-flash-lite', inputTokens: 25, outputTokens: 17 },
+      });
+      const [call] = calls.slice(before);
+      assert.equal(calls.length - before, 1);
+      assert.equal(call.path, modelPath);
+      assert.ok(call.apiKey === key);
+      assert.ok(Object.entries(call.headers).every(([name, value]) => name === 'x-goog-api-key' || !String(value).includes(key)));
+      assert.equal(JSON.stringify(call.body).includes(key), false);
+      assert.deepEqual(call.body, {
+        systemInstruction: { parts: [{ text: RECOMMEND_SYSTEM_INSTRUCTION }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify({
+          request: 'egg', seasonings: [{ id: 's1', names: ['塩', 'salt', '소금', '盐'] }], genres: ['western'],
+        }) }] }],
+        generationConfig: {
+          responseMimeType: 'application/json', responseJsonSchema: RECOMMEND_SCHEMA,
+          maxOutputTokens: 3072, temperature: 0.4,
+        },
+      });
+    });
+    await check('recommend は根拠のない ref を足りない材料にする', async () => {
+      const response = await post('tofu');
+      assert.equal(response.status, 200);
+      const { understood, recipes: [recipe] } = await noKey(response);
+      assert.deepEqual(understood.ingredients, []);
+      assert.equal(recipe.ingredients[0].have, false);
+      assert.deepEqual(recipe.missing, ['egg']);
+    });
+    await check('recommend は除外条件に合わない料理を外す', async () => {
+      const response = await post('egg with no peanuts');
+      assert.equal(response.status, 200);
+      const { recipes, notices } = await noKey(response);
+      assert.deepEqual(recipes.map(({ name }) => name), ['Omelet']);
+      assert.deepEqual(notices, ['recipes_removed']);
+    });
+    for (const [message, status, code] of [
+      ['egg, avoid peanuts in every dish', 422, 'ai_no_answer'],
+      ['not JSON', 422, 'ai_no_answer'],
+      ['missing required field', 422, 'ai_no_answer'],
+      ['slow', 504, 'ai_timeout'],
+      ['redirect', 503, 'ai_unavailable'],
+      ['reflect key', 422, 'ai_no_answer'],
+    ]) {
+      await check(`recommend ${message} → ${status}`, async () => {
+        const before = calls.length;
+        await expectError(await post(message), status, code);
+        assert.equal(calls.length - before, 1);
+        assert.equal(redirectRequests, 0);
+      });
+    }
+    await check('recommend off_topic は 200 と空の料理一覧を返す', async () => {
+      const response = await post('off topic');
+      assert.equal(response.status, 200);
+      const json = await noKey(response);
+      assert.equal(json.status, 'off_topic');
+      assert.deepEqual(json.recipes, []);
+      assert.deepEqual(json.understood, recommendUnderstood);
+    });
+    await check('recommend の Origin と OPTIONS', async () => {
+      const before = calls.length;
+      const denied = { Origin: 'https://other.example.org' };
+      await expectError(await post('egg', denied), 403, 'origin_not_allowed');
+      const preflight = await request('/api/recommend', { method: 'OPTIONS', headers: { Origin: origin } });
+      assert.equal(preflight.status, 204);
+      assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+      assert.equal(preflight.headers.get('Access-Control-Allow-Methods'), 'GET, POST, OPTIONS');
+      assert.equal(preflight.headers.get('Access-Control-Allow-Headers'), 'Content-Type');
+      assert.equal(preflight.headers.get('Access-Control-Max-Age'), '600');
+      await expectError(await request('/api/recommend', { method: 'OPTIONS', headers: denied }), 403, 'origin_not_allowed');
+      assert.equal(calls.length, before);
+    });
+  });
+  await worker('recommend-shared-limit', { PER_IP_DAILY_LIMIT: 2 }, (request, post) =>
+    check('chat と recommend は利用回数を共有する', async () => {
+      const before = calls.length;
+      await expectSuccess(await post('egg'), 1, 2);
+      const response = await postRecommendation(request, 'egg');
+      assert.equal(response.status, 200);
+      assert.deepEqual((await noKey(response)).usage, { dailyLimit: 2, dailyRemaining: 0 });
+      await expectError(await postRecommendation(request, 'egg'), 429, 'daily_limit', true);
+      assert.equal(calls.length - before, 2);
+    }));
+  await worker('recommend-region-GB', {}, request => check('recommend の地域制限 GB', async () => {
+    const before = calls.length;
+    await expectError(await postRecommendation(request, 'egg'), 403, 'region_not_supported');
+    assert.equal(calls.length, before);
+  }), true, 'GB');
+}
+
 async function run(temp, port) {
   const worker = (name, vars, verify, withKey, country) => withWorker(temp, port, name, vars, verify, withKey, country);
   await worker('api', { PER_IP_DAILY_LIMIT: 8 }, async (request, post) => {
@@ -327,6 +486,7 @@ async function run(temp, port) {
     await expectSuccess(await post('eggs'), 99, 100);
     assert.equal(calls.length - before, 1);
   }), true, 'US');
+  await checkRecommendation(worker);
 }
 
 const interrupt = () => stop.abort();
