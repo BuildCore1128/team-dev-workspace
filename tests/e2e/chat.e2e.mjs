@@ -16,6 +16,7 @@ const files = new Set([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
   'chat.html', 'chat/config.js', 'chat/chat-core.js', 'chat/chat.js', 'chat/chat.css',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
+  'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
 ]);
 
 function relativeFile(pathname) {

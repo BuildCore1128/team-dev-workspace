@@ -26,7 +26,8 @@ test('AI assets load after the shared assets and before app.js with no inline co
   assert.equal([...html.matchAll(/<script\b/gi)].length, scripts.length);
   assert.deepEqual(scripts.map(([, attrs]) => attrs.match(/\bsrc="([^"]+)"/)?.[1]), [
     './src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
-    './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js', './src/app.js',
+    './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
+    './pantry/pantry-core.js', './pantry/pantry.js', './src/app.js',
   ]);
   for (const [, attrs, body] of scripts) {
     assert.match(attrs, /\sdefer(?:\s|$)/i);
@@ -34,7 +35,7 @@ test('AI assets load after the shared assets and before app.js with no inline co
     assert.equal(body.trim(), '');
   }
   assert.deepEqual([...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map(([, href]) => href),
-    ['./styles.css', './recommend/recommend.css']);
+    ['./styles.css', './recommend/recommend.css', './pantry/pantry.css']);
   assert.doesNotMatch(html, /<style\b|\s(?:on[a-z]+|style)\s*=/i);
 });
 

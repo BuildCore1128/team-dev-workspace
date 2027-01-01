@@ -10,6 +10,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./recommend/recommend.css">
+  <link rel="stylesheet" href="./pantry/pantry.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
@@ -18,6 +19,8 @@
   <script src="./recommend/config.js" defer></script>
   <script src="./recommend/recommend-core.js" defer></script>
   <script src="./recommend/recommend.js" defer></script>
+  <script src="./pantry/pantry-core.js" defer></script>
+  <script src="./pantry/pantry.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -66,9 +69,49 @@
           <p id="seasoning-summary"></p>
         </div>
         <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
+        <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
       <div id="results" data-testid="results" tabindex="-1" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="pantry-view" data-testid="pantry-view" aria-labelledby="pantry-title" hidden>
+      <h2 id="pantry-title" tabindex="-1">食材の管理</h2>
+      <p>家にある食材を登録すると、料理の詳細で、足りない材料が分かります。このデータはこの端末の中だけに保存されます。</p>
+      <form id="pantry-form" data-testid="pantry-form" autocomplete="off">
+        <label for="pantry-name">食材の名前</label>
+        <input type="text" id="pantry-name" data-testid="pantry-name">
+        <div class="pantry-amount">
+          <div>
+            <label for="pantry-quantity">量（省略できます）</label>
+            <input type="text" id="pantry-quantity" data-testid="pantry-quantity" inputmode="decimal">
+          </div>
+          <div>
+            <label for="pantry-unit">単位</label>
+            <input type="text" id="pantry-unit" data-testid="pantry-unit" list="pantry-units">
+            <datalist id="pantry-units">
+              <option value="g"></option>
+              <option value="kg"></option>
+              <option value="ml"></option>
+              <option value="L"></option>
+              <option value="個"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" id="pantry-submit" data-testid="pantry-submit">追加する</button>
+          <button type="button" id="pantry-cancel-edit" data-testid="pantry-cancel-edit" hidden>やめる</button>
+        </div>
+        <p class="notice" id="pantry-error" data-testid="pantry-error" role="alert" hidden></p>
+      </form>
+      <p class="notice" id="pantry-storage-warning" data-testid="pantry-storage-warning" role="status" hidden></p>
+      <p id="pantry-count" data-testid="pantry-count" role="status">0 品</p>
+      <p id="pantry-empty" data-testid="pantry-empty">まだ登録がありません。上のフォームから追加してください。</p>
+      <ul id="pantry-list" data-testid="pantry-list"></ul>
+      <div class="actions">
+        <button type="button" id="pantry-search" data-testid="pantry-search" hidden>この食材で料理を探す</button>
+        <button type="button" id="pantry-back" data-testid="pantry-back">もどる</button>
+      </div>
     </section>
 
     <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>
@@ -76,6 +119,7 @@
       <p class="detail-time" id="detail-minutes" data-testid="detail-minutes"></p>
       <h3>材料（1人分）</h3>
       <ul class="ingredient-list" id="detail-ingredients"></ul>
+      <p id="detail-pantry-status" data-testid="detail-pantry-status" hidden></p>
       <h3>作り方</h3>
       <ol class="step-list" id="detail-steps"></ol>
       <button type="button" id="detail-back" data-testid="detail-back">一覧にもどる</button>

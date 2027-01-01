@@ -60,6 +60,7 @@ jobs:
       - run: npm run e2e
       - run: npm run e2e:chat
       - run: npm run e2e:recommend
+      - run: npm run e2e:pantry
 
   worker-e2e:
     runs-on: ubuntu-latest

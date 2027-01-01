@@ -45,16 +45,18 @@ test('no inline script / style, no event-handler attributes, no style attributes
   assert.ok(!/javascript:/i.test(html), 'javascript: URL');
 });
 
-test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → recommend → app', () => {
+test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → recommend → pantry → app', () => {
   const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
   assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
-    './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js', './src/app.js']);
+    './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
+    './pantry/pantry-core.js', './pantry/pantry.js', './src/app.js']);
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) assert.ok(/\bdefer\b/.test(m[0]), `defer: ${m[0]}`);
   assert.ok(!/\btype="module"/.test(html), 'type=module is not allowed');
 });
 
 test('stylesheet and icon links; no external resources; no absolute paths', () => {
-  assert.ok(/<link[^>]*rel="stylesheet"[^>]*href="\.\/styles\.css"/i.test(html), 'stylesheet ./styles.css');
+  const stylesheets = [...html.matchAll(/<link[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map((m) => m[1]);
+  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css']);
   assert.ok(/<link[^>]*rel="icon"[^>]*href="data:,"/i.test(html), 'icon data:,');
   assert.ok(!/(href|src|action)="https?:\/\//i.test(html), 'external URL');
   assert.ok(!/(href|src|action)="\/[^/]/i.test(html), 'absolute path');
