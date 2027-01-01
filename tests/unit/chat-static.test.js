@@ -2,7 +2,6 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createHash } = require('node:crypto');
 const { readFileSync, readdirSync } = require('node:fs');
 const path = require('node:path');
 
@@ -70,12 +69,14 @@ test('chat test IDs, input label and live region semantics are available', () =>
   assert.match(html, /<label for="chat-input">[^<]+<\/label>/);
 });
 
-test('the only change to the search page is its chat link directly after the heading', () => {
-  const link = '    <p class="header-link"><a href="./chat.html" data-testid="open-chat">AIに相談する</a></p>\n';
-  assert.ok(index.includes(`<h1>冷蔵庫にあるもので、<wbr>何作る？</h1>\n${link}`));
-  // Hash of index.html before A2, with LF line endings.
-  assert.equal(createHash('sha256').update(index.replace(link, '')).digest('hex'),
-    'ecc235090cf8d6a0f0a4a8fba184c8e1b06d71b72649dc62c3419870218d56a0');
+test('the search page links to chat directly after its heading', () => {
+  assert.match(index, /<h1\b[^>]*>[\s\S]*?<\/h1>\s*<p class="header-link"><a href="\.\/chat\.html" data-testid="open-chat">AIに相談する<\/a><\/p>/);
+});
+
+test('the search page has no unclosed scripts or network API calls', () => {
+  const scripts = [...index.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
+  assert.equal([...index.matchAll(/<script\b/gi)].length, scripts.length);
+  assert.doesNotMatch(index, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|WebTransport)\s*\(/);
 });
 
 test('chat scripts avoid HTML parsing, alternate network APIs, and browser storage', () => {

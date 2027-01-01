@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { SYSTEM_INSTRUCTION } from '../worker/src/prompt.mjs';
 import { spawnWrangler, WORKER_CONFIG } from './worker-tool.mjs';
 
@@ -16,6 +17,7 @@ const calls = [];
 const stop = new AbortController();
 let passed = 0;
 let failed = 0;
+let redirectRequests = 0;
 
 function listen(server) {
   return new Promise((resolve, reject) => {
@@ -30,6 +32,11 @@ function close(server) {
     server.closeAllConnections();
   });
 }
+
+const redirectTarget = createServer((_request, response) => {
+  redirectRequests++;
+  response.writeHead(404).end();
+});
 
 const gemini = createServer(async (request, response) => {
   if (request.method !== 'POST' || request.url !== modelPath) {
@@ -46,7 +53,9 @@ const gemini = createServer(async (request, response) => {
       candidates: message === 'empty' ? [] : [{ content: { parts: [{ text: '卵焼き' }, { text: 'が作れます。' }] } }],
     }));
     if (message === 'unavailable') response.writeHead(500).end();
-    else if (message === 'slow') {
+    else if (message === 'redirect') {
+      response.writeHead(302, { Location: `http://${host}:${redirectTarget.address().port}/` }).end();
+    } else if (message === 'slow') {
       const timer = setTimeout(answer, 2000);
       response.once('close', () => clearTimeout(timer));
     } else answer();
@@ -163,9 +172,11 @@ async function check(name, verify) {
     await verify();
     passed++;
     console.log(`ok ${name}`);
-  } catch {
+  } catch (error) {
     failed++;
-    console.log(`FAIL ${name}`);
+    const message = typeof error?.message === 'string' ? error.message : '詳細不明';
+    const detail = message.replaceAll(key, '***').replace(/[\r\n]+/g, ' ').slice(0, 300);
+    console.log(`FAIL ${name}: ${detail}`);
   }
 }
 
@@ -173,13 +184,17 @@ async function noKey(response) {
   const body = await response.text();
   assert.equal(body.includes(key), false);
   assert.equal([...response.headers].flat().some(value => value.includes(key)), false);
-  return JSON.parse(body);
+  try {
+    return JSON.parse(body);
+  } catch {
+    assert.fail('Worker の応答が JSON ではありません。');
+  }
 }
 
 async function expectError(response, status, code, retry = false) {
   assert.equal(response.status, status);
   const { error } = await noKey(response);
-  assert.equal(error.code, code);
+  assert.ok(error?.code === code, `応答のエラーコードが ${code} ではありません。`);
   if (retry) {
     assert.ok(Number.isInteger(error.retryAfterSeconds) && error.retryAfterSeconds > 0);
     assert.equal(response.headers.get('Retry-After'), String(error.retryAfterSeconds));
@@ -191,9 +206,10 @@ async function expectError(response, status, code, retry = false) {
 
 async function expectSuccess(response, remaining, dailyLimit = 8) {
   assert.equal(response.status, 200);
-  assert.deepEqual(await noKey(response), {
+  const expected = {
     reply: '卵焼きが作れます。', usage: { dailyLimit, dailyRemaining: remaining },
-  });
+  };
+  assert.ok(isDeepStrictEqual(await noKey(response), expected), `成功応答の内容が期待値（残り ${remaining}/${dailyLimit} 回）と一致しません。`);
 }
 
 async function run(temp, port) {
@@ -202,7 +218,7 @@ async function run(temp, port) {
     await check('GET /api/health', async () => {
       const response = await request('/api/health');
       assert.equal(response.status, 200);
-      assert.deepEqual(await noKey(response), { ok: true, aiEnabled: true });
+      assert.ok(isDeepStrictEqual(await noKey(response), { ok: true, aiEnabled: true }), 'ヘルスチェックの応答が期待値と一致しません。');
     });
     await check('OPTIONS /api/chat', async () => {
       const response = await request('/api/chat', { method: 'OPTIONS', headers: { Origin: origin } });
@@ -226,11 +242,12 @@ async function run(temp, port) {
       assert.equal(calls.length, 1);
       assert.ok(calls[0].apiKey === key);
       assert.equal(calls[0].path, modelPath);
-      assert.deepEqual(calls[0].body, {
+      const expected = {
         systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
         contents: [...history, { role: 'user', text: 'eggs' }].map(({ role, text }) => ({ role, parts: [{ text }] })),
         generationConfig: { maxOutputTokens: 600, temperature: 0.6 },
-      });
+      };
+      assert.ok(isDeepStrictEqual(calls[0].body, expected), 'Gemini への要求本文が期待値と一致しません。');
     });
     for (const [message, status, code, remaining] of [
       ['unavailable', 503, 'ai_unavailable', 6],
@@ -244,6 +261,14 @@ async function run(temp, port) {
         assert.equal(calls.length - before, 2);
       });
     }
+    await check('Gemini の 302 を追跡せず利用回数を戻す', async () => {
+      const before = calls.length;
+      const response = await post('redirect');
+      assert.equal(redirectRequests, 0, 'リダイレクト先に要求が届きました。');
+      assert.equal(calls.length - before, 1);
+      await expectError(response, 503, 'ai_unavailable');
+      await expectSuccess(await post('eggs'), 2);
+    });
   });
 
   for (const [limit, status, code] of [
@@ -295,9 +320,10 @@ try {
   const tempRoot = await realpath(tmpdir());
   temp = await mkdtemp(join(tempRoot, 'recipe-worker-'));
   try {
+    await listen(redirectTarget);
     await run(temp, await listen(gemini));
   } finally {
-    await close(gemini);
+    await Promise.all([close(gemini), close(redirectTarget)]);
     if (dirname(temp) === tempRoot) await rm(temp, { recursive: true, force: true, maxRetries: 5 });
   }
 } catch (error) {

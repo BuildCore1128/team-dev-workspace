@@ -22,7 +22,9 @@ export async function askGemini(config, { message, history }, fetch) {
       const response = await fetch(`${config.apiBase}/v1beta/models/${config.model}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': config.apiKey },
-        redirect: 'error',
+        // workerd は既定で 'error' を拒否します。
+        // 'manual' はリダイレクトを追跡せず、鍵のヘッダを別のホストに送りません。
+        redirect: 'manual',
         signal: controller.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },

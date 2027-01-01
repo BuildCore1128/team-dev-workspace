@@ -175,7 +175,7 @@ test('Gemini request uses only approved fields and sends the key only in a heade
       const headers = new Headers(init.headers);
       assert.equal(headers.get('content-type'), 'application/json');
       assert.ok(headers.get('x-goog-api-key') === key);
-      assert.equal(init.redirect, 'error');
+      assert.equal(init.redirect, 'manual');
       assert.deepEqual(JSON.parse(init.body), {
         systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
         contents: [
@@ -198,6 +198,19 @@ test('Gemini request uses only approved fields and sends the key only in a heade
   assert.equal(result.status, 200);
   assert.equal(result.headers.get('Access-Control-Allow-Origin'), origin);
   assert.deepEqual(result.body, { reply: '卵焼きです。', usage: { dailyLimit: 20, dailyRemaining: 19 } });
+});
+
+test('Gemini redirect returns 503 without following it and refunds usage', async t => {
+  const { reply, calls, kv } = fixture(t, {
+    fetch: () => new Response(key, { status: 302, headers: { Location: 'https://other.example.org/' } }),
+  });
+  const result = await reply();
+  assert.equal(result.status, 503);
+  assert.equal(result.body.error.code, 'ai_unavailable');
+  assert.equal(calls.upstream, 1);
+  assert.equal(calls.reserve, 1);
+  assert.equal(calls.release, 1);
+  assert.deepEqual([...kv.values()], []);
 });
 
 test('the byte cap applies to a stream without Content-Length', async t => {
