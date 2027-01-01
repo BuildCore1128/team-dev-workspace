@@ -1,0 +1,33 @@
+.chat-notice p + p {
+  margin-top: 8px;
+}
+
+.chat-examples,
+.chat-log:not(:empty) {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.chat-examples button {
+  text-align: start;
+}
+
+.chat-log p {
+  justify-self: start;
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--linen);
+  white-space: pre-wrap;
+}
+
+.chat-log [data-role="user"] {
+  justify-self: end;
+  background: var(--green);
+  color: var(--paper);
+}
+
+.chat-reset {
+  margin-top: 12px;
+}
