@@ -1,5 +1,5 @@
 {
-  "_about": "Captured real responses of gemini-3.5-flash-lite (free tier, 2027-01-02) to the prompt and schema in docs/AI_RECOMMEND.md section 3. `raw` is the exact JSON text the model returned; request/seasonings/genres are what was sent. No keys or personal data. Used by the Worker unit tests as realistic model output.",
+  "_about": "Captured real responses of gemini-3.5-flash-lite (free tier, 2027-01-02). `raw` is the exact JSON text the model returned; request/seasonings/genres are what was sent. Cases ko-tofu-egg, ja-chicken-cabbage, en-chicken-broccoli-avoid-peanuts and injection-off-topic were captured with the final prompt and schema of docs/AI_RECOMMEND.md section 3. Case mixed-tomato-onion-beef was captured one prompt revision earlier (each seasoning was passed with a single English name instead of the four-language list), so its seasoning names are English. No keys or personal data. The Worker unit tests use them as realistic model output.",
   "cases": [
     {
       "id": "ko-tofu-egg",
