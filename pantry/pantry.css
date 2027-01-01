@@ -1,0 +1,51 @@
+#pantry-form, .pantry-amount > div {
+  display: grid;
+  gap: 8px;
+}
+
+#pantry-form label {
+  font-weight: 700;
+}
+
+.pantry-amount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#pantry-count {
+  margin-top: 18px;
+  font-weight: 700;
+}
+
+#pantry-list {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#pantry-list li {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+#pantry-list .actions {
+  margin-top: 8px;
+}
+
+#pantry-view [hidden] {
+  display: none;
+}
+
+#pantry-view :focus, #open-pantry:focus {
+  outline-color: #855321;
+}
+
+#detail-pantry-status {
+  padding: 10px 12px;
+  border-left: 3px solid var(--green);
+  background: var(--linen);
+}

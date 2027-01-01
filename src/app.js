@@ -15,6 +15,8 @@
   const setupView = byId('setup-view');
   const searchView = byId('search-view');
   const recipeDetail = byId('recipe-detail');
+  const pantryView = byId('pantry-view');
+  const detailPantryStatus = byId('detail-pantry-status');
   const setupCancel = byId('setup-cancel');
   const ingredientInput = byId('ingredient-input');
   const results = byId('results');
@@ -46,10 +48,14 @@
   const seasoningChecks = createChoices(byId('seasoning-options'), seasonings, 'seasoning-checkbox');
 
   function showView(view, focusTarget) {
-    for (const section of [setupView, searchView, recipeDetail]) section.hidden = section !== view;
+    for (const section of [setupView, searchView, recipeDetail, pantryView]) {
+      if (section) section.hidden = section !== view;
+    }
     focusTarget?.focus();
     scheduleSearchRefresh();
   }
+
+  pantryView?.addEventListener('pantry-open', () => showView(pantryView, byId('pantry-title')));
 
   function showSetup(focusTarget) {
     for (const input of genreChecks) input.checked = settings.genres.includes(input.value);
@@ -83,6 +89,19 @@
       return element('li', 'detail-ingredient', `${name}\u3000${amount}${optional}`);
     }));
     byId('detail-steps').replaceChildren(...recipe.steps.map((step) => element('li', 'detail-step', step)));
+    if (detailPantryStatus) {
+      const items = window.PantryUI?.getItems() ?? [];
+      detailPantryStatus.hidden = items.length === 0;
+      if (items.length > 0) {
+        const registered = new Set([...settings.seasonings, ...items.map(({ ingredientId }) => ingredientId)]);
+        const missing = recipe.ingredients.filter(({ id, kind }) => id && kind !== 'optional' && !registered.has(id));
+        detailPantryStatus.textContent = missing.length > 0
+          ? `登録にない材料：${missing.map(({ id }) => itemLabels.get(id)).join('、')}`
+          : '必要な材料は、すべて登録されています。';
+      } else {
+        detailPantryStatus.textContent = '';
+      }
+    }
     showView(recipeDetail, detailTitle);
   }
 

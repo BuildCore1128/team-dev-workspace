@@ -15,6 +15,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const files = new Set([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
   'chat.html', 'chat/config.js', 'chat/chat-core.js', 'chat/chat.js', 'chat/chat.css',
+  'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
 ]);
 
 function relativeFile(pathname) {
