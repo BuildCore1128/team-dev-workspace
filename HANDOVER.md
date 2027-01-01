@@ -41,7 +41,7 @@
 ### 未完了・未確認（正直に）
 
 - **AI チャット（`chat.html` + Cloudflare Worker + Gemini）**: 2027-01-01 に実装し、PM が検収。`main` には **まだ入っていない**（ブランチ `feature/ai-chat-v1`、CEO の Merge 待ち）。仕様・利用制限・運用は `docs/AI_CHAT.md`。Worker `shokulink-api`（Cloudflare 無料プラン）は CEO のアカウント。鍵（Gemini）は Worker の Secret だけにあり、リポジトリにもページにもない。鍵の入れ替えの手順は `docs/AI_CHAT.md` §7（開発中に鍵が画面に表示されたため、入れ替えを推奨）。EEA・スイス・英国の扱い、18 歳未満の扱い、無料枠のデータ利用は CEO の判断事項（`docs/AI_CHAT.md` §5）。
-- GitHub Pages: CEO が、配信元を **GitHub Actions** に設定済み（2027-01-01）。配信の流れ `.github/workflows/pages.yml` は、AI チャットのブランチに含まれており、**`main` に入るまで公開されない**（環境 `github-pages` が `main` からの配信だけを許している）。公開するファイルは、アプリの実行に必要な 13 ファイルだけ。
+- GitHub Pages: CEO が、配信元を **GitHub Actions** に設定済み（2027-01-01）。配信の流れ `.github/workflows/pages.yml` は、AI チャットのブランチに含まれており、**`main` に入るまで公開されない**（環境 `github-pages` が `main` からの配信だけを許している）。公開するファイルは、アプリの実行に必要な 13 ファイルだけ。**既知の不具合（テストのみ。本番の動作には影響しない）**: CI の `worker-e2e` の地域の検査が、実行するマシンの国（日本）に依存し、日本以外で失敗する見込み。修正は Codex 4 回目（A4）で、CEO の承認待ち（`docs/AI_CHAT.md` §8）。
 - Windows の日本語入力での実操作、Safari、Firefox、スマートフォン実機は **未確認**。
 - macOS / Linux: **CI（GitHub Actions）では確認済み**（PR #11 の初回実行、2026-12-31）。Ubuntu・macOS・Windows × Node 22・24 の `npm test`（257 件。Windows 専用の 1 件はスキップ）とハーネスの部品の試験（その時点で 38 件、POSIX・Windows 専用の 1 件ずつをスキップ）、3 OS の画面テスト（52 件）が成功。**人が macOS・Linux の PC で `start.sh` を実行したことはまだない**（CI は `start.sh` を実行しない）。ハーネスの統合試験（手動の CI ジョブ）は、Ubuntu の 1 回目が **38 件中 28 件失敗**（CI に git の作者が無かったため。H4 で修正）。**修正後（`bd59f06`）の再実行は、38 件中 38 件成功**（Ubuntu、実行 52984803856）。macOS の統合試験は未実行。
 - ハーネスの **本物の push と `gh pr create` の経路** は、まだ一度も本物の GitHub に対して実行していない（PR #10 は人の手順で出した）。
