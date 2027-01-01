@@ -112,7 +112,7 @@
 - `POST {GEMINI_API_BASE}/v1beta/models/{GEMINI_MODEL}:generateContent`（チャットと同じ。既定は `gemini-3.5-flash-lite`）。鍵は `x-goog-api-key` ヘッダだけ。`redirect: 'manual'`。タイムアウト 25 秒（`GEMINI_TIMEOUT_MS`）。**再試行しない。**
 - 本文: `systemInstruction`（下の指示）、`contents`: 1 件の `user` で、**テキストは次の JSON を文字列にしたもの**:
   `{"request": <request>, "seasonings": [{"id":"s1","names":["塩","salt","소금","盐"]}, …], "genres": ["japanese", …]}`
-  （`seasonings` は、§4 の別名表の日・英・韓・中の 4 つの名前を `names` に入れ、渡された順に `s1`、`s2`、… と番号を付ける。依頼文は、この JSON の 1 つの値としてだけ渡し、指示の文には混ぜない）。
+  （`seasonings` は、§4 の別名表の日・英・韓・中の 4 つの名前を `names` に入れ、**別名表の行の順**（渡された順ではない。同じ集合なら同じ指示になる）に `s1`、`s2`、… と番号を付ける。依頼文は、この JSON の 1 つの値としてだけ渡し、指示の文には混ぜない）。
 - `generationConfig`: `{ "responseMimeType": "application/json", "responseJsonSchema": <下のスキーマ>, "maxOutputTokens": 3072, "temperature": 0.4 }`。実測の出力は最大 965 トークン（2 品）。3 品でも 3072 に収まる見込み。収まらず `MAX_TOKENS` で切れたら `ai_no_answer` にする。
 - 答え = `candidates[0].content.parts[]` の `text` をつなげたもの。`finishReason` が `STOP` 以外、`promptFeedback.blockReason` がある、空、`JSON.parse` できない、鍵の文字列を含む、のどれかなら `ai_no_answer`。
 - **実測（重要）**: `responseJsonSchema` で動く（`responseSchema` は使わない）。**`minItems` `maxItems` `minimum` `maximum` を入れたスキーマは、Gemini が `400 INVALID_ARGUMENT`（"too many states for serving"）で拒否した。**件数・範囲の制限は、スキーマに書かず、Worker が検査する（§4 S1）。`enum` `required` `additionalProperties: false` は通る。スキーマの値は保証されないので、必ずアプリで検査する。
@@ -343,7 +343,12 @@ OUTPUT. Only JSON that matches the given schema.
 `recipes` 0〜3 件（`status` が `ok` なら 1〜3）／`ingredients` 1〜20 件／`steps` 1〜8 件／`healthNotes` 0〜3 件／`understood.ingredients` 0〜20 件／`avoid` 0〜10 件／`goals` 0〜4 件／`minutes` 1〜240／`servings` 1〜10／`understood.servings` 0〜10／`understood.maxMinutes` 0〜240（整数）／`name` 1〜60 文字（料理名・材料名・`understood` の名前と `quote` も同じ）／`amount` 0〜40 文字／`summary` 0〜200 文字／`steps[]` 1〜300 文字／`healthNotes[]` 1〜200 文字。
 文字列は、制御文字（改行・タブを除く）を含んではならず、`http://`・`https://`・`www.`・`<`・`>`・`javascript:` を含んではならない（含む料理は外す）。
 
-**S2 根拠のある食材だけが「ある」。** `understood.ingredients[]` の `quote` は、`norm(quote)` が `norm(request)` の一部でなければならない。**そうでない項目は捨てる。**（AI が言っていない食材を「持っている」と言うのを防ぐ。）`id` は `u` + 数字（`/^u[1-9][0-9]{0,1}$/`）で、重複は後ろを捨てる。`avoid[]` の `quote` も同じ検査をする（根拠のない除外条件は捨てる）。
+**S2 根拠のある食材だけが「ある」。** `understood.ingredients[]` の `quote` は、次の 3 つをすべて満たさなければならない。**満たさない項目は捨てる。**（AI が言っていない食材を「持っている」と言うのを防ぐ。）
+1. `norm(quote)` が `norm(request)` の一部である。
+2. `norm(quote)` が 2 コードポイント以上、または、1 文字の漢字・ひらがな・カタカナ・ハングル（`\p{Script=Han}` `\p{Script=Hiragana}` `\p{Script=Katakana}` `\p{Script=Hangul}`。例: `卵` `油` `파`）。空の `quote` や `a` のような 1 文字のラテン文字は、何にでも含まれてしまうので、根拠にならない。
+3. `norm(quote)` の最初の文字が ASCII の英数字なら、`norm(request)` の中でその直前の文字は ASCII の英数字であってはならない。最後の文字が ASCII の英数字なら、直後の文字も同じ。（`chicken` が `chickens` や `xchicken` の一部として根拠になるのを防ぐ。`onion이랑` のように、隣がハングルや仮名のときは、根拠になる。）
+
+`id` は `u` + 数字（`/^u[1-9][0-9]{0,1}$/`）で、重複は後ろを捨てる。`avoid[]` の `quote` も、同じ 3 つの検査をする（根拠のない除外条件は捨てる）。**限界**: 食材の `name`（AI が直した名前）と `quote` の対応（翻訳・誤字の補正。`onion` → `양파`）は、辞書なしでは確かめられないので、AI を信じる。だから画面で「AI が読み取った条件」を見せ、利用者が確かめられるようにする（§6・§10）。
 
 **S2b 数字の条件にも根拠を求める（実測: 草案の指示で、時間も人数も書いていない依頼に対し、Gemini が `maxMinutes: 15`・`servings: 1` を返したことがあった）。** `understood.maxMinutes` が 0 より大きいとき、`norm(request)` に、その数を**十進数字の並びとして**含むこと（前後が数字でない。例: `15` は `15분`・`15分`・`in 15 minutes` に含まれ、`115` には含まれない）。含まなければ 0 に直す（条件を無視する。料理は外さない）。`understood.servings` も同じ規則で 0 に直す。1 時間（`1시간`・`1時間`・`one hour`）のように数字で書かれていない条件は、この検査では根拠にならず無視される（AI への指示では守るよう求めている）。`goals` は、列挙値のどれかであれば通す（画面では「AI の解釈」と書く。§6）。
 
@@ -427,7 +432,7 @@ OUTPUT. Only JSON that matches the given schema.
 - **従来の検索との切り替え**: AI の結果を表示している間は、入力欄の編集による**自動更新を止める**（次に送信するまで）。従来の結果（失敗のとき）を表示している間は、今までどおり自動更新する（AI は呼ばない）。
 - **DOM の置き方**: AI 用の表示（状態・案内・理由・カード）は、`#results` とは**別の領域**（`#ai-region` の中）に置く。`#results` の中身と、既存の `data-testid`、既存の文言は変えない（`tests/static-html.test.js` と `tests/e2e/ui.e2e.mjs` が見ている）。AI の結果を出すときは `#results` を空にし、`#ai-region` にカードを出す。失敗のときは `#ai-region` には理由の 1 行だけを出し、`#results` に従来の結果を出す。
 - **`data-testid`**: `ai-notice` `ai-hint` `ai-status` `ai-region` `ai-understood` `ai-recipe-card` `ai-recipe-name` `ai-recipe-meta` `ai-ingredient`（`data-have="true|false"`）`ai-missing` `ai-step` `ai-health-note` `ai-safety-note` `ai-remaining` `ai-fallback-notice` `ai-off-topic` `ai-cache-note`（キャッシュに当たったとき「同じ条件の結果です（AI には送っていません）」）。
-- **安全な表示**: ブラウザは Worker の応答も検査する（型・長さ・件数）。表示は `textContent` だけ（`innerHTML` 禁止）。
+- **安全な表示**: ブラウザは Worker の応答も検査する（型・長さ・件数。§4 S1 と同じ範囲）。`missing` は、ブラウザが `ingredients`（`have` が偽で `kind` が `optional` でないもの）から**自分で作り**、応答の `missing` と順番まで一致しなければ、応答全体を不正として従来の検索に切り替える（「ない材料を、ある」と見せないための二重の確認）。表示は `textContent` だけ（`innerHTML` 禁止）。タグや URL に見える文字列も、**文字のまま**表示する（解釈しない）。
 - **CSP**: `index.html` に `connect-src https://shokulink-api.ehj8464.workers.dev` を足す（`chat.html` と同じ）。それ以外は変えない。
 - **読み込み**: `<link rel="stylesheet" href="./recommend/recommend.css">` を `./styles.css` の次に足す。スクリプトは `recommend/config.js` → `recommend/recommend-core.js` → `recommend/recommend.js` の順に、`src/storage.js` の後、`src/app.js` の前に、`defer` で読む（全体の順: catalog → segment → search → planner → storage → recommend の 3 つ → app）。`recommend-core.js` は、チャットの `chat-core.js` と同じく、Node でも試験できる UMD の純粋な関数（検査・キャッシュのキー・エラーの対応）にする。`src/` には通信のコードを置かない（`tests/static-src.test.js`）。`src/app.js` は、送信のときに `window.RecommendAI`（`recommend.js` が作る）があれば、それを呼ぶだけ。
 - **公開**: `recommend/` の 4 ファイル（`config.js` `recommend-core.js` `recommend.js` `recommend.css`）を `pages.yml` で公開する（公開ファイルは 13 → 17）。`recommend/` には、これ以外のファイルを置かない。
@@ -487,6 +492,7 @@ OUTPUT. Only JSON that matches the given schema.
 ## 10. 既知の限界と、次の一手
 
 - 「ある」の判定は、名前が同じであることを求める（`鶏肉` と `鶏もも肉` は別扱い。足りない側に倒れる）。別名の拡充は、実データを見てから。
+- 食材の `quote`（依頼文にある）と `name`（AI が直した名前）の対応は、辞書がないので、AI を信じる（S2 の限界）。画面の「AI が読み取った条件」で利用者が確かめる。将来は、読み取った食材を利用者が確認・修正する手順（PRD の「確認」）を足す。
 - 除外条件の検査は、同じ言語の文字の一致だけ。言語をまたぐ検査と、アレルゲンの辞書は、保存する設定（R-P0-02）と一緒に作る。
 - 分量の合計・単位の正規化・在庫の検査は、在庫の登録（R-P0-04）の後。
 - UI の文言は日本語のまま（料理の中身は入力の言語）。UI の多言語化は別の項目。
