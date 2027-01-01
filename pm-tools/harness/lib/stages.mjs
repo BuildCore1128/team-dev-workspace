@@ -283,7 +283,7 @@ function compactGate(gate) {
   return {
     passed: gate.passed, at: gate.at, checks: gate.checks, changed: gate.changed.map((c) => c.file), diffBytes: gate.diffBytes, reverted: gate.reverted,
     unit: gate.unit ? { ok: gate.unit.ok, total: gate.unit.total, pass: gate.unit.pass, fail: gate.unit.fail } : null,
-    e2e: gate.e2e ? { ok: gate.e2e.ok, scenarios: gate.e2e.scenarios ?? null, skipped: Boolean(gate.e2e.skipped) } : null,
+    e2e: gate.e2e ? { ok: gate.e2e.ok, scenarios: gate.e2e.scenarios ?? null, skipped: Boolean(gate.e2e.skipped), required: Boolean(gate.e2e.required), reason: gate.e2e.reason ?? null } : null,
   };
 }
 
@@ -312,7 +312,8 @@ export async function gateStage(ctx, task) {
   task.gate = compactGate(gate);
   task.gateFailure = null;
   if (gate.unavailable) {
-    block(task, 'environment', 'ブラウザを起動できないため、検収できません（開発者の責任ではないので、修正回数に数えません）', 'IMPLEMENTED');
+    const reason = gate.e2e?.reason ?? 'ブラウザを起動できないため、検収できません';
+    block(task, 'environment', `${reason}（開発者の責任ではないので、修正回数に数えません）`, 'IMPLEMENTED');
   } else if (gate.passed) {
     transition(task, 'REVIEWING', 'ゲート合格');
   } else {
@@ -368,7 +369,13 @@ export async function reviewStage(ctx, task) {
   }
   const final = enforceVerdict(task, review);
   task.review.final = { verdict: final.verdict, fault: final.fault, summary: final.summary, notes: final.notes, findings: final.findings, prNotes: final.prNotes, checklist: final.checklist };
+  if (final.verdict !== 'APPROVED') {
+    task.reviewedTree = null;
+    task.reviewedBase = null;
+  }
   if (final.verdict === 'APPROVED') {
+    task.reviewedTree = G.workTreeSha(task.worktree);
+    task.reviewedBase = task.baseSha;
     transition(task, 'APPROVED', 'PM 検収: APPROVED');
   } else if (final.verdict === 'BLOCKED' || final.fault === 'spec-or-tests' || final.fault === 'environment') {
     const kind = final.fault === 'environment' ? 'environment' : 'spec-invalid';

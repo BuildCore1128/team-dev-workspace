@@ -28,7 +28,7 @@ export function ghRun(cfg, verb, p = {}) {
   const argv = {
     'auth-status': () => ['auth', 'status', '-h', 'github.com'],
     'pr-create': () => ['pr', 'create', '--repo', p.slug, '--base', p.base, '--head', p.head, '--title', p.title, '--body-file', p.bodyFile],
-    'pr-view': () => ['pr', 'view', p.url, '--json', 'state,mergedAt,url'],
+    'pr-view': () => ['pr', 'view', p.url, '--json', 'state,mergedAt,url,headRefOid'],
     'pr-list': () => ['pr', 'list', '--repo', p.slug, '--head', p.head, '--state', 'all', '--json', 'url,state,mergedAt'],
   }[verb];
   if (!argv) throw new HarnessError('unknown', `許可されていない gh の操作です: ${verb}`);
@@ -64,7 +64,7 @@ export function composePrBody(task, ai, { dependsNote = '' } = {}) {
   const g = task.gate || {};
   const rv = task.review?.final || {};
   const unit = g.unit ? `${g.unit.pass}/${g.unit.total} 件成功` : '未実行';
-  const e2e = g.e2e ? (g.e2e.skipped ? '実行しない設定' : `${g.e2e.scenarios} シナリオ成功`) : '未実行';
+  const e2e = g.e2e ? (g.e2e.skipped ? '**未実行**（実行しない設定のため、ブラウザでの検証はしていません）' : `${g.e2e.scenarios} シナリオ成功`) : '**未実行**（未検証）';
   const revs = task.revisions || [];
   const decisions = (task.spec?.decisions || []).length ? task.spec.decisions.map(renderDecision).join('\n\n') : ai.decisions;
   const findings = (rv.findings || []).filter((f) => f.severity !== 'nit');
@@ -154,6 +154,17 @@ export async function prStage(ctx, task) {
   const kind = PREFIX[task.kind] || 'feat';
   const c = G.commitAll(task.worktree, `${kind}: ${task.title}`, `タスク: ${task.id}\n指示書: ${task.spec.file}\n検収: PM 兼 CTO（Claude）が APPROVED。開発者: Codex。`);
   task.headSha = c.sha;
+  const tree = G.headTreeSha(task.worktree);
+  let mismatch;
+  if (!task.reviewedTree) mismatch = '検収時の tree の記録がありません';
+  else if (tree !== task.reviewedTree) mismatch = `tree は ${tree.slice(0, 12)}、検収時は ${task.reviewedTree.slice(0, 12)}`;
+  else if (task.baseSha !== task.reviewedBase) mismatch = `基準は ${task.baseSha?.slice(0, 12) || 'なし'}、検収時は ${task.reviewedBase?.slice(0, 12) || 'なし'}`;
+  else if (G.git(task.worktree, ['status', '--porcelain', '--untracked-files=normal']).out.trim()) mismatch = 'commit 後に未 commit の変更があります';
+  if (mismatch) {
+    block(task, 'git', `検収した内容と、push しようとしている内容が一致しません（${mismatch}）。検収をやり直す必要があります`, 'IMPLEMENTED');
+    store.save(state);
+    return { done: false, blocked: true };
+  }
 
   // 2. 公開前の最終検査（全差分。tests/docs も含む）
   const problems = scanAddedLines(cfg, G.addedLines(task.worktree, task.baseSha)).filter((p) => p.kind === 'leak');
@@ -190,8 +201,16 @@ export async function prStage(ctx, task) {
   // 3. 基準側の変更が PR に混ざらないよう、取り込みを待つ。
   if (!merged && !cfg.allowStackedPr) return pending('base-unmerged', `基準ブランチ ${cfg.baseBranch} がまだ ${cfg.remote}/${cfg.prTarget} に取り込まれていません。取り込まれるまで待ちます。`);
 
+  const { authorize } = await import('./approvals.mjs');
+  const pushAuth = authorize(cfg, store, { operation: 'push', repo: slug, branch: task.branch, sha: task.headSha });
+  if (!pushAuth.ok) return pending('approval-required', `外部への送信（push）の承認がありません: ${pushAuth.reason}`);
   // 4. push（harness/* のみ。保護ブランチ・force は assertSafePush が拒否）
-  const push = G.pushBranch(cfg, task.branch);
+  const push = G.pushBranch(cfg, task.branch, { expectedSha: task.headSha });
+  if (push.kind === 'mismatch') {
+    block(task, 'git', push.message, 'APPROVED');
+    store.save(state);
+    return { done: false, blocked: true };
+  }
   if (!push.ok) return pending(push.kind === 'access' ? 'access' : 'push-failed', `push に失敗しました: ${push.message}`);
   task.pr.pushedAt = nowIso();
 
@@ -201,12 +220,23 @@ export async function prStage(ctx, task) {
   let url = null;
   if (existing.ok) { try { url = JSON.parse(existing.stdout || '[]')[0]?.url || null; } catch { /* 無視 */ } }
   if (!url) {
+    const prAuth = authorize(cfg, store, { operation: 'pr-create', repo: slug, branch: task.branch, sha: task.headSha });
+    if (!prAuth.ok) return pending('approval-required', `外部への送信（PR 作成）の承認がありません: ${prAuth.reason}`);
     const bodyFile = path.join(store.runDir(task.id), 'pr-body.md');
     fs.writeFileSync(bodyFile, task.pr.text.body);
     const r = ghRun(cfg, 'pr-create', { slug, base: cfg.prTarget, head: task.branch, title: task.pr.text.title, bodyFile });
     if (!r.ok) return pending('pr-create-failed', `gh pr create が失敗しました: ${r.out.slice(0, 400)}`);
     url = (r.out.match(/https:\/\/github\.com\/[^\s]+\/pull\/\d+/) || [])[0] || null;
     if (!url) return pending('pr-create-failed', `PR の URL を読み取れませんでした: ${r.out.slice(0, 300)}`);
+  }
+  const view = ghRun(cfg, 'pr-view', { url });
+  let headRefOid;
+  if (view.ok) { try { headRefOid = JSON.parse(view.stdout)?.headRefOid; } catch { /* 確認を再試行する */ } }
+  if (typeof headRefOid !== 'string' || !headRefOid) return pending('pr-verify-failed', `作成済みの PR ${url} の head を読み取れませんでした。`);
+  if (headRefOid !== task.headSha) {
+    block(task, 'git', `PR の head と、検収した commit が一致しません（実際 ${headRefOid.slice(0, 12)}、期待 ${task.headSha.slice(0, 12)}）。`, 'APPROVED');
+    store.save(state);
+    return { done: false, blocked: true };
   }
   task.pr.url = url; task.pr.reason = null; task.pr.detail = null;
   writeLocal(`状態: **PR 作成済み** ${url}`);

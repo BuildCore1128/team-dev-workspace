@@ -51,6 +51,10 @@ export function checkScope(cfg, task, dir, changed) {
   return violations;
 }
 
+export function isUiChange(cfg, task, changed) {
+  return Boolean(task.ui) || changed.some(({ file }) => matchesAny(file, cfg.gates.uiGlobs));
+}
+
 /** 範囲外の変更を、基準の状態に戻す。作業ツリーの外には触れない。 */
 export function revertViolations(dir, sinceSha, violations) {
   const reverted = [];
@@ -95,7 +99,8 @@ export function parseNodeTest(out) {
 export function parseE2e(out) {
   const m = out.match(/^e2e: (\d+) scenarios, (\d+) passed, (\d+) failed/m);
   const failing = [...new Set([...out.matchAll(/^\s+FAIL (.+)$/gm)].map((x) => x[1]))].slice(0, 12);
-  return { scenarios: m ? Number(m[1]) : null, passed: m ? Number(m[2]) : null, failed: m ? Number(m[3]) : null, failing };
+  const passedNames = [...out.matchAll(/^[ \t]+ok[ \t]+(\S[^\r\n]*)/gm)].map((x) => x[1].trim());
+  return { scenarios: m ? Number(m[1]) : null, passed: m ? Number(m[2]) : null, failed: m ? Number(m[3]) : null, failing, passedNames };
 }
 
 export function tail(text, maxChars = 2500) {
@@ -127,23 +132,41 @@ export async function runUnit(cfg, dir, runDir, shouldStop) {
   return { name: 'unit', ok, timedOut: r.timedOut, code: r.code, ...parsed, excerpt: ok ? '' : tail(r.out) };
 }
 
-/** ブラウザでの e2e。基本の e2e に加え、タスク固有の e2e があれば実行する。ブラウザが無いときは unavailable。 */
-export async function runE2e(cfg, task, dir, runDir, shouldStop) {
-  if (!cfg.gates.e2e) return { name: 'e2e', ok: true, skipped: true };
-  const entries = [{ label: 'base', file: cfg.gates.e2e[0], args: cfg.gates.e2e }];
+/** ブラウザでの e2e。基本の e2e に加え、タスク固有の e2e があれば実行する。 */
+export async function runE2e(cfg, task, dir, runDir, shouldStop, { ui = false } = {}) {
+  const result = { name: 'e2e', required: ui };
+  if (!cfg.gates.e2e) {
+    if (ui) return { ...result, ok: false, unavailable: true, skipped: true, reason: 'UI を変更するタスクですが、e2e を実行しない設定です（検収できません）' };
+    return { ...result, ok: true, skipped: true, reason: null };
+  }
+  const baseFile = cfg.gates.e2e[0];
+  if (!baseFile || !fs.existsSync(path.join(dir, baseFile))) {
+    return { ...result, ok: false, unavailable: true, reason: `e2e のファイルがありません: ${baseFile ?? '（未指定）'}` };
+  }
+  const entries = [{ label: 'base', args: cfg.gates.e2e }];
   const extraRel = fillTemplate(cfg.gates.e2eExtraGlob, { id: task.id });
-  if (fs.existsSync(path.join(dir, extraRel))) entries.push({ label: 'task', file: extraRel, args: [extraRel] });
+  if (fs.existsSync(path.join(dir, extraRel))) entries.push({ label: 'task', args: [extraRel] });
   const results = [];
   for (const e of entries) {
-    if (!fs.existsSync(path.join(dir, e.file))) { results.push({ label: e.label, missing: true }); continue; }
     const r = await runNode(cfg, dir, e.args, { timeoutMin: cfg.timeoutsMin.e2e, outBase: path.join(runDir, `gate-e2e-${e.label}`), shouldStop });
     const parsed = parseE2e(r.out);
-    const unavailable = /No Chrome\/Edge found|browser exited early|timed out waiting for the browser/i.test(r.out);
+    const unavailable = /No Chrome\/Edge found|browser exited early|timed out waiting for the browser/i.test(r.out)
+      || (r.code !== 0 && parsed.scenarios === null);
     results.push({ label: e.label, code: r.code, timedOut: r.timedOut, unavailable, ...parsed, excerpt: r.code === 0 ? '' : tail(r.out) });
   }
+  const [base] = results;
   const unavailable = results.some((x) => x.unavailable);
-  const ok = !unavailable && results.every((x) => x.missing || (x.code === 0 && x.failed === 0 && (x.scenarios ?? 0) > 0));
-  return { name: 'e2e', ok, unavailable, results, scenarios: results.reduce((n, x) => n + (x.scenarios || 0), 0), failing: results.flatMap((x) => x.failing || []) };
+  const failing = results.flatMap((x) => x.failing);
+  const minScenarios = cfg.gates.e2eMinScenarios;
+  const missingNames = cfg.gates.e2eRequiredScenarios.filter((name) => !base.passedNames.includes(name)).slice(0, 5);
+  let reason = null;
+  if (unavailable) reason = 'ブラウザを起動できないか、e2e が途中で終了したため、検収できません';
+  else if (base.scenarios !== null && base.scenarios < minScenarios) reason = `基本の e2e のシナリオ数が下限を下回っています（${base.scenarios} < ${minScenarios}）`;
+  else if (results.some((x) => x.scenarios === 0)) reason = 'e2e のシナリオが 0 件です';
+  else if (missingNames.length) reason = `基本の e2e で成功した必須シナリオが不足しています: ${missingNames.join(' | ')}`;
+  else if (results.some((x) => x.scenarios === null)) reason = 'e2e の最終集計がありません';
+  else if (results.some((x) => x.code !== 0 || x.failed !== 0)) reason = failing.length ? `e2e で失敗したシナリオがあります: ${failing.join(' | ')}` : 'e2e が正常に完了しませんでした';
+  return { ...result, ok: reason === null, unavailable, reason, results, scenarios: results.reduce((n, x) => n + (x.scenarios || 0), 0), failing };
 }
 
 /** ゲート全体。順序: 範囲 → 内容 → ユニット → e2e。範囲違反は戻してから失敗にする。 */
@@ -197,9 +220,10 @@ export async function runGates(cfg, task, { dir, runDir, shouldStop = () => fals
   checks.push({ name: 'unit', ok: result.unit.ok, detail: result.unit.ok ? `${result.unit.pass}/${result.unit.total} 件成功` : `失敗 ${result.unit.fail ?? '?'} 件: ${(result.unit.failing || []).join(' | ')}${result.unit.timedOut ? '（タイムアウト）' : ''}` });
   if (!result.unit.ok) return finish(result);
 
-  result.e2e = await runE2e(cfg, task, dir, runDir, shouldStop);
+  const ui = isUiChange(cfg, task, after);
+  result.e2e = await runE2e(cfg, task, dir, runDir, shouldStop, { ui });
   result.unavailable = Boolean(result.e2e.unavailable);
-  checks.push({ name: 'e2e', ok: result.e2e.ok, detail: result.e2e.skipped ? '実行しない設定' : result.e2e.unavailable ? 'ブラウザを起動できませんでした（検収できません）' : result.e2e.ok ? `${result.e2e.scenarios} シナリオ成功` : `失敗: ${(result.e2e.failing || []).join(' | ')}` });
+  checks.push({ name: 'e2e', ok: result.e2e.ok, detail: result.e2e.reason ?? (result.e2e.skipped && !ui ? '実行しない設定' : `${result.e2e.scenarios} シナリオ成功`) });
   return finish(result);
 }
 

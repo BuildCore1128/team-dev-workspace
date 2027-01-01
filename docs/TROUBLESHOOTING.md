@@ -36,7 +36,10 @@ npm run setup      # 環境の確認だけ（何もインストールしない�
 | `gh が github.com にログイン済み` が NG | `gh auth login` が未実施 | `gh auth login -h github.com` |
 | doctor の「push 権限（dry-run）」が NG | 書き込み権限が無い | 管理者に招待してもらう |
 | doctor が `NG git の作者（user.name・user.email）` を出す。または、ハーネスの試験・実行が `Author identity unknown` / `Please tell me who you are` で止まる | この PC・この実行環境に git の作者（`user.name`・`user.email`）が無い。ハーネスは、作業の結果を **あなたの作者で** コミットする設計（コミットできるのはハーネスだけ）。GitHub Actions のランナーも、既定では作者が無い | `git config --global user.name "<名前>"` と `git config --global user.email "<メール>"`。確認は `npm run harness:doctor`（値は表示しない）。試験は作者が無くても動く（`selftest/fixture.mjs` が試験用の作者を入れる） |
-| doctor が `NG 基準ブランチ` とだけ出して終了コード 1 | `git clone --single-branch` や `--depth 1 --branch <ブランチ>` で取得したため、`origin/main` がない（通常の `git clone` では起きない） | `git fetch origin main:refs/remotes/origin/main` を実行してから、もう一度 doctor（`BACKLOG.md` #18: doctor がこの直し方を表示するようにする） |
+| doctor が `NG 基準ブランチ` を出して終了コード 1 | `git clone --single-branch` や `--depth 1 --branch <ブランチ>` で取得したため、`origin/main` がない（通常の `git clone` では起きない） | doctor の行に出る `git fetch origin main:refs/remotes/origin/main` を実行してから、もう一度 doctor（2027-01-01 から、doctor が直し方を表示する。`BACKLOG.md` #18） |
+| 作業が `PR_PENDING`（理由 `approval-required`）で止まる | 外部への送信（push・PR 作成）の承認が無い。承認ファイル `pm-tools/harness/state/approvals.json`（`HARNESS_STATE_DIR` を変えていれば、その下）に、有効な承認（操作・リポジトリ・ブランチ・期限・回数）が無い。`status` の理由に、どの条件で落ちたかが出る | **CEO が承認ファイルを書く**（ハーネスと AI は書けない）。書式は `pm-tools/harness/README.md` の「外部送信の承認」。書けば、次の再確認（最大 8 時間）で自動的に進む |
+| 作業が `BLOCKED`（`git`）で、理由が「検収した内容と、push しようとしている内容が一致しません」または「PR の head と、検収した commit が一致しません」 | 検収のあとに作業ツリーが変わった、基準が動いた、または push された commit と PR の head が違う（`BACKLOG.md` #4） | 原因を確認し、`unblock` でゲートと検収からやり直す。何が変わったかを確認せずに戻さない |
+| 作業が `BLOCKED`（`environment`）で、理由が「UI を変更するタスクですが、e2e を実行しない設定です」「e2e のファイルがありません」「シナリオ数が下限を下回っています」 | UI を変えるタスクでは、ブラウザでの e2e が必須（`BACKLOG.md` #1）。e2e の設定・ファイル・シナリオ数が足りない | `gates.e2e` の設定と `tests/e2e/ui.e2e.mjs` を確認する。下限は `gates.e2eMinScenarios`（既定 52） |
 | 作業が `BLOCKED` で止まる | 種類は `node pm-tools/harness/run.mjs status` に出る | `pm-tools/harness/README.md` の「止まったとき」 |
 | 実行中に止めたい | — | `node pm-tools/harness/run.mjs stop`（解除は `resume`） |
 | 鍵を誤ってチャットやコミットに出した | — | **その鍵を、発行元の画面で無効にして再発行する**。コミットしてしまったら、push する前なら、そのコミットを作り直す（まだ誰にも渡っていないので、自分のブランチなら可）。push してしまったら、管理者に知らせる。履歴の書き換えは勝手にしない |

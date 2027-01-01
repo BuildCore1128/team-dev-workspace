@@ -115,13 +115,39 @@ function gh() {
   const verb = `${argv[0]} ${argv[1]}`;
   logCall({ verb, argv: argv.slice(0, 12) });
   if (verb === 'auth status') { if (sc.gh?.authed === false) { console.error('You are not logged into any GitHub hosts.'); process.exit(1); } process.exit(0); }
-  if (verb === 'pr list') { process.stdout.write(JSON.stringify(sc.gh?.existing || [])); process.exit(0); }
+  if (verb === 'pr list') {
+    const existing = sc.gh?.existing || [];
+    const head = arg('--head');
+    if (head && Array.isArray(existing)) {
+      for (const pr of existing) {
+        const n = typeof pr?.url === 'string' ? pr.url.match(/\/pull\/(\d+)$/)?.[1] : undefined;
+        if (n) fs.writeFileSync(path.join(dir, `pr-${n}.head`), head);
+      }
+    }
+    process.stdout.write(JSON.stringify(existing)); process.exit(0);
+  }
   if (verb === 'pr create') {
     if (sc.gh?.createFails) { console.error('GraphQL: Resource not accessible by personal access token'); process.exit(1); }
     const n = counter('gh:pr') + 1;
+    fs.writeFileSync(path.join(dir, `pr-${n}.head`), arg('--head'));
     process.stdout.write(`https://github.com/BuildCore1128/team-dev-workspace/pull/${n}\n`); process.exit(0);
   }
-  if (verb === 'pr view') { process.stdout.write(JSON.stringify(sc.gh?.view || { state: 'OPEN', mergedAt: null, url: argv[2] })); process.exit(0); }
+  if (verb === 'pr view') {
+    const view = sc.gh?.view || { state: 'OPEN', mergedAt: null, url: argv[2] };
+    let { headRefOid } = view;
+    if (headRefOid === undefined) {
+      const origin = process.env.FAKE_ORIGIN;
+      const n = argv[2].match(/\/pull\/(\d+)$/)?.[1];
+      const file = path.join(dir, `pr-${n}.head`);
+      headRefOid = null;
+      if (origin && n && fs.existsSync(file)) {
+        const branch = fs.readFileSync(file, 'utf8');
+        const r = spawnSync('git', ['rev-parse', '--verify', `refs/heads/${branch}`], { cwd: origin, encoding: 'utf8', windowsHide: true });
+        if (r.status === 0) headRefOid = r.stdout.trim();
+      }
+    }
+    process.stdout.write(JSON.stringify({ ...view, headRefOid })); process.exit(0);
+  }
   console.error(`未許可の gh 操作: ${verb}`); process.exit(2);
 }
 
