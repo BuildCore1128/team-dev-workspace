@@ -8,7 +8,7 @@ const html = read('index.html');
 const css = read('styles.css');
 const appJs = read('src/app.js');
 
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'";
 
 const TESTIDS = [
   'setup-view', 'genre-checkbox', 'seasoning-checkbox', 'setup-save', 'setup-cancel', 'search-view', 'settings-summary',
@@ -45,9 +45,10 @@ test('no inline script / style, no event-handler attributes, no style attributes
   assert.ok(!/javascript:/i.test(html), 'javascript: URL');
 });
 
-test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → app', () => {
+test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → recommend → app', () => {
   const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
-  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js', './src/app.js']);
+  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
+    './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js', './src/app.js']);
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) assert.ok(/\bdefer\b/.test(m[0]), `defer: ${m[0]}`);
   assert.ok(!/\btype="module"/.test(html), 'type=module is not allowed');
 });

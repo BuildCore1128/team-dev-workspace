@@ -42,6 +42,9 @@
 | A1 | AI チャットの Worker（Gemini への中継、利用制限、Origin・地域・入力の検査、配信前点検、本物の workerd での実機検査） | `worker/`, `scripts/worker-*.mjs`, `tests/unit/worker-*.test.mjs`, `.github/workflows/ci.yml`, `package.json` | `docs/AI_CHAT.md` の契約どおり。単体テストと実機検査が全件成功 | 完了（PM が再実行。実機検査で不具合を発見 → A3 で修正） |
 | A2 | AI チャット画面（別ページ。検索ページは変えない） | `chat.html`, `chat/`, `index.html`（リンク 1 行）, `styles.css`（1 ルール）, `tests/e2e/chat.e2e.mjs`, `tests/unit/chat-*.test.js` | 検索ページの CSP と静的テストを変えない。チャット画面テストが全件成功 | 完了（PM が再実行して合格） |
 | A3 | 実機検査で見つかった不具合（`redirect`）の修正、配信ワークフロー `pages.yml`（アプリの 13 ファイルだけを公開） | `worker/src/gemini.mjs`, `.github/workflows/pages.yml`, `tests/unit/*`, `scripts/worker-e2e.mjs` | 本物の workerd で全件成功。302 の転送先に要求が届かない | 完了（PM が再実行して合格） |
+| B1 | 検索ページの AI おすすめの Worker（`POST /api/recommend`、提供元アダプタ、意味の検査 S1〜S9、チャットと共通の利用制限） | `worker/src/handler.mjs`・`config.mjs`、`worker/src/recommend/*`・`providers/*`（新規）、`scripts/worker-e2e.mjs`、`tests/unit/worker-recommend-*.test.mjs` | `docs/AI_RECOMMEND.md` §8 の AR-W01〜W11 | 完了（B1 `ultra`。PM が実行して合格） |
+| B2 | 検索ページの AI おすすめの画面（`recommend/`、CSP の `connect-src`、従来の検索への切り替え、キャッシュ） | `recommend/*`（新規）、`index.html`、`src/app.js`（最小）、`tests/e2e/recommend.e2e.mjs`、`tests/unit/recommend-*.test.js`、`pages.yml`・`ci.yml`・`package.json`（配線） | §8 の AR-U01〜U10 | 完了（B2 `xhigh`。PM が実行して合格） |
+| B3 | B1 の修正（S6 の誤検出。韓国語・日本語の普通の料理を外していた） | `worker/src/recommend/semantic.mjs`、`tests/unit/worker-recommend-semantic.test.mjs` | 実例 124 件（`tests/fixtures/recommend-s6-cases.json`）が全件通る | 完了（B3 `high`。PM が実行して合格） |
 | A4 | PR #13 の CI の `worker-e2e` の失敗の修正（地域の検査が、実行するマシンの国に依存） | `scripts/worker-e2e.mjs` | 国を問わず、国の取得を止めた環境でも 18/18 | 完了（手元で検証。GitHub の CI の結果は PR #13） |
 
 ## 決定事項
@@ -71,6 +74,9 @@
 | D21 | 利用回数は、SQLite 型の Durable Object で同期的に数える（端末ごとに 1 分 5 回・1 日 20 回、全体で 1 分 10 回・1 日 200 回。日付は米国太平洋時間）。Gemini が失敗したときは回数を戻す（`ai_no_answer` は戻さない）。数えられないときは受け付けない（fail-closed） | KV は同時に来ると数えそこなう。無料枠を守る |
 | D22 | チャットは別ページ（`chat.html` + `chat/`）。検索ページ（`index.html`・`src/`）は、外部と一切通信しない（CSP と静的テストを維持する） | AI が止まっても、料理の検索は使える |
 | D23 | 公開は GitHub Actions（`pages.yml`）で、アプリの 13 ファイルだけ。`main` からだけ配信する | リポジトリ全体を載せると、内部資料まで公開される |
+| D25 | 検索ページの AI おすすめは、Worker に `POST /api/recommend` を足し、**チャットと同じカウンター・同じ検査の順**にする。AI の自己申告（持っている・数字・安全）を信じず、Worker が依頼文との照合で決める（S1〜S9）。`src/` には通信を置かず、`recommend/` に置く。Worker にはキャッシュを置かず、ブラウザのメモリの中だけ（10 分・20 件）。チャットの載せ替えは次の PR | CEO の指示（共通の利用制限・従来の検索への切り替え・鍵をブラウザに置かない）。詳細は `docs/AI_RECOMMEND.md` §9 |
+| D26 | 製品の要件は、CEO が採用した PRD v2.1（PPTX）を正とし、Markdown（`docs/PRODUCT_REQUIREMENTS.md`）に要件 ID を付けて参照する。範囲・状態・バックログ・受け入れ基準・提供元の方針は `docs/` の各文書 | CEO の指示（2027-01-01）。PPTX の原本は変更しない |
+| D27 | 安全な表現の検査（S6）は、言語ごとに比べ方を分ける（日本語・中国語は空白を除く `norm`、韓国語・英語は空白を残す `fold`）。実例 124 件を試験の正とする | 空白を除いて比べると、`고추장 수육` に `장수` が見えて、本物の Gemini の正しい答えが 422 になった（PM の実測）。`docs/AI_RECOMMEND.md` §4 S6 |
 | D24 | EEA・スイス・英国（32 か国）は既定で断る。18 歳以上向けの表示と、入力が Google の製品改善に使われうる注意書きを画面に出す | Gemini の無料枠の規約 |
 
 ## 未解決事項
@@ -85,7 +91,9 @@
 | Q6 | `docs/HOW_IT_WORKS.md`（別端末で作られたとみられる未追跡ファイル。PM は作成していない）を commit に含めるか | アーキテクト | CEO 指示（2026-12-31）により、今回の PR からは除外。出どころの確認は未了 |
 | Q7 | T05 を初版と同じ PR に入れるか、続きの PR にするか | アーキテクト | 解決（2026-12-31: 初版は PR #8 で取り込み済み。T05 は、最新の `main` から作った検収用ブランチ `release/ceo-review-v1` に含めた） |
 | Q8 | Gemini の鍵の入れ替え。開発中に鍵が画面に表示されたため、CEO が新しい鍵を作り、ご自身で Worker の Secret に入れる（手順: `docs/AI_CHAT.md` §7）。済んだら `wrangler logout` | CEO | 判断待ち（入れ替えを推奨） |
-| Q9 | PR #12 と PR #13 の Merge の順序。推奨は PR #12 → PR #13（衝突は台帳 1 か所。PR #12 の Merge 後に、PM が `main` を PR #13 のブランチへ取り込む） | CEO | 判断待ち |
+| Q9 | PR #12 と PR #13 の Merge の順序。推奨は PR #12 → PR #13（衝突は台帳 1 か所。PR #12 の Merge 後に、PM が `main` を PR #13 のブランチへ取り込む） | CEO | 解決（2027-01-01: PR #11・#12・#13 を CEO が Merge 済み） |
+| Q12 | 検索ページの AI おすすめを本番に出す順番。**Worker の再デプロイ（`npm run worker:deploy`、CEO のログイン）→ PR の Merge**。逆だと、検索のたびに「AI がうまく答えられなかった」と出て従来の結果になる（壊れはしない） | CEO | 判断待ち |
+| Q13 | 月の予算の数字（BL-06）、有料プランへの切り替え条件、EEA の遮断の見直し、濫用対策（BL-19）、画像機能の文言（BL-11） | CEO | 判断待ち（この PR の範囲外） |
 | Q10 | EEA・スイス・英国を断る扱い、18 歳以上の表示だけで足りるか、利用回数の上限、攻撃対策（Turnstile・レート制限ルール）、有料プランへの切り替え。**有料プランへは、CEO の承認なしには切り替えない** | CEO | 判断待ち |
 | Q11 | 内部資料（`pm-tools/`、`HANDOVER.md`、`docs/PROGRESS.md` など）を、公開のリポジトリに置き続けるか。**以前から**（PR #11 の Merge 後）誰でも読める | CEO | 判断待ち |
 
@@ -368,3 +376,29 @@ PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM �
 Codex のサンドボックス内では、子プロセスの起動が `EPERM` になり、Codex は統合試験を動かせなかった（H5・H6・H10 の報告に明記）。その部分は、PM が通常の環境で実行した。
 
 未確認（実行していない）: **#17 の macOS での統合試験の結果**（`ci.yml` を変えただけ。GitHub で手動実行して確かめる）、本物の GitHub に対する、ハーネス経由の push・PR 作成、実ブラウザでの、ハーネス経由の UI タスクの通し、浅い clone での `doctor` の実際の画面。
+
+### B1〜B3 — 検索ページの AI おすすめ（2027-01-02、PM が実差分と再実行で判定）
+
+| 呼び出し | 内容 | モデル / 強度（要求した値） | 時刻（JST） | 実効トークン | 変更ファイル |
+| --- | --- | --- | --- | --- | --- |
+| B1 | Worker（`/api/recommend`、アダプタ、S1〜S9、共通の利用制限） | gpt-6.2-sol / ultra | 01:44:10〜01:52:54 | 149,363 | 13 |
+| B2 | 画面（`recommend/`、CSP、切り替え、キャッシュ、ブラウザ試験） | gpt-6.2-sol / xhigh | 01:44:17〜01:51:17 | 166,007 | 16 |
+| B3 | S6 の誤検出の修正 | gpt-6.2-sol / high | 02:51:03〜02:52:42 | 57,112 | 2 |
+
+B1 と B2 は、別々の作業ツリーで同時に実行した（B1 は Worker、B2 は画面。触るファイルが重ならないよう指示書に明記）。合計の実効トークンは 372,482。Codex の出力には、実際に応答したモデルと強度が含まれないので、台帳には**要求した値**を記録した。`--no-subagents` を付けて呼んだ。
+
+PM の確認（Codex の報告ではなく、作業ツリーの実物と、PM が Codex のサンドボックスの外で実行した結果）:
+
+| 確認 | 結果 |
+| --- | --- |
+| 変更の範囲 | B1 13・B2 16・B3 2 ファイル。指示書の範囲外は 0 |
+| 製品の `npm test` | **536 / 536**（`main` は 327） |
+| 画面の試験 | `npm run e2e` 52 / 52、`e2e:chat` 12 / 12、`e2e:recommend` 38 / 38 |
+| Worker の検査 | `worker:check` 成功、`worker:e2e`（本物の workerd + 偽の Gemini）31 / 31（国の取得を止めた CI と同じ条件でも 31 / 31） |
+| **PM が見つけた不具合** | B1 の S6 が、空白を除いて語を探すため、韓国語の普通の料理（`고추장 수육`・`된장 수제비`・`간장 수프`）・日本語の「がんばる」・`당근 100g` を誤って外した。**Codex の試験は通っていた**（その例を試験に入れていなかった）。本物の Gemini に `고추장 수육` を頼んで 422 を確認 → PM が仕様（§4 S6）を言語ごとに書き直し、実例 124 件を試験の正にして、B3 で修正。修正後、同じ依頼 4 件は外れる料理 0 |
+| 防御の検出力（PM が 1 つずつ外した変異） | Worker 26 種中 25 種、画面側 20 種中 19 種、S6 12 種中 12 種を検出。生き残り: Worker の「鍵の反射の検査」は二重の防御の片方（両方を外すと検出）、画面の `redirect: 'error'`（記録のみ）。Codex が自己申告した 62 種の変異は、PM は再実行していない |
+| 本物の Gemini | Worker の `handle()` を直接: 22 件（韓・日・英・中・混在・誤字・数量・時間・人数・アレルギー・誘導・関係ない話・注入）。上流の失敗 1 件（503）と、S6 の誤検出 1 件（修正前）を除く 20 件は期待どおり。料理が返った全件で、`have: true` の根拠なし 0、`missing` の食い違い 0 |
+| 本物のブラウザ + 手元の Worker + 本物の Gemini | 8 記録で失敗 0（`ko`・`ja`・`en`・混在・足りない材料・注入・キャッシュ・上限の本物の 429）。本番の Worker は呼んでいない |
+| 古い Worker の前 | 404 と CORS の失敗 → 従来の検索に切り替わる。検索は使える |
+
+未確認（実行していない）: **本番の Worker に `/api/recommend` を出した後の、本番での動作**（CEO の承認と再デプロイが要る）、スマートフォン実機・Safari・Firefox、Windows の日本語入力（IME）での実操作、有料プランでの挙動、Gemini の無料枠の 1 日の上限に達したときの本物の挙動（手元の限度器の 429 は確認）、高負荷・同時アクセス。

@@ -1,0 +1,77 @@
+const unavailable = { ok: false, code: 'ai_unavailable' };
+const noAnswer = { ok: false, code: 'ai_no_answer' };
+const timeout = { ok: false, code: 'ai_timeout' };
+
+function tokenCount(value) {
+  return Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
+export function createGeminiProvider(config, fetch) {
+  return { generateStructured };
+
+  async function generateStructured(options) {
+    const controller = new AbortController();
+    let timer;
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => {
+        resolve(timeout);
+        controller.abort();
+      }, Math.min(config.timeoutMs, 2_147_483_647));
+    });
+    try {
+      return await Promise.race([deadline, generate(options, controller.signal)]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function generate({ system, user, schema, maxOutputTokens, temperature }, signal) {
+    let envelope;
+    try {
+      const response = await fetch(`${config.apiBase}/v1beta/models/${config.model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': config.apiKey },
+        redirect: 'manual',
+        signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens, temperature },
+        }),
+      });
+      if (!response.ok || response.redirected) return unavailable;
+      try {
+        envelope = await response.json();
+      } catch (error) {
+        if (error instanceof SyntaxError) return noAnswer;
+        throw error;
+      }
+    } catch {
+      return unavailable;
+    }
+
+    const candidate = envelope?.candidates?.[0];
+    if (envelope?.promptFeedback?.blockReason !== undefined || candidate?.finishReason !== 'STOP') return noAnswer;
+    const parts = candidate.content?.parts;
+    const text = Array.isArray(parts)
+      ? parts.map(part => typeof part?.text === 'string' ? part.text : '').join('')
+      : '';
+    if (!text.trim() || text.includes(config.apiKey)) return noAnswer;
+    let data;
+    try {
+      data = JSON.parse(text);
+      // JSON のエスケープで分けられた鍵も、デコード後に検査する。
+      if (JSON.stringify(data).includes(JSON.stringify(config.apiKey).slice(1, -1))) return noAnswer;
+    } catch {
+      return noAnswer;
+    }
+    const { usageMetadata } = envelope;
+    return {
+      ok: true, data, model: config.model, provider: 'gemini',
+      usage: {
+        inputTokens: tokenCount(usageMetadata?.promptTokenCount),
+        outputTokens: tokenCount(usageMetadata?.candidatesTokenCount) + tokenCount(usageMetadata?.thoughtsTokenCount),
+      },
+    };
+  }
+}

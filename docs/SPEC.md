@@ -26,7 +26,7 @@
 栄養表示、ユーザー登録、サーバー、外部 API、料理名での検索、お気に入り、写真、多言語化、PWA/オフライン対応、
 分量にもとづく判定、代用食材の提案、あいまい検索・部分一致検索、URL ハッシュによる画面遷移、食材入力欄の内容の保存。
 
-※ 上の「サーバー」「外部 API」は **検索アプリ本体（`index.html`・`src/`）の決まり**で、今も変わらない。AI チャットだけは、CEO の指示（2027-01-01）で、**別ページ・別ディレクトリ**として §9 に定める（`docs/AI_CHAT.md`）。
+※ 上の「サーバー」「外部 API」は **検索アプリ本体（`index.html`・`src/`）の決まり**で、今も変わらない。AI チャットと検索ページの AI おすすめだけは、CEO の指示（2027-01-01・02）で、**別ページ・別ディレクトリ**として §9 に定める（`docs/AI_CHAT.md`・`docs/AI_RECOMMEND.md`）。
 
 ---
 
@@ -148,6 +148,7 @@ src/segment.js       区切りなし入力の分割（§8.1）
 src/planner.js       買い足しプランナーと全数検証（§8.2）
 src/storage.js       設定の保存
 src/app.js           画面の組み立て（DOM）
+recommend/           検索ページの AI おすすめ（Worker への通信と表示。§9。`src/` には通信を置かない）
 tests/               自動テスト（単体・契約・静的は `npm test`、画面は `npm run e2e`）
 docs/                仕様・進捗・タスクプロンプト・アーキテクチャ・トラブルシュート
 scripts/             開発用（サーバー serve.js、環境確認 setup.js）。配信物ではない
@@ -156,7 +157,7 @@ start.cmd, start.sh  開発用の起動ファイル。配信物ではない
 pm-tools/            AI 開発ハーネスと PM の道具（任意）。製品の動作には使われない
 ```
 
-アプリとして動くのは `index.html`・`styles.css`・`src/` だけ。それ以外は開発と運用のためのファイルで、アプリは読み込まない。
+アプリとして動くのは `index.html`・`styles.css`・`src/`・`recommend/`（§9）だけ。それ以外は開発と運用のためのファイルで、アプリは読み込まない。
 
 - **ビルドなし・依存なし。** `index.html` をダブルクリックで開いても（file://）、GitHub Pages のサブパス（`/team-dev-workspace/`）でも動く。
 - **クラシックスクリプト**（`<script src="./src/xxx.js">` を `defer` で順に読む）。ES モジュール（`import`/`export`）は使わない（file:// で動かなくなるため）。
@@ -184,7 +185,8 @@ pm-tools/            AI 開発ハーネスと PM の道具（任意）。製品�
 - `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `document.write` / `eval` / `new Function` / `fetch` / `XMLHttpRequest` / 外部 URL（`http://` `https://`）を `src/` に書かない。
 - 外部ライブラリ・CDN・外部フォント・外部画像・アナリティクスを使わない。
 - `index.html` に Content-Security-Policy を `<meta>` で付ける:
-  `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'`
+  `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'`
+  （`connect-src` は、§9 の AI おすすめが Worker に送るためだけ。2027-01-02 に足した。ほかは初版のまま）
   → インライン `<script>`、`onclick=` 等の属性、`style=` 属性を使わない。
 - パスはすべて相対（`./src/app.js`）。先頭スラッシュ禁止。
 - ユーザー入力は `textContent`／`value` でだけ DOM に入れる。
@@ -341,3 +343,15 @@ pm-tools/            AI 開発ハーネスと PM の道具（任意）。製品�
 - 料理カード（`recipe-card`）ではないので、`data-testid="recipe-card"` を付けない。ボタンにしない（表示のみ）。
 - 文字は 16px 以上、コントラスト 4.5:1 以上（§6.4）。
 - 詳細は `tests/e2e/ui.e2e.mjs` の「assist panels」を参照。
+
+---
+
+## 9. AI 機能（検索アプリ本体とは別のファイル）
+
+- **AI チャット**（`chat.html`・`chat/`）: `docs/AI_CHAT.md`。
+- **検索ページの AI おすすめ**（`recommend/`）: `docs/AI_RECOMMEND.md`。検索ボタンを押したときだけ、Worker（`worker/`）の `POST /api/recommend` を 1 回呼び、Gemini の提案をカードで表示する。失敗したときは、この SPEC の従来の検索（§3）にそのまま切り替える。
+  - `index.html` は、CSP に `connect-src https://shokulink-api.ehj8464.workers.dev` を足し、`recommend/` の 4 ファイル（`config.js`・`recommend-core.js`・`recommend.js`・`recommend.css`）を読む。スクリプトの順は catalog → segment → search → planner → storage → `recommend/config.js` → `recommend/recommend-core.js` → `recommend/recommend.js` → app。
+  - `src/` には通信のコードを書かない（§5 のまま）。`src/app.js` は、送信のときに `window.RecommendAI`（`recommend.js` が作る）があれば、それを呼ぶだけ。
+  - §3 の検索の結果（`#results`）と、§6.2 の `data-testid` と文言は変えない。AI の表示は、別の領域（`#ai-region`）に出す。
+  - 画面側の停止スイッチ: ページの読み込み前に `window.__RECOMMEND_AI_DISABLED__ = true` があれば、`window.RecommendAI` を作らず、画面と動作は §1〜§8 のまま。既存のブラウザ試験（`tests/e2e/ui.e2e.mjs`）は、これを設定して従来の検索だけを確かめる。
+- どちらの機能も、Gemini を使うのは Worker だけ。鍵はブラウザにもリポジトリにもない。

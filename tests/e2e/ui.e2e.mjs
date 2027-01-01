@@ -20,7 +20,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const recipeById = new Map(contract.recipes.map((r) => [r.id, r]));
 const itemLabel = new Map(contract.items.map((i) => [i.id, i.label]));
 const genreLabel = new Map(contract.genres.map((g) => [g.id, g.label]));
-const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js'];
+const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
+  'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css'];
 const SEASONING_IDS = contract.items.filter((i) => i.type === 'seasoning').map((i) => i.id);
 const segmentSearchCases = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/segment-cases.json'), 'utf8')).search;
 const pmLexicon = new Map(JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/alias-cases.json'), 'utf8')).resolve
@@ -90,7 +91,8 @@ const call = (page, fn, ...args) => page.eval(`__e2e.${fn}(${args.map((a) => JSO
 
 async function openApp(browser, target, opts = {}) {
   const page = await browser.newPage({
-    origin: target.origin, allowFile: target.kind === 'file', viewport: opts.viewport, initScript: opts.initScript,
+    origin: target.origin, allowFile: target.kind === 'file', viewport: opts.viewport,
+    initScript: `window.__RECOMMEND_AI_DISABLED__ = true;\n${opts.initScript ?? ''}`,
   });
   await page.goto(target.url);
   await page.waitFor(`document.readyState === 'complete' && !!window.RecipeApp`, { message: 'app scripts loaded (window.RecipeApp)' });

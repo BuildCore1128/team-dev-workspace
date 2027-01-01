@@ -59,6 +59,7 @@ jobs:
         run: echo "E2E_BROWSER=$RUNNER_TEMP/recipe-e2e-chrome" >> "$GITHUB_ENV"
       - run: npm run e2e
       - run: npm run e2e:chat
+      - run: npm run e2e:recommend
 
   worker-e2e:
     runs-on: ubuntu-latest

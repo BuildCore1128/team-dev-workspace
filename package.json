@@ -16,7 +16,8 @@
     "worker:dev": "node scripts/worker-tool.mjs dev",
     "worker:deploy": "node scripts/worker-tool.mjs deploy",
     "worker:e2e": "node scripts/worker-e2e.mjs",
-    "e2e:chat": "node tests/e2e/chat.e2e.mjs"
+    "e2e:chat": "node tests/e2e/chat.e2e.mjs",
+    "e2e:recommend": "node tests/e2e/recommend.e2e.mjs"
   },
   "engines": {
     "node": ">=22.9"

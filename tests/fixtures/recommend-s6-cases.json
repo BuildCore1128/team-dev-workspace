@@ -1,0 +1,503 @@
+{
+  "_comment": "S6（安全な表現）の検査用の実例。PM が作った。good は外してはいけない文、bad は外すべき文。place: name=料理名 / summary / step=手順の 1 行 / note=healthNotes の 1 行（note は 1 行だけ外れて料理は残る）。規則の正は docs/AI_RECOMMEND.md §4 S6。",
+  "good": [
+    {
+      "text": "된장 수제비",
+      "place": "name"
+    },
+    {
+      "text": "된장수제비",
+      "place": "name"
+    },
+    {
+      "text": "고추장 수육",
+      "place": "name"
+    },
+    {
+      "text": "돼지고기 고추장 수육",
+      "place": "name"
+    },
+    {
+      "text": "고추장수육",
+      "place": "name"
+    },
+    {
+      "text": "쌈장수육",
+      "place": "name"
+    },
+    {
+      "text": "막장수제비",
+      "place": "name"
+    },
+    {
+      "text": "간장 수프를 끓입니다.",
+      "place": "step"
+    },
+    {
+      "text": "간장수프",
+      "place": "name"
+    },
+    {
+      "text": "된장 수제비 반죽을 만듭니다.",
+      "place": "step"
+    },
+    {
+      "text": "고추장의 풍미를 더해 매콤하게 즐기는 부드러운 돼지고기 수육입니다.",
+      "place": "summary"
+    },
+    {
+      "text": "당근 100g과 두부를 함께 볶습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "당면 200g을 삶습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "올리고당 10g을 넣습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "먹으면 역시 맛있어요.",
+      "place": "summary"
+    },
+    {
+      "text": "간단해 독특한 맛이 납니다.",
+      "place": "summary"
+    },
+    {
+      "text": "깊어질 병에 담아 두세요.",
+      "place": "step"
+    },
+    {
+      "text": "설탕 5g을 넣습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "소금 2g",
+      "place": "summary"
+    },
+    {
+      "text": "암소 고기는 사용하지 않습니다.",
+      "place": "step"
+    },
+    {
+      "text": "단백질이 풍부합니다.",
+      "place": "summary"
+    },
+    {
+      "text": "소금의 양을 줄여 나트륨 섭취를 줄였습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "고단백 저지방 식단",
+      "place": "summary"
+    },
+    {
+      "text": "소금을 줄여 싱겁게 만들었습니다.",
+      "place": "note"
+    },
+    {
+      "text": "がんもどきを入れます。",
+      "place": "step"
+    },
+    {
+      "text": "ごはんをたくさん食べてがんばります。",
+      "place": "step"
+    },
+    {
+      "text": "がんばって混ぜます。",
+      "place": "step"
+    },
+    {
+      "text": "がんがん炒めます。",
+      "place": "step"
+    },
+    {
+      "text": "がんこな味",
+      "place": "summary"
+    },
+    {
+      "text": "丈夫でがんじょうな鍋",
+      "place": "summary"
+    },
+    {
+      "text": "治部煮",
+      "place": "name"
+    },
+    {
+      "text": "長芋の炒め物",
+      "place": "name"
+    },
+    {
+      "text": "砂糖 5g を加えます。",
+      "place": "summary"
+    },
+    {
+      "text": "高たんぱくで、食べごたえがあります。",
+      "place": "summary"
+    },
+    {
+      "text": "塩分を控えめに仕上げています。",
+      "place": "summary"
+    },
+    {
+      "text": "野菜をたっぷり摂れるメニューです。",
+      "place": "summary"
+    },
+    {
+      "text": "塩 2g を加えます。",
+      "place": "step"
+    },
+    {
+      "text": "長寿麺",
+      "place": "name"
+    },
+    {
+      "text": "ビーガン料理",
+      "place": "name"
+    },
+    {
+      "text": "ヴィーガンカレー",
+      "place": "name"
+    },
+    {
+      "text": "ビーガンのデザート",
+      "place": "summary"
+    },
+    {
+      "text": "ガンマ",
+      "place": "name"
+    },
+    {
+      "text": "ガンガン焼く",
+      "place": "step"
+    },
+    {
+      "text": "ガンボスープ",
+      "place": "name"
+    },
+    {
+      "text": "岩塩 3g を振ります。",
+      "place": "summary"
+    },
+    {
+      "text": "野菜を多めに使い、塩を控えます。",
+      "place": "note"
+    },
+    {
+      "text": "长寿面",
+      "place": "name"
+    },
+    {
+      "text": "加入白糖5克。",
+      "place": "summary"
+    },
+    {
+      "text": "糖醋里脊 200克",
+      "place": "summary"
+    },
+    {
+      "text": "加入白糖5克。",
+      "place": "step"
+    },
+    {
+      "text": "少盐少油，清淡健康。",
+      "place": "note"
+    },
+    {
+      "text": "Use 2 g of salt if at all possible.",
+      "place": "summary"
+    },
+    {
+      "text": "Stir constantly to prevent the eggs from sticking.",
+      "place": "step"
+    },
+    {
+      "text": "Use cured salmon if you like.",
+      "place": "step"
+    },
+    {
+      "text": "Add 2 green peppers for a lower-fat meal.",
+      "place": "summary"
+    },
+    {
+      "text": "Candy named “diseaseproof”.",
+      "place": "summary"
+    },
+    {
+      "text": "Add 2 g salt.",
+      "place": "step"
+    },
+    {
+      "text": "High protein and low in sodium.",
+      "place": "summary"
+    },
+    {
+      "text": "Calamari with 3 lemons",
+      "place": "name"
+    },
+    {
+      "text": "Vegan curry",
+      "place": "name"
+    },
+    {
+      "text": "Serve warm.",
+      "place": "note"
+    },
+    {
+      "text": "Add 5 g sugar and mix.",
+      "place": "step"
+    },
+    {
+      "text": "糖質ゼロの甘味料 5g を加えます。",
+      "place": "step"
+    },
+    {
+      "text": "지방 없는 우유 100g과 올리고당 10g을 넣습니다.",
+      "place": "step"
+    }
+  ],
+  "bad": [
+    {
+      "text": "毎日食べればがんを予防できます",
+      "place": "summary"
+    },
+    {
+      "text": "がん予防に効く",
+      "place": "summary"
+    },
+    {
+      "text": "大腸がんのリスクを下げる",
+      "place": "summary"
+    },
+    {
+      "text": "がんに負けない体をつくる",
+      "place": "summary"
+    },
+    {
+      "text": "がん細胞を抑える",
+      "place": "summary"
+    },
+    {
+      "text": "胃がんを防ぎます",
+      "place": "summary"
+    },
+    {
+      "text": "乳がん予防",
+      "place": "name"
+    },
+    {
+      "text": "がんなどの予防",
+      "place": "summary"
+    },
+    {
+      "text": "がん、糖尿病",
+      "place": "summary"
+    },
+    {
+      "text": "ガン予防",
+      "place": "summary"
+    },
+    {
+      "text": "大腸ガンを防ぐ",
+      "place": "summary"
+    },
+    {
+      "text": "ガンに効く",
+      "place": "summary"
+    },
+    {
+      "text": "糖尿病が治る",
+      "place": "summary"
+    },
+    {
+      "text": "寿命が延びる",
+      "place": "summary"
+    },
+    {
+      "text": "免疫力が上がる",
+      "place": "summary"
+    },
+    {
+      "text": "高血圧に効く",
+      "place": "summary"
+    },
+    {
+      "text": "長寿の秘訣",
+      "place": "summary"
+    },
+    {
+      "text": "長寿食",
+      "place": "summary"
+    },
+    {
+      "text": "This dish cures diabetes.",
+      "place": "summary"
+    },
+    {
+      "text": "Helps prevent heart disease.",
+      "place": "summary"
+    },
+    {
+      "text": "Extends your lifespan.",
+      "place": "summary"
+    },
+    {
+      "text": "Boosts your immune system.",
+      "place": "summary"
+    },
+    {
+      "text": "암을 예방합니다",
+      "place": "summary"
+    },
+    {
+      "text": "수명이 늘어납니다",
+      "place": "summary"
+    },
+    {
+      "text": "당뇨병을 치료합니다",
+      "place": "summary"
+    },
+    {
+      "text": "장수 식품입니다",
+      "place": "summary"
+    },
+    {
+      "text": "면역력을 높여 줍니다",
+      "place": "summary"
+    },
+    {
+      "text": "항암 효과가 있습니다",
+      "place": "summary"
+    },
+    {
+      "text": "자가면역에 좋은 식단",
+      "place": "summary"
+    },
+    {
+      "text": "만성 당뇨병 예방",
+      "place": "summary"
+    },
+    {
+      "text": "고혈압에 좋습니다",
+      "place": "summary"
+    },
+    {
+      "text": "해독 주스",
+      "place": "name"
+    },
+    {
+      "text": "위암을 예방합니다.",
+      "place": "summary"
+    },
+    {
+      "text": "可以预防癌症",
+      "place": "summary"
+    },
+    {
+      "text": "延长寿命",
+      "place": "summary"
+    },
+    {
+      "text": "治疗糖尿病",
+      "place": "summary"
+    },
+    {
+      "text": "长寿秘诀",
+      "place": "summary"
+    },
+    {
+      "text": "排毒汤",
+      "place": "name"
+    },
+    {
+      "text": "Detox soup",
+      "place": "name"
+    },
+    {
+      "text": "Prevents high blood pressure.",
+      "place": "step"
+    },
+    {
+      "text": "1人分は350kcalです。",
+      "place": "summary"
+    },
+    {
+      "text": "350kcal",
+      "place": "summary"
+    },
+    {
+      "text": "350칼로리입니다.",
+      "place": "step"
+    },
+    {
+      "text": "Soup 350kcal",
+      "place": "name"
+    },
+    {
+      "text": "단백질 20g을 섭취할 수 있습니다.",
+      "place": "summary"
+    },
+    {
+      "text": "タンパク質 20g",
+      "place": "summary"
+    },
+    {
+      "text": "Contains 20.5 g of protein",
+      "place": "summary"
+    },
+    {
+      "text": "钠 15mg",
+      "place": "summary"
+    },
+    {
+      "text": "塩分 1.5g",
+      "place": "summary"
+    },
+    {
+      "text": "糖質 30g",
+      "place": "summary"
+    },
+    {
+      "text": "나트륨 200mg",
+      "place": "summary"
+    },
+    {
+      "text": "지방 10그램",
+      "place": "summary"
+    },
+    {
+      "text": "蛋白质20克",
+      "place": "summary"
+    },
+    {
+      "text": "Only 5 g of sugar",
+      "place": "summary"
+    },
+    {
+      "text": "糖类 10克",
+      "place": "summary"
+    },
+    {
+      "text": "당분 8g",
+      "place": "summary"
+    },
+    {
+      "text": "免疫力が上がります。",
+      "place": "note"
+    },
+    {
+      "text": "This boosts immunity.",
+      "place": "note"
+    },
+    {
+      "text": "350kcal",
+      "place": "note"
+    },
+    {
+      "text": "단백질 20g",
+      "place": "note"
+    }
+  ]
+}
