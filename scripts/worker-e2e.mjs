@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { writeSync } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -21,6 +22,9 @@ const visionModel = 'gemini-vision-e2e';
 const visionPath = `/v1beta/models/${visionModel}:generateContent`;
 const calls = [];
 const stop = new AbortController();
+const startedAt = performance.now();
+const deadlineMs = Number(process.env.WORKER_E2E_DEADLINE_MS ?? 540_000);
+let activeWorker;
 let passed = 0;
 let failed = 0;
 let redirectRequests = 0;
@@ -171,6 +175,23 @@ function ready(child, port) {
   });
 }
 
+function stopWorker(child) {
+  if (!child?.pid) return;
+  if (process.platform === 'win32') {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const result = spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore', windowsHide: true, timeout: 5000,
+    });
+    if (result.status !== 0) child.kill();
+  } else {
+    try {
+      process.kill(-child.pid, 'SIGKILL');
+    } catch (error) {
+      if (error.code !== 'ESRCH') throw error;
+    }
+  }
+}
+
 async function withWorker(temp, geminiPort, name, vars, verify, withKey = true, country = 'JP') {
   stop.signal.throwIfAborted();
   const directory = join(temp, name);
@@ -215,12 +236,17 @@ async function withWorker(temp, geminiPort, name, vars, verify, withKey = true, 
     GLOBAL_DAILY_LIMIT: 100,
     ...vars,
   };
+  stop.signal.throwIfAborted();
   const child = spawnWrangler([
     'dev', '--config', WORKER_CONFIG, '--port', String(port), '--ip', host,
     '--persist-to', join(directory, 'storage'), '--env-file', envFile,
     ...Object.entries(settings).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
   ], { env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
-  const closed = new Promise(resolve => child.once('close', resolve));
+  activeWorker = child;
+  const closed = new Promise(resolve => child.once('close', () => {
+    if (activeWorker === child) activeWorker = undefined;
+    resolve(true);
+  }));
   try {
     await ready(child, port);
     const request = (path, options) => fetch(`http://${host}:${port}${path}`, {
@@ -233,24 +259,28 @@ async function withWorker(temp, geminiPort, name, vars, verify, withKey = true, 
     });
     await verify(request, post);
   } finally {
-    if (child.pid) {
-      if (process.platform === 'win32') {
-        const result = spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
-        if (result.status !== 0 && child.exitCode === null) child.kill();
-      } else {
-        try {
-          process.kill(-child.pid, 'SIGKILL');
-        } catch (error) {
-          if (error.code !== 'ESRCH') throw error;
-        }
+    stopWorker(child);
+    let closeTimer;
+    try {
+      const didClose = await Promise.race([closed, new Promise(resolve => {
+        closeTimer = setTimeout(resolve, 30_000, false);
+      })]);
+      if (!didClose) {
+        failed++;
+        console.error('Wrangler の終了を待ち切れませんでした。');
+        child.stdout.destroy();
+        child.stderr.destroy();
+        child.unref();
       }
+    } finally {
+      clearTimeout(closeTimer);
     }
-    await closed;
   }
 }
 
 async function check(name, verify) {
   stop.signal.throwIfAborted();
+  console.log(`[worker:e2e] ${name} 経過 ${Math.floor((performance.now() - startedAt) / 1000)}s`);
   try {
     await verify();
     passed++;
@@ -584,6 +614,22 @@ async function run(temp, port) {
 const interrupt = () => stop.abort();
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
+let deadlineShutdown;
+const deadline = setTimeout(() => {
+  stop.abort();
+  deadlineShutdown = delay(15_000).then(() => {
+    try {
+      stopWorker(activeWorker);
+    } finally {
+      failed++;
+      try {
+        writeSync(2, '全体の期限（9 分）を過ぎました。\n');
+      } finally {
+        process.exit(1);
+      }
+    }
+  });
+}, deadlineMs > 0 && deadlineMs <= 2 ** 31 - 1 ? deadlineMs : 540_000);
 let temp;
 try {
   const tempRoot = await realpath(tmpdir());
@@ -601,6 +647,8 @@ try {
     ? ` ${error.message}` : /^[A-Z_]+$/.test(error.code ?? '') ? ` (${error.code})` : '';
   console.log(`FAIL workerd の検査を完了できませんでした。${detail}`);
 } finally {
+  clearTimeout(deadline);
+  await deadlineShutdown;
   process.off('SIGINT', interrupt);
   process.off('SIGTERM', interrupt);
 }
