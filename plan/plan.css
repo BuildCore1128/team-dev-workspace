@@ -1,0 +1,83 @@
+#plan-view {
+  display: grid;
+  gap: 14px;
+}
+
+#plan-view fieldset, #plan-view h4 {
+  margin: 0;
+}
+
+#plan-view input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.plan-servings-field, [data-testid="plan-picker"], [data-testid="plan-shopping"] {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+#plan-view input[type="text"] {
+  width: min(100%, 8rem);
+}
+
+#plan-days, #plan-view ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#plan-days > li {
+  display: grid;
+  gap: 8px;
+}
+
+[data-testid="plan-slot"], [data-testid="plan-ingredient"], [data-testid="plan-shopping-item"] {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+[data-testid="plan-picker"] {
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+[data-testid="plan-picker"] li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+[data-testid="plan-slot-conflict"], [data-testid="plan-unknown-recipe"], [data-testid="plan-pick-blocked"] {
+  color: var(--muted);
+}
+
+#plan-evaluation ul {
+  margin-top: 8px;
+}
+
+#plan-shopping-text {
+  width: 100%;
+  min-height: 6rem;
+  padding: 8px;
+  border: 1px solid #81745f;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  resize: vertical;
+}
+
+#plan-copy-status:empty {
+  position: absolute;
+}

@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./pantry/pantry.css">
   <link rel="stylesheet" href="./photo/photo.css">
   <link rel="stylesheet" href="./profile/profile.css">
+  <link rel="stylesheet" href="./plan/plan.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
@@ -28,6 +29,9 @@
   <script src="./profile/profile-core.js" defer></script>
   <script src="./profile/profile-ui-core.js" defer></script>
   <script src="./profile/profile.js" defer></script>
+  <script src="./plan/plan-core.js" defer></script>
+  <script src="./plan/plan-ui-core.js" defer></script>
+  <script src="./plan/plan.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -79,6 +83,7 @@
         <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
         <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
         <button type="button" id="open-profile" data-testid="open-profile">食事の条件を設定する</button>
+        <button type="button" id="open-plan" data-testid="open-plan">食事を計画する</button>
         <button type="button" id="open-photo" data-testid="open-photo" hidden>写真から食材を読み取る</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
@@ -205,6 +210,52 @@
         </div>
       </form>
       <p class="notice" id="profile-storage-warning" data-testid="profile-storage-warning" role="status" hidden></p>
+    </section>
+
+    <section class="panel" id="plan-view" data-testid="plan-view" aria-labelledby="plan-title" hidden>
+      <h2 id="plan-title" tabindex="-1">食事の計画</h2>
+      <fieldset>
+        <legend>期間</legend>
+        <div class="choices">
+          <label><input type="radio" name="plan-period" id="plan-days-1" data-testid="plan-days-1" value="1" checked>1 日</label>
+          <label><input type="radio" name="plan-period" id="plan-days-7" data-testid="plan-days-7" value="7">7 日</label>
+        </div>
+        <p id="plan-hidden-note" data-testid="plan-hidden-note" hidden>2 日目以降の計画は、7 日に戻すと見られます。</p>
+      </fieldset>
+      <div class="plan-servings-field">
+        <label for="plan-servings">人数（1〜10）</label>
+        <input type="text" inputmode="numeric" id="plan-servings" data-testid="plan-servings" aria-describedby="plan-servings-error">
+        <p class="notice" id="plan-servings-error" data-testid="plan-servings-error" role="alert" hidden></p>
+      </div>
+      <ol id="plan-days" data-testid="plan-days"></ol>
+      <div class="actions">
+        <button type="button" class="primary" id="plan-suggest" data-testid="plan-suggest">自動で提案する</button>
+        <button type="button" id="plan-clear-all" data-testid="plan-clear-all" aria-describedby="plan-clear-all-note">計画をすべてはずす</button>
+      </div>
+      <p id="plan-clear-all-note" data-testid="plan-clear-all-note">押すと、すべての枠の料理がはずれます。</p>
+      <div class="notice" id="plan-suggest-confirm" data-testid="plan-suggest-confirm" hidden>
+        <p id="plan-suggest-confirm-text">今の計画を、提案で置き換えます。</p>
+        <div class="actions">
+          <button type="button" id="plan-suggest-apply" data-testid="plan-suggest-apply" aria-describedby="plan-suggest-confirm-text">置き換える</button>
+          <button type="button" id="plan-suggest-cancel" data-testid="plan-suggest-cancel" aria-describedby="plan-suggest-confirm-text">やめる</button>
+        </div>
+      </div>
+      <p class="notice" id="plan-suggest-none" data-testid="plan-suggest-none" role="status" hidden>条件に合う料理が見つかりませんでした。</p>
+      <p class="notice" id="plan-suggest-note" data-testid="plan-suggest-note" role="status" hidden>在庫と条件から、決まった規則で作った一つの案です。栄養の釣り合いは見ていません。好きなように入れ替えてください。</p>
+      <div id="plan-evaluation" data-testid="plan-evaluation" aria-live="polite"></div>
+      <section data-testid="plan-shopping" aria-labelledby="plan-shopping-title">
+        <h3 id="plan-shopping-title">買い足しの一覧</h3>
+        <ul id="plan-shopping-list" data-testid="plan-shopping-list" hidden></ul>
+        <p id="plan-shopping-empty" data-testid="plan-shopping-empty" hidden></p>
+        <button type="button" id="plan-shopping-copy" data-testid="plan-shopping-copy" hidden>買い物メモをコピーする</button>
+        <p id="plan-copy-status" role="status"></p>
+        <textarea readonly id="plan-shopping-text" data-testid="plan-shopping-text" aria-label="買い物メモ" hidden></textarea>
+      </section>
+      <div class="actions">
+        <button type="button" id="plan-to-pantry" data-testid="plan-to-pantry">食材を管理する</button>
+        <button type="button" id="plan-back" data-testid="plan-back">もどる</button>
+      </div>
+      <p class="notice" id="plan-storage-warning" data-testid="plan-storage-warning" role="status" hidden></p>
     </section>
 
     <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>

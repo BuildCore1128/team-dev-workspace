@@ -22,11 +22,12 @@ test('photo keeps the CSP meta content byte for byte', () => {
 
 test('photo loads relative deferred scripts after pantry and before app', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.deepEqual(scripts.slice(-8).map(([, attrs]) => attrs.match(/\bsrc="([^"]+)"/)?.[1]), [
+  assert.deepEqual(scripts.slice(-11).map(([, attrs]) => attrs.match(/\bsrc="([^"]+)"/)?.[1]), [
     './pantry/pantry-core.js', './pantry/pantry.js', './photo/photo-core.js', './photo/photo.js',
-    './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js', './src/app.js',
+    './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js',
+    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js', './src/app.js',
   ]);
-  for (const [, attrs, body] of scripts.slice(-6, -4)) {
+  for (const [, attrs, body] of scripts.slice(-9, -7)) {
     assert.match(attrs, /\sdefer(?:\s|$)/i);
     assert.doesNotMatch(attrs, /\btype\s*=\s*["']?module\b/i);
     assert.equal(body.trim(), '');

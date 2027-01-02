@@ -19,6 +19,7 @@ const files = new Set([
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
   'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
   'profile/profile-core.js', 'profile/profile-ui-core.js', 'profile/profile.js', 'profile/profile.css',
+  'plan/plan-core.js', 'plan/plan-ui-core.js', 'plan/plan.js', 'plan/plan.css',
 ]);
 
 function relativeFile(pathname) {
