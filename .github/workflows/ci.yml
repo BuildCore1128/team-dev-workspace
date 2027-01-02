@@ -31,6 +31,7 @@ jobs:
       - run: node --version
       - run: npm --version
       - run: npm test
+      - run: npm run test:guard-process
       - run: node pm-tools/harness/selftest/unit.mjs
 
   e2e:

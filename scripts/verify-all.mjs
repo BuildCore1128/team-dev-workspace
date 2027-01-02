@@ -4,6 +4,7 @@ import { runGuarded } from './guard.mjs';
 const scripts = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
 const tests = [
   ['test', 300, 120],
+  ['test:guard-process', 120, 60],
   ['e2e', 600, 180],
   ['e2e:chat', 300, 120],
   ['e2e:recommend', 300, 120],
