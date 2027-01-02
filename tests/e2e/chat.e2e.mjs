@@ -354,6 +354,16 @@ scenario('new conversation clears the display and discards history', async (page
 
 scenario('360px layout has readable type, contrast, labels, live roles and keyboard focus', async (page, mock) => {
   await page.key('Tab');
+  assert.equal((await call(page, 'active')).testid, 'ui-lang');
+  assert.equal(await page.eval(`(() => {
+    const css = getComputedStyle(document.activeElement);
+    return parseFloat(css.outlineWidth) > 0 && css.outlineStyle !== 'none' && css.outlineColor !== 'rgba(0, 0, 0, 0)';
+  })()`), true);
+  assert.equal(await page.eval(`(() => {
+    const select = document.activeElement;
+    return parseFloat(getComputedStyle(select).fontSize) >= 16 && select.getBoundingClientRect().height >= 44;
+  })()`), true);
+  await page.key('Tab');
   assert.equal((await call(page, 'active')).testid, 'back-to-search');
   assert.equal(await page.eval(`(() => {
     const css = getComputedStyle(document.activeElement);
