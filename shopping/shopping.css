@@ -1,0 +1,77 @@
+#shopping-form, .shopping-amount > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+#shopping-form label, #shopping-count {
+  font-weight: 700;
+}
+
+.shopping-amount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#shopping-count {
+  margin-top: 18px;
+}
+
+#shopping-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#shopping-list li {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+#shopping-list li[data-checked="true"] {
+  background: var(--linen);
+}
+
+#shopping-list .actions {
+  margin-top: 8px;
+}
+
+.shopping-bought-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#shopping-view input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+}
+
+#shopping-text {
+  width: 100%;
+  min-height: 6rem;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #81745f;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  resize: vertical;
+}
+
+#shopping-view [hidden] {
+  display: none;
+}
+
+#shopping-view :focus, #open-shopping:focus {
+  outline-color: #855321;
+}

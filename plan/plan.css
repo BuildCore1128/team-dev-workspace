@@ -93,3 +93,8 @@
 #plan-copy-status:empty {
   position: absolute;
 }
+
+#plan-shopping-save-status:empty {
+  position: absolute;
+  visibility: hidden;
+}

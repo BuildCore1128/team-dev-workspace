@@ -24,7 +24,8 @@
     "e2e:pantry": "node tests/e2e/pantry.e2e.mjs",
     "e2e:profile": "node tests/e2e/profile.e2e.mjs",
     "e2e:plan": "node tests/e2e/plan.e2e.mjs",
-    "e2e:detail": "node tests/e2e/detail.e2e.mjs"
+    "e2e:detail": "node tests/e2e/detail.e2e.mjs",
+    "e2e:shopping": "node tests/e2e/shopping.e2e.mjs"
   },
   "engines": {
     "node": ">=22.9"

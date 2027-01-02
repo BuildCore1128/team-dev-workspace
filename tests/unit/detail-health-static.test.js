@@ -18,7 +18,8 @@ test('only the index loads the three detail files and both calculation scripts, 
   assert.ok(entries.every((entry) => entry.isFile()));
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)];
   const expected = [
-    './plan/plan.js', './nutrition/nutrition-core.js', './substitute/substitute-core.js',
+    './plan/plan.js', './shopping/shopping-core.js', './shopping/shopping.js',
+    './nutrition/nutrition-core.js', './substitute/substitute-core.js',
     './detail/detail-health-core.js', './detail/detail-health.js', './src/app.js',
   ];
   const plan = scripts.findIndex(([, src]) => src === expected[0]);
@@ -27,7 +28,7 @@ test('only the index loads the three detail files and both calculation scripts, 
   for (const [tag] of scripts.slice(plan)) assert.match(tag, /\sdefer(?:\s|>)/i);
   const stylesheetPaths = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)]
     .map(([, href]) => href);
-  assert.deepEqual(stylesheetPaths.slice(-2), ['./plan/plan.css', './detail/detail-health.css']);
+  assert.deepEqual(stylesheetPaths.slice(-3), ['./plan/plan.css', './shopping/shopping.css', './detail/detail-health.css']);
   for (const page of globSync('**/*.html', { cwd: root })) {
     if (page === 'index.html') continue;
     assert.doesNotMatch(read(page), allAssets, page);

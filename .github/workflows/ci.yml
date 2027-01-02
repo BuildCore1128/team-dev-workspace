@@ -65,6 +65,7 @@ jobs:
       - run: npm run e2e:profile
       - run: npm run e2e:plan
       - run: npm run e2e:detail
+      - run: npm run e2e:shopping
 
   worker-e2e:
     runs-on: ubuntu-latest
