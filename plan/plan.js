@@ -23,6 +23,8 @@
   const copyButton = byId('plan-shopping-copy');
   const copyStatus = byId('plan-copy-status');
   const copyField = byId('plan-shopping-text');
+  const saveButton = byId('plan-shopping-save');
+  const saveStatus = byId('plan-shopping-save-status');
   const suggestButton = byId('plan-suggest');
   const confirmation = byId('plan-suggest-confirm');
   const suggestCancel = byId('plan-suggest-cancel');
@@ -32,6 +34,7 @@
   let days = 1;
   let picker;
   let memo = '';
+  let shoppingRows = [];
   let copyRequest = 0;
 
   function element(tag, testId, text = '') {
@@ -257,6 +260,9 @@
 
   function renderShopping(result) {
     const list = shoppingList(result);
+    shoppingRows = list;
+    saveButton.hidden = !list.some(({ reason }) => reason === 'missing' || reason === 'short');
+    saveStatus.textContent = '';
     shopping.replaceChildren(...list.map((item) => {
       const row = element('li', 'plan-shopping-item', shoppingLine(item));
       row.dataset.reason = item.reason;
@@ -376,5 +382,14 @@
   byId('plan-suggest-apply').addEventListener('click', applySuggestion);
   byId('plan-clear-all').addEventListener('click', () => save(emptyPlan()));
   copyButton.addEventListener('click', copyShopping);
+  saveButton.addEventListener('click', () => {
+    try {
+      const { message } = window.ShoppingUI.addFromPlan(shoppingRows);
+      saveStatus.replaceChildren(...message.map((line) => element('p', null, line)));
+    } catch {
+      saveStatus.replaceChildren(element('p', null, saveStatus.dataset.failureMessage));
+    }
+  });
+  byId('plan-shopping-open').addEventListener('click', () => window.ShoppingUI?.open('plan'));
   window.PlanUI = { open };
 }());

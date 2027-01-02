@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./photo/photo.css">
   <link rel="stylesheet" href="./profile/profile.css">
   <link rel="stylesheet" href="./plan/plan.css">
+  <link rel="stylesheet" href="./shopping/shopping.css">
   <link rel="stylesheet" href="./detail/detail-health.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
@@ -33,6 +34,8 @@
   <script src="./plan/plan-core.js" defer></script>
   <script src="./plan/plan-ui-core.js" defer></script>
   <script src="./plan/plan.js" defer></script>
+  <script src="./shopping/shopping-core.js" defer></script>
+  <script src="./shopping/shopping.js" defer></script>
   <script src="./nutrition/nutrition-core.js" defer></script>
   <script src="./substitute/substitute-core.js" defer></script>
   <script src="./detail/detail-health-core.js" defer></script>
@@ -89,6 +92,7 @@
         <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
         <button type="button" id="open-profile" data-testid="open-profile">食事の条件を設定する</button>
         <button type="button" id="open-plan" data-testid="open-plan">食事を計画する</button>
+        <button type="button" id="open-shopping" data-testid="open-shopping">買い物リスト</button>
         <button type="button" id="open-photo" data-testid="open-photo" hidden>写真から食材を読み取る</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
@@ -248,11 +252,14 @@
       <p class="notice" id="plan-suggest-none" data-testid="plan-suggest-none" role="status" hidden>条件に合う料理が見つかりませんでした。</p>
       <p class="notice" id="plan-suggest-note" data-testid="plan-suggest-note" role="status" hidden>在庫と条件から、決まった規則で作った一つの案です。栄養の釣り合いは見ていません。好きなように入れ替えてください。</p>
       <div id="plan-evaluation" data-testid="plan-evaluation" aria-live="polite"></div>
-      <section data-testid="plan-shopping" aria-labelledby="plan-shopping-title">
+      <section id="plan-shopping" data-testid="plan-shopping" aria-labelledby="plan-shopping-title">
         <h3 id="plan-shopping-title">買い足しの一覧</h3>
         <ul id="plan-shopping-list" data-testid="plan-shopping-list" hidden></ul>
         <p id="plan-shopping-empty" data-testid="plan-shopping-empty" hidden></p>
         <button type="button" id="plan-shopping-copy" data-testid="plan-shopping-copy" hidden>買い物メモをコピーする</button>
+        <button type="button" id="plan-shopping-save" data-testid="plan-shopping-save" hidden>買い物リストに入れる</button>
+        <button type="button" id="plan-shopping-open" data-testid="plan-shopping-open">買い物リストを見る</button>
+        <div id="plan-shopping-save-status" data-testid="plan-shopping-save-status" role="status" data-failure-message="買い物リストに入れられませんでした。"></div>
         <p id="plan-copy-status" role="status"></p>
         <textarea readonly id="plan-shopping-text" data-testid="plan-shopping-text" aria-label="買い物メモ" hidden></textarea>
       </section>
@@ -261,6 +268,56 @@
         <button type="button" id="plan-back" data-testid="plan-back">もどる</button>
       </div>
       <p class="notice" id="plan-storage-warning" data-testid="plan-storage-warning" role="status" hidden></p>
+    </section>
+
+    <section class="panel" id="shopping-view" data-testid="shopping-view" aria-labelledby="shopping-title" hidden>
+      <h2 id="shopping-title" tabindex="-1">買い物リスト</h2>
+      <p data-testid="shopping-note">この買い物リストは、この端末の中だけに保存されます。食事の計画を変えても、自動では変わりません。買った印をつけても、食材の管理（在庫）は変わりません。</p>
+      <form id="shopping-form" data-testid="shopping-form" autocomplete="off">
+        <label for="shopping-name">買うものの名前</label>
+        <input type="text" id="shopping-name" data-testid="shopping-name">
+        <div class="shopping-amount">
+          <div>
+            <label for="shopping-quantity">量（省略できます）</label>
+            <input type="text" id="shopping-quantity" data-testid="shopping-quantity" inputmode="decimal">
+          </div>
+          <div>
+            <label for="shopping-unit">単位</label>
+            <input type="text" id="shopping-unit" data-testid="shopping-unit" list="shopping-units">
+            <datalist id="shopping-units">
+              <option value="g"></option>
+              <option value="kg"></option>
+              <option value="ml"></option>
+              <option value="L"></option>
+              <option value="個"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" id="shopping-submit" data-testid="shopping-submit">追加する</button>
+          <button type="button" id="shopping-cancel-edit" data-testid="shopping-cancel-edit" hidden>やめる</button>
+        </div>
+        <p class="notice" role="alert" id="shopping-error" data-testid="shopping-error" hidden></p>
+      </form>
+      <p class="notice" role="status" id="shopping-storage-warning" data-testid="shopping-storage-warning" hidden></p>
+      <p role="status" id="shopping-count" data-testid="shopping-count">0品</p>
+      <p id="shopping-empty" data-testid="shopping-empty">まだ何も入っていません。食事の計画の「買い物リストに入れる」か、上のフォームから追加してください。</p>
+      <ul id="shopping-list" data-testid="shopping-list"></ul>
+      <div class="actions">
+        <button type="button" id="shopping-copy" data-testid="shopping-copy" hidden>買い物メモをコピーする</button>
+        <button type="button" id="shopping-clear-bought" data-testid="shopping-clear-bought" hidden>買ったものをリストから消す</button>
+        <div id="shopping-clear-prompt" hidden>
+          <p id="shopping-clear-message"></p>
+          <div class="actions">
+            <button type="button" id="shopping-clear-bought-confirm" data-testid="shopping-clear-bought-confirm" aria-describedby="shopping-clear-message">消す</button>
+            <button type="button" id="shopping-clear-bought-cancel" data-testid="shopping-clear-bought-cancel">やめる</button>
+          </div>
+        </div>
+        <button type="button" id="shopping-to-pantry" data-testid="shopping-to-pantry">食材を管理する</button>
+        <button type="button" id="shopping-back" data-testid="shopping-back">もどる</button>
+      </div>
+      <p role="status" id="shopping-copy-status" data-testid="shopping-copy-status"></p>
+      <textarea readonly id="shopping-text" data-testid="shopping-text" aria-label="買い物メモ" hidden></textarea>
     </section>
 
     <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>
