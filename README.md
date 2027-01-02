@@ -94,7 +94,7 @@ npm start        # 開発サーバーを http://127.0.0.1:8080/ で起動（止�
 ## チームで開発するには
 
 - 開発の決まり（ブランチ、コミット、Pull Request、レビュー）は [`CONTRIBUTING.md`](CONTRIBUTING.md)。
-- 新しい PC や新しい Claude セッションで、これまでの経緯と続きの作業を知るには [`HANDOVER.md`](HANDOVER.md)。
+- 新しい PC や新しい Claude セッションで、これまでの経緯と続きの作業を知るには、まず [`docs/HANDOVER.md`](docs/HANDOVER.md)（最新の引き継ぎ。基準 `integration/p7`）、次に [`HANDOVER.md`](HANDOVER.md)（体制・セットアップ・鍵と認証）。実装の状態は [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md)。
 - Claude と Codex による開発の仕組み（任意）は [`pm-tools/README.md`](pm-tools/README.md)。**アプリの実行にも、上のテストにも必要ありません。**
 - `main` は保護されています。Pull Request を出し、Merge はリポジトリ管理者が行います。
 

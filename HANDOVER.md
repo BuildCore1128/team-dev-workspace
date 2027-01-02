@@ -1,5 +1,7 @@
 # HANDOVER — 新しい PC・新しい Claude セッションで、ここから続けるための引き継ぎ
 
+> **最新の引き継ぎは [`docs/HANDOVER.md`](docs/HANDOVER.md)（2027-01-02、基準 `integration/p7` の `810c642`）。まず、そちらを読む。** この文書（ルートの `HANDOVER.md`）は、`main` の `5e93bfb` の時点の記録で、**§1・§5〜§8（体制・セットアップ・Claude セッションの始め方・鍵と認証・決定の記録）は今も有効**。**§2〜§4 の「今の状態」「直前の経緯」「優先順位」は古い**（PR #14・#15 のあとに、写真認識・条件・食事計画・栄養・買い物リスト・言語切り替えなどが `integration/p7` に入っている）。食い違うときは、`docs/HANDOVER.md` と `docs/DEVELOPMENT_STATUS.md` を正とする。
+
 最終更新: 2027-01-02（JST）／ 基準: `main` の `5e93bfb`（PR #11・#12・#13 はすべて CEO が Merge 済み）。検索ページの AI おすすめ（ブランチ `feature/ai-recommend-v1`）は、CEO の Merge 待ち
 
 この文書は **まず読む 1 枚** です。新しい Claude / Codex のセッションは、先にこれを読み、次に `docs/PROGRESS.md`（決定事項・受け入れの記録）、`docs/SPEC.md`（仕様）の順に読んでください。AI を使わない人は、`README.md` と `CONTRIBUTING.md` だけで開発できます。
