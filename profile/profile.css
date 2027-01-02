@@ -1,0 +1,42 @@
+#profile-form {
+  display: grid;
+  gap: 18px;
+}
+
+#profile-form fieldset, .profile-field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+#profile-form label[for] {
+  font-weight: 700;
+}
+
+.profile-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+#profile-avoid-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#profile-avoid-list:empty {
+  display: none;
+}
+
+#profile-avoid-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

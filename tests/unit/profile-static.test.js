@@ -8,12 +8,13 @@ const { runInNewContext } = require('node:vm');
 const { root, read } = require('../helpers/load.js');
 const core = read('profile/profile-core.js');
 
-test('PF-S01 ships one profile file and loads it on no public page', () => {
+test('PF-S01 ships exactly four profile files and loads them only on the index page', () => {
   const files = readdirSync(join(root, 'profile'), { withFileTypes: true });
-  assert.deepEqual(files.map(({ name }) => name), ['profile-core.js']);
-  assert.ok(files[0].isFile());
+  assert.deepEqual(files.map(({ name }) => name).sort(), ['profile-core.js', 'profile-ui-core.js', 'profile.css', 'profile.js']);
+  assert.ok(files.every((entry) => entry.isFile()));
   for (const page of readdirSync(root).filter((name) => name.endsWith('.html'))) {
-    assert.doesNotMatch(read(page), /profile-core\.js/i, page);
+    if (page === 'index.html') continue;
+    assert.doesNotMatch(read(page), /\bprofile(?:[\\/]|(?:-core|-ui-core)?\.js\b|\.css\b)/i, page);
   }
 });
 

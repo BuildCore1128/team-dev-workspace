@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..', '..');
 const read = file => readFileSync(path.join(root, file), 'utf8');
 const workflow = read('.github/workflows/pages.yml').replace(/\r\n/g, '\n');
 const publicFiles = ['index.html', 'styles.css', 'chat.html'];
-const publicDirectories = ['src', 'chat', 'recommend', 'pantry', 'photo'];
+const publicDirectories = ['src', 'chat', 'recommend', 'pantry', 'photo', 'profile'];
 
 test('Pages deploys only on main pushes and manual dispatch', () => {
   const triggers = workflow.match(/^on:\n([\s\S]*?)(?=^\S)/m)?.[1].trimEnd();

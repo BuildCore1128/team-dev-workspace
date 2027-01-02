@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./recommend/recommend.css">
   <link rel="stylesheet" href="./pantry/pantry.css">
   <link rel="stylesheet" href="./photo/photo.css">
+  <link rel="stylesheet" href="./profile/profile.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
@@ -24,6 +25,9 @@
   <script src="./pantry/pantry.js" defer></script>
   <script src="./photo/photo-core.js" defer></script>
   <script src="./photo/photo.js" defer></script>
+  <script src="./profile/profile-core.js" defer></script>
+  <script src="./profile/profile-ui-core.js" defer></script>
+  <script src="./profile/profile.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -70,9 +74,11 @@
         <div data-testid="settings-summary">
           <p id="genre-summary"></p>
           <p id="seasoning-summary"></p>
+          <p id="profile-summary" data-testid="profile-summary"></p>
         </div>
         <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
         <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
+        <button type="button" id="open-profile" data-testid="open-profile">食事の条件を設定する</button>
         <button type="button" id="open-photo" data-testid="open-photo" hidden>写真から食材を読み取る</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
@@ -152,6 +158,53 @@
         <button type="button" id="photo-to-search" data-testid="photo-to-search" hidden>この食材で料理を探す</button>
         <button type="button" id="photo-back" data-testid="photo-back">もどる</button>
       </div>
+    </section>
+
+    <section class="panel" id="profile-view" data-testid="profile-view" aria-labelledby="profile-title" hidden>
+      <h2 id="profile-title" tabindex="-1">食事の条件</h2>
+      <form id="profile-form" autocomplete="off">
+        <fieldset aria-describedby="profile-allergen-note profile-allergen-limit-note">
+          <legend>アレルギー・食べられない食材</legend>
+          <div class="choices" id="profile-allergens"></div>
+          <p class="notice" id="profile-allergen-note" data-testid="profile-allergen-note">チェックした食材の名前が使われている料理は、表示しません。加工品の原材料や、言い換えの名前は、見つけられないことがあります。必ず、食品の原材料の表示を確認してください。</p>
+          <p id="profile-allergen-limit-note" data-testid="profile-allergen-limit-note">えび・かに・そば・落花生・くるみなどは、まだ選べません。下の「避けたい食材」に名前を入れると、同じ名前の材料を避けます（言い換えは見つけられません）。</p>
+        </fieldset>
+        <fieldset>
+          <legend>避けたい食材</legend>
+          <label for="profile-avoid-input">避けたい食材の名前</label>
+          <div class="profile-add">
+            <input type="text" id="profile-avoid-input" data-testid="profile-avoid-input" aria-describedby="profile-avoid-error">
+            <button type="button" id="profile-avoid-add" data-testid="profile-avoid-add">追加</button>
+          </div>
+          <p class="notice" id="profile-avoid-error" role="alert" data-testid="profile-avoid-error" hidden></p>
+          <ul id="profile-avoid-list" data-testid="profile-avoid-list"></ul>
+          <p id="profile-avoid-count" data-testid="profile-avoid-count" role="status">0 / 30</p>
+        </fieldset>
+        <fieldset aria-describedby="profile-goal-note profile-goal-error">
+          <legend>健康の目標（4 つまで）</legend>
+          <div class="choices" id="profile-goals"></div>
+          <p class="notice" id="profile-goal-error" role="alert" data-testid="profile-goal-error" hidden></p>
+          <p id="profile-goal-note" data-testid="profile-goal-note">穏やかな方向の目安です。医療上の助言ではありません。</p>
+        </fieldset>
+        <div class="profile-field">
+          <label for="profile-servings">人数（1〜10。空なら指定なし）</label>
+          <input type="text" inputmode="numeric" id="profile-servings" data-testid="profile-servings"
+            aria-describedby="profile-servings-error">
+          <p class="notice" id="profile-servings-error" role="alert" data-testid="profile-servings-error" hidden></p>
+        </div>
+        <div class="profile-field">
+          <label for="profile-minutes">調理時間の上限（分。5〜180。空なら指定なし）</label>
+          <input type="text" inputmode="numeric" id="profile-minutes" data-testid="profile-minutes"
+            aria-describedby="profile-minutes-error">
+          <p class="notice" id="profile-minutes-error" role="alert" data-testid="profile-minutes-error" hidden></p>
+        </div>
+        <div class="actions">
+          <button type="submit" class="primary" data-testid="profile-save">保存する</button>
+          <button type="button" id="profile-back" data-testid="profile-back">保存せずにもどる</button>
+          <button type="button" id="profile-clear" data-testid="profile-clear">入力をすべて空にする</button>
+        </div>
+      </form>
+      <p class="notice" id="profile-storage-warning" data-testid="profile-storage-warning" role="status" hidden></p>
     </section>
 
     <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>

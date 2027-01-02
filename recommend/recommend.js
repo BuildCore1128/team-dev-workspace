@@ -81,7 +81,33 @@
     if (data.status === 'off_topic') {
       region.append(notice('ai-off-topic', '料理や食材について入力してください。'));
     } else {
-      region.append(understoodConditions(data.understood), ...data.recipes.map((recipe) => recipeCard(recipe, data.language)),
+      const profile = window.ProfileUI?.getProfile();
+      const profileCore = window.ProfileUICore;
+      const filtering = profile && (profile.allergens.length || profile.avoid.length);
+      if (filtering) region.prepend(notice('profile-filter-note', profileCore.FILTER_NOTE));
+      region.append(understoodConditions(data.understood));
+      let shown = 0;
+      for (const recipe of data.recipes) {
+        if (filtering) {
+          const { blocked, reasons } = profileCore.screenNames(profile, recipe.ingredients.map(({ name }) => name));
+          if (blocked) {
+            region.append(notice('profile-blocked-ai', `「${recipe.name}」は、あなたの条件（${reasons.join('・')}）に合わない材料を使うため、表示しませんでした。`));
+            continue;
+          }
+        }
+        const card = recipeCard(recipe, data.language);
+        if (profile && profileCore.exceedsTime(profile, recipe.minutes)) {
+          const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+          badge.className = 'badge';
+          card.querySelector('[data-testid="ai-recipe-meta"]').append(' ', badge);
+        }
+        region.append(card);
+        shown += 1;
+      }
+      if (shown === 0) {
+        region.append(notice('profile-no-ai', '条件に合うおすすめがありませんでした。別の言い方でお試しください。'));
+      }
+      region.append(
         notice('ai-safety-note', 'AI の提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。'),
         element('p', 'ai-remaining', `今日あと ${data.usage.dailyRemaining} 回（AI 検索とチャットの合計）`));
     }

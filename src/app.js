@@ -2,7 +2,7 @@
   'use strict';
 
   const {
-    GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search, nearMisses, plan,
+    GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search, nearMisses, plan, createPlanner,
   } = window.RecipeApp;
   const store = getLocalStorage(window);
   let settings = loadSettings(store);
@@ -17,12 +17,14 @@
   const recipeDetail = byId('recipe-detail');
   const pantryView = byId('pantry-view');
   const photoView = byId('photo-view');
+  const profileView = byId('profile-view');
   const detailPantryStatus = byId('detail-pantry-status');
   const setupCancel = byId('setup-cancel');
   const ingredientInput = byId('ingredient-input');
   const results = byId('results');
   const detailTitle = byId('detail-title');
   const recommendAI = window.RecommendAI;
+  const profileCore = window.ProfileUICore;
   let openedCard;
   let lastSearchedInput;
   let searchRefreshTimer;
@@ -51,7 +53,7 @@
   const seasoningChecks = createChoices(byId('seasoning-options'), seasonings, 'seasoning-checkbox');
 
   function showView(view, focusTarget) {
-    for (const section of [setupView, searchView, recipeDetail, pantryView, photoView]) {
+    for (const section of [setupView, searchView, recipeDetail, pantryView, photoView, profileView]) {
       if (section) section.hidden = section !== view;
     }
     focusTarget?.focus();
@@ -60,6 +62,13 @@
 
   pantryView?.addEventListener('pantry-open', () => showView(pantryView, byId('pantry-title')));
   photoView?.addEventListener('photo-open', () => showView(photoView, byId('photo-title')));
+  profileView?.addEventListener('profile-open', () => showView(profileView, byId('profile-title')));
+  profileView?.addEventListener('profile-close', () => showView(searchView, byId('open-profile')));
+  profileView?.addEventListener('profile-change', () => {
+    updateSettingsSummary();
+    if (lastSearchedInput !== undefined) runSearch();
+    if (recommendAI?.isShowingAi()) recommendAI.clear();
+  });
 
   function showSetup(focusTarget) {
     for (const input of genreChecks) input.checked = settings.genres.includes(input.value);
@@ -77,6 +86,8 @@
     const selectedSeasonings = settings.seasonings.map((id) => itemLabels.get(id)).join('、');
     byId('genre-summary').textContent = `好きなジャンル：${genres || '指定なし'}`;
     byId('seasoning-summary').textContent = `調味料：${selectedSeasonings || '未登録'}`;
+    const profile = window.ProfileUI?.getProfile();
+    if (profile) byId('profile-summary').textContent = profileCore.summaryText(profile);
   }
 
   function checkedValues(inputs) {
@@ -109,7 +120,7 @@
     showView(recipeDetail, detailTitle);
   }
 
-  function recipeCard(recipe, preferred) {
+  function recipeCard(recipe, preferred, profile) {
     const card = element('button', 'recipe-card');
     card.type = 'button';
     card.className = 'recipe-card';
@@ -124,14 +135,20 @@
       badge.className = 'badge';
       meta.append(' ', badge);
     }
+    if (profile && profileCore.exceedsTime(profile, recipe.minutes)) {
+      const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+      badge.className = 'badge';
+      meta.append(' ', badge);
+    }
     card.append(name, ' ', meta);
     card.addEventListener('click', () => openRecipe(recipe, card));
     return card;
   }
 
-  function renderSuggestions(recognized) {
+  function renderSuggestions(recognized, screen, filterProfile) {
     const have = [...new Set([...recognized, ...settings.seasonings])];
-    const misses = nearMisses({ have, genres: settings.genres, maxMissing: 2 }).slice(0, 5);
+    const misses = nearMisses({ have, genres: settings.genres, maxMissing: 2 })
+      .filter(({ recipeId }) => !screen(recipeId)?.blocked).slice(0, 5);
     if (misses.length > 0) {
       const panel = element('section', 'near-miss-list');
       panel.className = 'notice';
@@ -146,10 +163,12 @@
       results.append(panel);
     }
 
-    const { add, unlocks, gain } = plan({ have, budget: 3, only: 'any' });
-    if (gain > 0) {
-      const labels = add.map((id) => itemLabels.get(id)).join('、');
-      const recipes = unlocks.map((id) => recipesById.get(id).name).join('、');
+    const shopping = filterProfile
+      ? profileCore.safeShoppingPlan({ profile: filterProfile, have, items: ITEMS, recipes: RECIPES, createPlanner })
+      : plan({ have, budget: 3, only: 'any' });
+    if (shopping?.unlocks.length) {
+      const labels = shopping.add.map((id) => itemLabels.get(id)).join('、');
+      const recipes = shopping.unlocks.map((id) => recipesById.get(id).name).join('、');
       const summary = element('p', 'shopping-plan', `買い足すなら：${labels}。作れるようになる料理：${recipes}`);
       summary.className = 'notice';
       results.append(summary);
@@ -158,13 +177,41 @@
 
   function renderResults({ status, matches, preferred, recognized, unrecognized }) {
     results.replaceChildren();
+    const profile = window.ProfileUI?.getProfile();
+    const filtering = profile && (profile.allergens.length || profile.avoid.length);
+    const screen = (id) => filtering ? profileCore.screenRecipe(profile, recipesById.get(id)) : null;
+    if (filtering && (status === 'ok' || status === 'no-match')) {
+      const note = element('p', 'profile-filter-note', profileCore.FILTER_NOTE);
+      note.className = 'notice';
+      results.append(note);
+    }
     if (status === 'ok') {
-      const count = element('p', 'result-count', `作れる料理：${matches.length}品`);
-      count.className = 'result-count';
-      const list = document.createElement('div');
-      list.className = 'recipe-list';
-      list.append(...matches.map((id) => recipeCard(recipesById.get(id), preferred.includes(id))));
-      results.append(count, list);
+      const cards = [];
+      const blocked = [];
+      for (const id of matches) {
+        const recipe = recipesById.get(id);
+        const screened = screen(id);
+        if (screened?.blocked) blocked.push({ name: recipe.name, reasons: screened.reasons });
+        else cards.push(recipeCard(recipe, preferred.includes(id), profile));
+      }
+      if (blocked.length) {
+        const note = element('p', 'profile-blocked-note', profileCore.blockedNote(blocked));
+        note.className = 'notice';
+        results.prepend(note);
+      }
+      if (cards.length) {
+        const count = element('p', 'result-count', `作れる料理：${cards.length}品`);
+        count.className = 'result-count';
+        const list = document.createElement('div');
+        list.className = 'recipe-list';
+        list.append(...cards);
+        results.append(count, list);
+      } else {
+        const message = element('div', 'profile-no-match');
+        message.className = 'notice';
+        message.append(element('p', null, '条件に合う料理が見つかりませんでした。'));
+        results.append(message);
+      }
     } else if (status === 'no-match') {
       const message = element('div', 'no-match');
       message.className = 'notice';
@@ -188,7 +235,7 @@
       notice.className = 'notice';
       results.append(notice);
     }
-    if (status === 'ok' || status === 'no-match') renderSuggestions(recognized);
+    if (status === 'ok' || status === 'no-match') renderSuggestions(recognized, screen, filtering ? profile : null);
   }
 
   function runSearch() {
