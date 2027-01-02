@@ -110,7 +110,7 @@ test('target goals display in profile order and only compatible suggestions appe
   assert.deepEqual(avoid.avoid, [{ name: '鶏肉', ingredientId: 'chicken' }]);
 });
 
-test('substitutions preserve results across all 320 recipe, allergen and goal combinations', () => {
+test('substitutions preserve results across all recipe, allergen and goal combinations', () => {
   const rules = new Map(SUBSTITUTE_RULES.map((rule) => [rule.id, rule]));
   let cases = 0;
   for (const recipe of recipes.values()) {
@@ -132,7 +132,8 @@ test('substitutions preserve results across all 320 recipe, allergen and goal co
       }
     }
   }
-  assert.equal(cases, 320);
+  assert.equal(cases, recipes.size * Object.keys(ALLERGENS).length * TARGET_GOALS.length);
+  assert.ok(cases >= 320);
 });
 
 test('passes only target goals to the substitute function and contains dependency failures', () => {
