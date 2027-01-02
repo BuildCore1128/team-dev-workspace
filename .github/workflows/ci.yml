@@ -61,6 +61,7 @@ jobs:
       - run: npm run e2e:chat
       - run: npm run e2e:recommend
       - run: npm run e2e:pantry
+      - run: npm run e2e:photo
 
   worker-e2e:
     runs-on: ubuntu-latest

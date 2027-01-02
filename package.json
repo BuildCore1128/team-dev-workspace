@@ -18,6 +18,7 @@
     "worker:e2e": "node scripts/worker-e2e.mjs",
     "e2e:chat": "node tests/e2e/chat.e2e.mjs",
     "e2e:recommend": "node tests/e2e/recommend.e2e.mjs",
+    "e2e:photo": "node tests/e2e/photo.e2e.mjs",
     "e2e:pantry": "node tests/e2e/pantry.e2e.mjs"
   },
   "engines": {

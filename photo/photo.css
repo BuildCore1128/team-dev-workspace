@@ -1,0 +1,85 @@
+#photo-form, #photo-view .photo-field, #photo-candidates, #photo-candidates li {
+  display: grid;
+  gap: 8px;
+}
+
+#photo-view label {
+  font-weight: 700;
+}
+
+#photo-kind {
+  margin: 0;
+}
+
+#photo-kind input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+#photo-file {
+  width: 100%;
+  min-height: 44px;
+  color: var(--ink);
+  font: inherit;
+}
+
+#photo-file::file-selector-button {
+  min-height: 44px;
+  margin-inline-end: 8px;
+  padding: 8px;
+  border: 1px solid #81745f;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#photo-view button:disabled {
+  background: var(--linen);
+  color: var(--muted);
+  cursor: default;
+}
+
+#photo-view .actions, #photo-review {
+  margin-top: 10px;
+}
+
+#photo-candidates {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#photo-candidates li {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.photo-amount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo-include {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#photo-view [hidden] {
+  display: none;
+}
+
+#photo-loading:empty, #photo-result:empty {
+  margin: 0;
+}
+
+#photo-view :focus, #open-photo:focus, #pantry-open-photo:focus {
+  outline-color: #855321;
+}

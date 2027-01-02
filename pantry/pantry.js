@@ -172,6 +172,18 @@
   }
 
   openButton.addEventListener('click', open);
+  for (const id of ['open-photo', 'pantry-open-photo']) {
+    byId(id)?.addEventListener('click', (event) => {
+      window.PhotoUI?.open(event.currentTarget, {
+        getPantry: () => pantry,
+        savePantry(next) {
+          save(next);
+          return warning.textContent;
+        },
+        messages,
+      });
+    });
+  }
   byId('pantry-back').addEventListener('click', () => showSearch(openButton));
   search.addEventListener('click', () => {
     ingredientInput.value = pantry.items.map((item) => labels.get(item.ingredientId) ?? item.name).join('、');
