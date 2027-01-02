@@ -207,7 +207,7 @@ test('vision uses its own invalid_request message for bad JSON, UTF-8 and image 
     assert.equal(result.body.error.message, photoMessage);
   }
   const chat = await send({ path: '/api/chat', body: '{' });
-  assert.equal(chat.body.error.message, '入力を確認してください（質問は 1〜200 文字です）。');
+  assert.equal(chat.body.error.message, '入力を確認してください（質問は1〜200文字です）。');
   assert.equal(calls.reserve + calls.fetch.length, 0);
 });
 

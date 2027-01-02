@@ -13,9 +13,9 @@
   function validateQuestion(value) {
     const message = value.trim();
     if (!message) return { error: '質問を入力してください。' };
-    if ([...message].length > 200) return { error: '質問は 200 文字までです。' };
+    if ([...message].length > 200) return { error: '質問は200文字までです。' };
     if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/u.test(message)) {
-      return { error: '入力を確認してください（質問は 1〜200 文字です）。' };
+      return { error: '入力を確認してください（質問は1〜200文字です）。' };
     }
     return { message };
   }
@@ -62,7 +62,7 @@
   }
 
   function formatRemaining({ dailyLimit, dailyRemaining }) {
-    return `今日はあと ${dailyRemaining} 回（1 日 ${dailyLimit} 回まで）`;
+    return `今日はあと${dailyRemaining}回（1日${dailyLimit}回まで）`;
   }
 
   return { COMMUNICATION_ERROR, validateQuestion, buildHistory, buildRequest, parseResponse, formatReply, formatRemaining };

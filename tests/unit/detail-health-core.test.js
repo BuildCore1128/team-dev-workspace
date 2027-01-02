@@ -16,8 +16,8 @@ const napolitan = recipes.get('west-napolitan');
 const { NUTRIENTS, ESTIMATE_NOTE, SOURCES } = nutrition;
 const caveat = 'これは、決まった表から出した案です。商品の表示や、ご自身の条件をあらためて確認してください。';
 const hint = '「条件」で、塩分控えめ・糖質控えめ・脂質控えめ・低カロリーのどれかを選ぶと、材料のくふうの案を出せます。';
-const withheldText = (count) => `あなたの条件に合わない案 ${count} 件は、表示していません。`;
-const pieceText = (names) => `個数の材料（${names}）は、1 個の重さの目安（米国の標準の大きさ）で計算しています。`;
+const withheldText = (count) => `あなたの条件に合わない案${count}件は、表示していません。`;
+const pieceText = (names) => `個数の材料（${names}）は、1個の重さの目安（米国の標準の大きさ）で計算しています。`;
 const noNutrition = { state: 'none', rows: [], partial: '', piece: '', foodNotes: [], note: '', sources: [] };
 const hidden = { state: 'hidden', goals: '', items: [], none: false, withheld: '', caveat: '', hint: '' };
 
@@ -71,7 +71,7 @@ test('the catalog examples show exact text, including material order and partial
   assert.deepEqual(eggView.sources, [SOURCES.mext, SOURCES.usda]);
   assert.equal(nutritionView(recipes.get('jp-oyakodon')).piece, pieceText('卵、玉ねぎ'));
   const pastaView = nutritionView(napolitan);
-  assert.equal(pastaView.partial, '計算に入れなかった材料（未確定）：ソーセージ。この数字は、入れた材料だけの合計です。');
+  assert.equal(pastaView.partial, '計算に入れなかった材料（未確定）：ソーセージ。この数字は、計算に入れた材料だけの合計です。');
   assert.equal(pastaView.piece, pieceText('玉ねぎ'));
 });
 

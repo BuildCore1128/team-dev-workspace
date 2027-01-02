@@ -80,7 +80,7 @@ test('catalog names each excluded match and counts only visible results', async 
   const input = h.getElementById('ingredient-input');
   const form = h.getElementById('search-form');
   const results = h.getElementById('results');
-  assert.equal(h.getElementById('profile-summary').textContent, '食事の条件：アレルギー・食べられない食材：卵／時間：10 分まで');
+  assert.equal(h.getElementById('profile-summary').textContent, '食事の条件：アレルギー・食べられない食材：卵／時間：10分まで');
 
   input.value = '卵、ご飯、玉ねぎ、豆腐、わかめ';
   await form.send('submit');
@@ -106,7 +106,7 @@ test('catalog names each excluded match and counts only visible results', async 
   h.getElementById('profile-view').send('profile-change');
   assert.deepEqual(ids(results, 'recipe-card'), ['jp-tamagoyaki']);
   assert.deepEqual(texts(results, 'profile-filter-note'), []);
-  assert.deepEqual(texts(results, 'profile-time-badge'), ['時間の条件（9 分）を超えます']);
+  assert.deepEqual(texts(results, 'profile-time-badge'), ['時間の条件（9分）を超えます']);
 });
 
 test('catalog shopping and near-miss suggestions respect egg and pork restrictions', async () => {
@@ -196,7 +196,7 @@ test('AI cache retains excluded recipes and reapplies the current conditions wit
   h.setProfile({ ...empty, maxMinutes: 10 });
   await submit(input);
   assert.deepEqual(texts(region, 'ai-recipe-name'), ['A', 'B', 'C']);
-  assert.deepEqual(texts(region, 'profile-time-badge'), ['時間の条件（10 分）を超えます']);
+  assert.deepEqual(texts(region, 'profile-time-badge'), ['時間の条件（10分）を超えます']);
   assert.deepEqual(texts(region, 'profile-filter-note'), []);
   assert.deepEqual(texts(region, 'profile-blocked-ai'), []);
   assert.equal(texts(region, 'ai-cache-note').length, 1);

@@ -97,14 +97,14 @@ test('PT-S07 contains the exact validation and storage warning text from PANTRY 
   const source = `${core}\n${ui}`;
   const messages = [
     '食材の名前を入力してください。',
-    '名前は 40 文字までです。',
+    '名前は40文字までです。',
     'この名前は使えません。',
-    '量は 0 より大きい数で入力してください（1,000,000 まで）。',
+    '量は0より大きい数で入力してください（1,000,000まで）。',
     '量を入れるときは、単位（g・ml・個など）も入力してください。',
     '単位を入れるときは、量も入力してください。',
-    '単位は 8 文字までです。',
+    '単位は8文字までです。',
     '調味料は「設定」で管理します。',
-    '登録できるのは 100 品までです。',
+    '登録できるのは100品までです。',
     'この端末では保存できません。ページを閉じると消えます。',
   ];
   for (const message of messages) assert.ok(source.includes(message), message);

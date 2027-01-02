@@ -159,7 +159,7 @@ test('memo and counts distinguish bought, quantified and unquantified entries', 
     item(2, '卵', { ingredientId: 'egg', checked: true, quantity: 2, unit: 'piece' }),
     item(3, '牛乳', { quantity: 1500, unit: 'ml' }),
   ], 4);
-  assert.equal(memoText(list), 'しいたけ\n牛乳 1.5 L');
+  assert.equal(memoText(list), 'しいたけ\n牛乳　1.5 L');
   assert.deepEqual(counts(list), { total: 3, bought: 1 });
   assert.equal(memoText(from([list.items[1]])), '');
   assert.equal(memoText(emptyShoppingList()), '');

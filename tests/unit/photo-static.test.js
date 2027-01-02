@@ -45,7 +45,7 @@ test('photo file input has no capture attribute', () => {
 });
 
 test('the exact privacy message is present before the photo submit control', () => {
-  const expected = '写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。';
+  const expected = '写真は、読み取りのためにGoogle（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。';
   const note = html.match(/<[^>]+\bdata-testid="photo-privacy-note"[^>]*>\s*([^<]+?)\s*<\//);
   assert.equal(note?.[1], expected);
   assert.doesNotMatch(note[0].split('>')[0], /\shidden\b/i);

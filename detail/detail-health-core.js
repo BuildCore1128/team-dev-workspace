@@ -28,9 +28,9 @@
             label, text: `${label}　${estimate.perServing[id]} ${unit}`,
           })),
           partial: estimate.complete ? '' :
-            `計算に入れなかった材料（未確定）：${names('unknown')}。この数字は、入れた材料だけの合計です。`,
+            `計算に入れなかった材料（未確定）：${names('unknown')}。この数字は、計算に入れた材料だけの合計です。`,
           piece: estimate.hasPieceEstimate ?
-            `個数の材料（${names('piece')}）は、1 個の重さの目安（米国の標準の大きさ）で計算しています。` : '',
+            `個数の材料（${names('piece')}）は、1個の重さの目安（米国の標準の大きさ）で計算しています。` : '',
           foodNotes: estimate.lines.filter(({ status, note }) => (status === 'weight' || status === 'piece') && note)
             .map(({ name, note }) => `${name}：${note}`),
           note: nutrition.ESTIMATE_NOTE,
@@ -57,7 +57,7 @@
         goals: `選んだ目標：${goals.map((id) => profileCore.PROFILE_GOALS[id]).join('、')}`,
         items: suggestions.map(({ from, label, note }) => ({ text: `${from.name} → ${label}`, note })),
         none: suggestions.length === 0 && withheld === 0,
-        withheld: withheld > 0 ? `あなたの条件に合わない案 ${withheld} 件は、表示していません。` : '',
+        withheld: withheld > 0 ? `あなたの条件に合わない案${withheld}件は、表示していません。` : '',
         caveat: suggestions.length > 0 ? CAVEAT : '',
         hint: '',
       };

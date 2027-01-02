@@ -9,7 +9,7 @@
   'use strict';
 
   const TEXT = Object.freeze({
-    memoLine: (name, amount) => `${name} ${amount}`,
+    memoLine: (name, amount) => `${name}　${amount}`,
   });
   const { resolveName, normalizeUnit, parseQuantity, formatQuantity } = pantryCore;
   const SHOPPING_STORAGE_KEY = 'recipe-app:shopping:v1';

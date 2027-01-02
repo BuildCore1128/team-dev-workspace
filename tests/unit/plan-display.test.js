@@ -117,16 +117,16 @@ test('plan screen uses stock and all saved slots for evaluation and shopping cop
     items: stock(['rice', 'ご飯', 500, 'g'], ['egg', '卵', 6, 'piece'], ['kimchi', 'キムチ', 200, 'g']),
     clipboard: { writeText: (text) => { copied = text; } },
   });
-  assert.equal(page.rows('plan-summary')[0].textContent, '足りる 2 品／足りない 1 品／登録がない 1 品／確認が必要 0 品');
+  assert.equal(page.rows('plan-summary')[0].textContent, '足りる2品／足りない1品／在庫に登録がない1品／確認が必要0品');
   const rice = page.rows('plan-ingredient').find((row) => row.textContent.startsWith('ご飯'));
   assert.equal(rice.dataset.status, 'short');
-  assert.match(rice.textContent, /必要 800 g／在庫 500 g.*300 g足りません/u);
-  assert.equal(rice.find('plan-uses')[0].textContent, '1 日目夜・2 日目昼で使います');
+  assert.equal(rice.textContent, 'ご飯必要　800 g／在庫　500 g300 g足りません1日目夜・2日目昼で使います');
+  assert.equal(rice.find('plan-uses')[0].textContent, '1日目夜・2日目昼で使います');
   assert.deepEqual(page.rows('plan-shopping-item').map((row) => [row.dataset.reason, row.textContent]), [
-    ['short', 'ご飯　300 g　足りない分です'], ['missing', '玉ねぎ　0.5個　登録がありません'],
+    ['short', 'ご飯　300 g　足りない分です'], ['missing', '玉ねぎ　0.5個　在庫に登録がありません'],
   ]);
   await page.click('plan-shopping-copy');
-  assert.equal(copied, 'ご飯 300 g\n玉ねぎ 0.5個');
+  assert.equal(copied, 'ご飯　300 g\n玉ねぎ　0.5個');
   assert.equal(page.find('plan-copy-status').textContent, 'コピーしました。');
 });
 
@@ -145,7 +145,7 @@ test('unknown stock is a check-only memo and a rejected clipboard leaves selecta
   assert.equal(row.textContent, '豆腐　在庫の量を確認してください（買う量ではありません）');
   assert.equal(page.find('plan-shopping-empty').hidden, true);
   await page.click('plan-shopping-copy');
-  assert.equal(page.find('plan-shopping-text').value, '確認: 豆腐');
+  assert.equal(page.find('plan-shopping-text').value, '確認：豆腐');
   assert.equal(page.find('plan-shopping-text').hidden, false);
 });
 
@@ -217,7 +217,7 @@ test('nutrition uses the live RecipeApp and replaces day and footer content on p
   const [uncounted] = firstDay.find('plan-nutrition-uncounted');
   assert.equal(uncounted?.tag, 'ul');
   assert.deepEqual(uncounted.children.map((row) => row.textContent),
-    ['夜：見つからない料理（数えていません）']);
+    ['夜：見つからない料理（計算に入れていません）']);
   assert.equal(page.find('plan-evaluation').children.at(-1), page.rows('plan-nutrition-footer')[0]);
 
   page.change('plan-days-1');

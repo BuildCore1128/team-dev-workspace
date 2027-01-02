@@ -15,7 +15,7 @@ const limitNote = 'この一覧にない食材（アーモンド・いか・牛�
 const goalNote = '穏やかな方向の目安です。医療上の助言ではありません。';
 const filterNote = 'アレルギー・避けたい食材の条件で絞り込んでいます。加工品の原材料や、言い換えの名前までは確認できません。必ず、食品の原材料の表示を確認してください。';
 const noAi = '条件に合うおすすめがありませんでした。別の言い方でお試しください。';
-const timeBadge = '時間の条件（10 分）を超えます';
+const timeBadge = '時間の条件（10分）を超えます';
 
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 const assets = new Map([
@@ -187,7 +187,7 @@ scenario('食事の条件の入口、見出しへのフォーカス、ラベル�
   assert.equal(focus.tabindex, '-1');
   assert.equal(await page.eval('document.activeElement.textContent.trim()'), '食事の条件');
   assert.deepEqual(await page.eval(`Array.from(document.querySelectorAll('#profile-form fieldset > legend'), (el) => el.textContent.trim())`),
-    ['アレルギー・食べられない食材', '避けたい食材', '健康の目標（4 つまで）']);
+    ['アレルギー・食べられない食材', '避けたい食材', '健康の目標（4つまで）']);
   for (const [id, label] of [
     ['profile-avoid-input', '避けたい食材の名前'], ['profile-servings', '人数（1〜10。空なら指定なし）'],
     ['profile-minutes', '調理時間の上限（分。5〜180。空なら指定なし）'],
@@ -215,13 +215,13 @@ scenario('アレルゲン 14 種、目標 4 つまで、人数と時間の検査
   await call(page, 'setChecks', 'profile-goal', goals);
   await click(page, 'profile-goal', 4);
   assert.deepEqual(await call(page, 'checked', 'profile-goal'), goals);
-  await expectText(page, 'profile-goal-error', '健康の目標は 4 つまで選べます。');
+  await expectText(page, 'profile-goal-error', '健康の目標は4つまで選べます。');
   for (const id of ['profile-goal-error', 'profile-servings-error', 'profile-minutes-error']) {
     assert.equal(await page.eval(`document.getElementById(${JSON.stringify(id)}).getAttribute('role')`), 'alert', id);
   }
 
-  const servingsError = '人数は 1〜10 の整数で入力してください。';
-  const minutesError = '調理時間は 5〜180 分の整数で入力してください。';
+  const servingsError = '人数は1〜10の整数で入力してください。';
+  const minutesError = '調理時間は5〜180分の整数で入力してください。';
   for (const value of ['0', '11', '1.5', '1e1', 'abc']) {
     await setValue(page, 'profile-servings', value);
     await setValue(page, 'profile-minutes', '4');
@@ -248,7 +248,7 @@ scenario('避けたい食材を追加・削除し、変換中の Enter と入力
   assert.equal(await call(page, 'attr', 'profile-avoid-add', 'type'), 'button');
   assert.equal(await page.eval("document.getElementById('profile-avoid-error').getAttribute('role')"), 'alert');
   for (const [name, message] of [
-    ['', '避けたい食材の名前を入力してください。'], ['え'.repeat(41), '名前は 40 文字までです。'],
+    ['', '避けたい食材の名前を入力してください。'], ['え'.repeat(41), '名前は40文字までです。'],
     ['食\u0001材', 'この名前は使えません。'],
   ]) {
     await addAvoid(page, name);
@@ -280,7 +280,7 @@ scenario('避けたい食材を追加・削除し、変換中の Enter と入力
   for (let i = 1; i < 30; i += 1) await addAvoid(page, `食材${i}`);
   await expectText(page, 'profile-avoid-count', '30 / 30');
   await addAvoid(page, '追加の食材');
-  await expectText(page, 'profile-avoid-error', '登録できるのは 30 件までです。');
+  await expectText(page, 'profile-avoid-error', '登録できるのは30件までです。');
   assert.equal(await call(page, 'count', 'profile-avoid-item'), 30);
 });
 
@@ -307,7 +307,7 @@ scenario('保存と再読み込み、要約、保存せずにもどる、下書�
   const saved = { ...empty, allergens: ['egg', 'soy', 'peanut'], avoid: [
     { name: 'ほうれん草', ingredientId: null }, { name: '豚肉', ingredientId: 'pork' },
   ], goals: ['more_vegetables'], genres: ['western'], servings: 2, maxMinutes: 20 };
-  const summary = '食事の条件：アレルギー・食べられない食材：卵、大豆、落花生／避けたい食材：2 品／目標：野菜多め／人数：2 人／時間：20 分まで';
+  const summary = '食事の条件：アレルギー・食べられない食材：卵、大豆、落花生／避けたい食材：2品／目標：野菜多め／人数：2人／時間：20分まで';
   await expectText(page, 'profile-summary', summary);
   assert.equal(await active(page), 'open-profile');
   assert.deepEqual(await stored(page), saved);
@@ -566,7 +566,7 @@ scenario('360px 幅で Tab と Enter から条件を入力し、保存して検�
   await tabTo(page, 'profile-save');
   await page.key('Enter');
   assert.equal(await active(page), 'open-profile');
-  await expectText(page, 'profile-summary', '食事の条件：アレルギー・食べられない食材：卵／避けたい食材：1 品／人数：2 人／時間：10 分まで');
+  await expectText(page, 'profile-summary', '食事の条件：アレルギー・食べられない食材：卵／避けたい食材：1品／人数：2人／時間：10分まで');
   await tabTo(page, 'ingredient-input');
   await page.type('卵');
   await page.key('Enter');

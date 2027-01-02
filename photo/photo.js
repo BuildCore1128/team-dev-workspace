@@ -280,7 +280,7 @@
       return false;
     });
     if (added) showMessage(storageWarning, pantryAccess.savePantry(pantry));
-    result.textContent = `${added} 品を登録しました（${failed} 品は登録できませんでした）`;
+    result.textContent = `${added}品を登録しました（${failed}品は登録できませんでした）`;
     updateReview();
     result.focus();
   });
