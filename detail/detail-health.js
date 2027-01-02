@@ -14,7 +14,7 @@
 
   function nutritionSection(view) {
     const section = element('div', 'detail-nutrition');
-    const title = element('h3', null, '栄養の目安（1 人分）');
+    const title = element('h3', null, '栄養の目安（1人分）');
     title.id = 'detail-health-title';
     section.append(title);
     if (view.state === 'none') {

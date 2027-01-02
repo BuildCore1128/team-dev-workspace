@@ -100,9 +100,9 @@
   function fallbackFor(code, retryAfterSeconds) {
     switch (code) {
       case 'file_type':
-        return { message: '写真は JPEG・PNG・WebP のいずれかにしてください。', blockMs: 0 };
+        return { message: '写真はJPEG・PNG・WebPのいずれかにしてください。', blockMs: 0 };
       case 'file_size':
-        return { message: '写真が大きすぎます（10 MB まで）。', blockMs: 0 };
+        return { message: '写真が大きすぎます（10 MBまで）。', blockMs: 0 };
       case 'image_unreadable':
         return { message: 'この写真は読み取れませんでした。別の写真でお試しください。', blockMs: 0 };
       case 'region_not_supported':
@@ -112,7 +112,7 @@
         return { message: 'この環境では、写真の読み取りが使えません。食材は手で登録できます。', blockMs: Infinity };
       case 'daily_limit':
       case 'service_daily_limit':
-        return { message: '今日の AI の回数の上限に達しました。食材は手で登録できます。', blockMs: Infinity };
+        return { message: '今日のAIの回数の上限に達しました。食材は手で登録できます。', blockMs: Infinity };
       case 'rate_limited':
         return {
           message: '続けて送りすぎです。少し待ってから、もう一度お試しください。',

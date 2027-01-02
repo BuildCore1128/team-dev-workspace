@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="家にある食材と調味料から、今日作れる料理を探すWebアプリです。">
+  <meta name="description" content="家にある食材と調味料から、今日作れる料理を探すWebアプリです。" data-i18n-attr="content=site.description">
   <meta name="theme-color" content="#254d3c">
-  <title>冷蔵庫にあるもので、何作る？</title>
+  <title data-i18n="site.title">冷蔵庫にあるもので、何作る？</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./i18n/i18n.css">
   <link rel="stylesheet" href="./recommend/recommend.css">
   <link rel="stylesheet" href="./pantry/pantry.css">
   <link rel="stylesheet" href="./photo/photo.css">
@@ -17,6 +18,15 @@
   <link rel="stylesheet" href="./shopping/shopping.css">
   <link rel="stylesheet" href="./detail/detail-health.css">
   <script src="./src/catalog.js" defer></script>
+  <script src="./i18n/i18n-core.js" defer></script>
+  <script src="./i18n/m-static.js" defer></script>
+  <script src="./i18n/m-app.js" defer></script>
+  <script src="./i18n/m-ai.js" defer></script>
+  <script src="./i18n/m-pantry.js" defer></script>
+  <script src="./i18n/m-plan.js" defer></script>
+  <script src="./i18n/m-health.js" defer></script>
+  <script src="./i18n/m-data.js" defer></script>
+  <script src="./i18n/i18n.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
   <script src="./src/planner.js" defer></script>
@@ -44,43 +54,50 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>冷蔵庫にあるもので、<wbr>何作る？</h1>
-    <p class="header-link"><a href="./chat.html" data-testid="open-chat">AIに相談する</a></p>
+    <h1><span data-i18n="site.heading-start">冷蔵庫にあるもので、</span><wbr><span data-i18n="site.heading-end">何作る？</span></h1>
+    <p class="header-link"><a href="./chat.html" data-testid="open-chat" data-i18n="site.open-chat">AIに相談する</a></p>
+    <div class="lang-switch">
+      <label for="ui-lang">言語 / Language</label>
+      <select id="ui-lang" data-testid="ui-lang">
+        <option value="ja">日本語</option><option value="en">English</option>
+        <option value="ko">한국어</option><option value="zh">中文</option>
+      </select>
+    </div>
   </header>
 
   <main>
-    <noscript><p>このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+    <noscript><p data-i18n="site.noscript">このアプリを使うにはJavaScriptを有効にしてください。</p></noscript>
 
     <section class="panel" id="setup-view" data-testid="setup-view" aria-labelledby="setup-title" hidden>
-      <h2 id="setup-title" tabindex="-1">設定</h2>
-      <p>最初に、好きなジャンルと家にある調味料を教えてください。</p>
+      <h2 id="setup-title" tabindex="-1" data-i18n="setup.title">設定</h2>
+      <p data-i18n="setup.intro">最初に、好きなジャンルと家にある調味料を教えてください。</p>
       <form id="setup-form">
         <fieldset>
-          <legend>好きなジャンル</legend>
+          <legend data-i18n="setup.genres">好きなジャンル</legend>
           <div class="choices" id="genre-options"></div>
         </fieldset>
         <fieldset>
-          <legend>家にある調味料</legend>
+          <legend data-i18n="setup.seasonings">家にある調味料</legend>
           <div class="choices" id="seasoning-options"></div>
         </fieldset>
         <div class="actions">
-          <button type="submit" class="primary" data-testid="setup-save">設定を保存する</button>
-          <button type="button" id="setup-cancel" data-testid="setup-cancel" hidden>キャンセル</button>
+          <button type="submit" class="primary" data-testid="setup-save" data-i18n="setup.save">設定を保存する</button>
+          <button type="button" id="setup-cancel" data-testid="setup-cancel" hidden data-i18n="shared.cancel">キャンセル</button>
         </div>
       </form>
     </section>
 
     <section class="panel" id="search-view" data-testid="search-view" aria-labelledby="search-title" hidden>
-      <h2 id="search-title">作れる料理を探す</h2>
+      <h2 id="search-title" data-i18n="search.title">作れる料理を探す</h2>
       <form class="search-form" id="search-form" autocomplete="off">
-        <label for="ingredient-input">冷蔵庫にある食材</label>
-        <input type="text" id="ingredient-input" data-testid="ingredient-input" placeholder="例：卵、ご飯、玉ねぎ"
+        <label for="ingredient-input" data-i18n="search.ingredient-label">冷蔵庫にある食材</label>
+        <input type="text" id="ingredient-input" data-testid="ingredient-input" placeholder="例：卵、ご飯、玉ねぎ" data-i18n-attr="placeholder=search.ingredient-example"
           enterkeyhint="search" autocapitalize="off" spellcheck="false">
-        <button type="submit" class="primary" data-testid="search-button">作れる料理を探す</button>
+        <button type="submit" class="primary" data-testid="search-button" data-i18n="search.title">作れる料理を探す</button>
       </form>
       <div id="ai-notice" class="notice" data-testid="ai-notice" hidden>
-        <p>AI で探すため、入力した内容は Google（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI 機能は 18 歳以上の方向けです。AI 検索とチャットを合わせて、1 日 20 回までご利用いただけます。</p>
-        <p data-testid="ai-hint">食材の名前だけでなく、「豆腐と卵で、15分、塩分控えめ」のような文章でも探せます。日本語・한국어・English・中文に対応しています。</p>
+        <p data-i18n="search.ai-notice">AIで探すため、入力した内容はGoogle（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI機能は18歳以上の方向けです。AI検索とチャットを合わせて、1日20回までご利用いただけます。</p>
+        <p data-testid="ai-hint" data-i18n="search.ai-hint">食材の名前だけでなく、「豆腐と卵で、15分、塩分控えめ」のような文章でも探せます。日本語・한국어・English・中文に対応しています。</p>
       </div>
       <div class="settings">
         <div data-testid="settings-summary">
@@ -88,248 +105,248 @@
           <p id="seasoning-summary"></p>
           <p id="profile-summary" data-testid="profile-summary"></p>
         </div>
-        <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
-        <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
-        <button type="button" id="open-profile" data-testid="open-profile">食事の条件を設定する</button>
-        <button type="button" id="open-plan" data-testid="open-plan">食事を計画する</button>
-        <button type="button" id="open-shopping" data-testid="open-shopping">買い物リスト</button>
-        <button type="button" id="open-photo" data-testid="open-photo" hidden>写真から食材を読み取る</button>
+        <button type="button" id="open-settings" data-testid="open-settings" data-i18n="search.open-settings">設定を変える</button>
+        <button type="button" id="open-pantry" data-testid="open-pantry" data-i18n="shared.manage-pantry">食材を管理する</button>
+        <button type="button" id="open-profile" data-testid="open-profile" data-i18n="search.open-profile">食事の条件を設定する</button>
+        <button type="button" id="open-plan" data-testid="open-plan" data-i18n="search.open-plan">食事を計画する</button>
+        <button type="button" id="open-shopping" data-testid="open-shopping" data-i18n="shopping.title">買い物リスト</button>
+        <button type="button" id="open-photo" data-testid="open-photo" hidden data-i18n="photo.title">写真から食材を読み取る</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
       <div id="results" data-testid="results" tabindex="-1" aria-live="polite"></div>
     </section>
 
     <section class="panel" id="pantry-view" data-testid="pantry-view" aria-labelledby="pantry-title" hidden>
-      <h2 id="pantry-title" tabindex="-1">食材の管理</h2>
-      <p>家にある食材を登録すると、料理の詳細で、足りない材料が分かります。このデータはこの端末の中だけに保存されます。</p>
+      <h2 id="pantry-title" tabindex="-1" data-i18n="pantry.title">食材の管理</h2>
+      <p data-i18n="pantry.intro">家にある食材を登録すると、料理の詳細で、足りない材料が分かります。このデータはこの端末の中だけに保存されます。</p>
       <form id="pantry-form" data-testid="pantry-form" autocomplete="off">
-        <label for="pantry-name">食材の名前</label>
+        <label for="pantry-name" data-i18n="pantry.name">食材の名前</label>
         <input type="text" id="pantry-name" data-testid="pantry-name">
         <div class="pantry-amount">
           <div>
-            <label for="pantry-quantity">量（省略できます）</label>
+            <label for="pantry-quantity" data-i18n="shared.quantity">量（省略できます）</label>
             <input type="text" id="pantry-quantity" data-testid="pantry-quantity" inputmode="decimal">
           </div>
           <div>
-            <label for="pantry-unit">単位</label>
+            <label for="pantry-unit" data-i18n="shared.unit">単位</label>
             <input type="text" id="pantry-unit" data-testid="pantry-unit" list="pantry-units">
             <datalist id="pantry-units">
               <option value="g"></option>
               <option value="kg"></option>
               <option value="ml"></option>
               <option value="L"></option>
-              <option value="個"></option>
+              <option value="個" data-i18n-attr="value=shared.unit-piece"></option>
             </datalist>
           </div>
         </div>
         <div class="actions">
-          <button type="submit" class="primary" id="pantry-submit" data-testid="pantry-submit">追加する</button>
-          <button type="button" id="pantry-cancel-edit" data-testid="pantry-cancel-edit" hidden>やめる</button>
+          <button type="submit" class="primary" id="pantry-submit" data-testid="pantry-submit"><span data-i18n="shared.add">追加する</span></button>
+          <button type="button" id="pantry-cancel-edit" data-testid="pantry-cancel-edit" hidden data-i18n="shared.stop">やめる</button>
         </div>
         <p class="notice" id="pantry-error" data-testid="pantry-error" role="alert" hidden></p>
       </form>
       <p class="notice" id="pantry-storage-warning" data-testid="pantry-storage-warning" role="status" hidden></p>
-      <p id="pantry-count" data-testid="pantry-count" role="status">0 品</p>
-      <p id="pantry-empty" data-testid="pantry-empty">まだ登録がありません。上のフォームから追加してください。</p>
+      <p id="pantry-count" data-testid="pantry-count" role="status"><span data-i18n="shared.zero-items">0品</span></p>
+      <p id="pantry-empty" data-testid="pantry-empty" data-i18n="pantry.empty">まだ登録がありません。上のフォームから追加してください。</p>
       <ul id="pantry-list" data-testid="pantry-list"></ul>
       <div class="actions">
-        <button type="button" id="pantry-search" data-testid="pantry-search" hidden>この食材で料理を探す</button>
-        <button type="button" id="pantry-open-photo" data-testid="pantry-open-photo" hidden>写真から食材を読み取る</button>
-        <button type="button" id="pantry-back" data-testid="pantry-back">もどる</button>
+        <button type="button" id="pantry-search" data-testid="pantry-search" hidden data-i18n="shared.search-with-ingredients">この食材で料理を探す</button>
+        <button type="button" id="pantry-open-photo" data-testid="pantry-open-photo" hidden data-i18n="photo.title">写真から食材を読み取る</button>
+        <button type="button" id="pantry-back" data-testid="pantry-back" data-i18n="shared.back">もどる</button>
       </div>
     </section>
 
     <section class="panel" id="photo-view" data-testid="photo-view" aria-labelledby="photo-title" hidden>
-      <h2 id="photo-title" tabindex="-1">写真から食材を読み取る</h2>
+      <h2 id="photo-title" tabindex="-1" data-i18n="photo.title">写真から食材を読み取る</h2>
       <form id="photo-form" autocomplete="off">
         <fieldset id="photo-kind">
-          <legend>写真の種類</legend>
+          <legend data-i18n="photo.kind">写真の種類</legend>
           <div class="choices">
-            <label><input type="radio" name="photo-kind" value="receipt" data-testid="photo-kind-receipt">レシート</label>
-            <label><input type="radio" name="photo-kind" value="fridge" data-testid="photo-kind-fridge">冷蔵庫・食材</label>
+            <label><input type="radio" name="photo-kind" value="receipt" data-testid="photo-kind-receipt"><span data-i18n="photo.receipt">レシート</span></label>
+            <label><input type="radio" name="photo-kind" value="fridge" data-testid="photo-kind-fridge"><span data-i18n="photo.fridge">冷蔵庫・食材</span></label>
           </div>
         </fieldset>
         <div class="photo-field">
-          <label for="photo-file">写真を選ぶ</label>
+          <label for="photo-file" data-i18n="photo.pick">写真を選ぶ</label>
           <input type="file" id="photo-file" data-testid="photo-file" accept="image/jpeg,image/png,image/webp"
             aria-describedby="photo-privacy-note">
         </div>
-        <p class="notice" id="photo-privacy-note" data-testid="photo-privacy-note">写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。</p>
+        <p class="notice" id="photo-privacy-note" data-testid="photo-privacy-note" data-i18n="photo.privacy-note">写真は、読み取りのためにGoogle（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。</p>
         <div class="actions">
-          <button type="submit" class="primary" id="photo-submit" data-testid="photo-submit" disabled>読み取る</button>
+          <button type="submit" class="primary" id="photo-submit" data-testid="photo-submit" disabled data-i18n="photo.submit">読み取る</button>
         </div>
       </form>
       <p id="photo-loading" data-testid="photo-loading" role="status" aria-live="polite"></p>
       <p class="notice" id="photo-error" data-testid="photo-error" role="alert" hidden></p>
       <section id="photo-review" aria-labelledby="photo-review-title" hidden>
-        <h3 id="photo-review-title" tabindex="-1">候補です。確認してください</h3>
+        <h3 id="photo-review-title" tabindex="-1" data-i18n="photo.review">候補です。確認してください</h3>
         <ul id="photo-candidates" data-testid="photo-candidates"></ul>
-        <button type="button" class="primary" id="photo-register" data-testid="photo-register" disabled>登録する</button>
+        <button type="button" class="primary" id="photo-register" data-testid="photo-register" disabled data-i18n="photo.register">登録する</button>
       </section>
       <p id="photo-result" data-testid="photo-result" role="status" aria-live="polite" tabindex="-1"></p>
       <p class="notice" id="photo-storage-warning" role="status" hidden></p>
       <div class="actions">
-        <button type="button" id="photo-to-search" data-testid="photo-to-search" hidden>この食材で料理を探す</button>
-        <button type="button" id="photo-back" data-testid="photo-back">もどる</button>
+        <button type="button" id="photo-to-search" data-testid="photo-to-search" hidden data-i18n="shared.search-with-ingredients">この食材で料理を探す</button>
+        <button type="button" id="photo-back" data-testid="photo-back" data-i18n="shared.back">もどる</button>
       </div>
     </section>
 
     <section class="panel" id="profile-view" data-testid="profile-view" aria-labelledby="profile-title" hidden>
-      <h2 id="profile-title" tabindex="-1">食事の条件</h2>
+      <h2 id="profile-title" tabindex="-1" data-i18n="profile.title">食事の条件</h2>
       <form id="profile-form" autocomplete="off">
         <fieldset aria-describedby="profile-allergen-note profile-allergen-limit-note">
-          <legend>アレルギー・食べられない食材</legend>
+          <legend data-i18n="profile.allergens">アレルギー・食べられない食材</legend>
           <div class="choices" id="profile-allergens"></div>
-          <p class="notice" id="profile-allergen-note" data-testid="profile-allergen-note">チェックした食材の名前が使われている料理は、表示しません。加工品の原材料や、言い換えの名前は、見つけられないことがあります。必ず、食品の原材料の表示を確認してください。</p>
-          <p id="profile-allergen-limit-note" data-testid="profile-allergen-limit-note">この一覧にない食材（アーモンド・いか・牛肉など）は、まだ選べません。下の「避けたい食材」に名前を入れると、同じ名前の材料を避けます（言い換えは見つけられません）。</p>
+          <p class="notice" id="profile-allergen-note" data-testid="profile-allergen-note" data-i18n="profile.allergen-note">チェックした食材の名前が使われている料理は、表示しません。加工品の原材料や、言い換えの名前は、見つけられないことがあります。必ず、食品の原材料の表示を確認してください。</p>
+          <p id="profile-allergen-limit-note" data-testid="profile-allergen-limit-note" data-i18n="profile.allergen-limit-note">この一覧にない食材（アーモンド・いか・牛肉など）は、まだ選べません。下の「避けたい食材」に名前を入れると、同じ名前の材料を避けます（言い換えは見つけられません）。</p>
         </fieldset>
         <fieldset>
-          <legend>避けたい食材</legend>
-          <label for="profile-avoid-input">避けたい食材の名前</label>
+          <legend data-i18n="profile.avoid">避けたい食材</legend>
+          <label for="profile-avoid-input" data-i18n="profile.avoid-name">避けたい食材の名前</label>
           <div class="profile-add">
             <input type="text" id="profile-avoid-input" data-testid="profile-avoid-input" aria-describedby="profile-avoid-error">
-            <button type="button" id="profile-avoid-add" data-testid="profile-avoid-add">追加</button>
+            <button type="button" id="profile-avoid-add" data-testid="profile-avoid-add" data-i18n="profile.add">追加</button>
           </div>
           <p class="notice" id="profile-avoid-error" role="alert" data-testid="profile-avoid-error" hidden></p>
           <ul id="profile-avoid-list" data-testid="profile-avoid-list"></ul>
           <p id="profile-avoid-count" data-testid="profile-avoid-count" role="status">0 / 30</p>
         </fieldset>
         <fieldset aria-describedby="profile-goal-note profile-goal-error">
-          <legend>健康の目標（4 つまで）</legend>
+          <legend data-i18n="profile.goals">健康の目標（4つまで）</legend>
           <div class="choices" id="profile-goals"></div>
           <p class="notice" id="profile-goal-error" role="alert" data-testid="profile-goal-error" hidden></p>
-          <p id="profile-goal-note" data-testid="profile-goal-note">穏やかな方向の目安です。医療上の助言ではありません。</p>
+          <p id="profile-goal-note" data-testid="profile-goal-note" data-i18n="profile.goal-note">穏やかな方向の目安です。医療上の助言ではありません。</p>
         </fieldset>
         <div class="profile-field">
-          <label for="profile-servings">人数（1〜10。空なら指定なし）</label>
+          <label for="profile-servings" data-i18n="profile.servings">人数（1〜10。空なら指定なし）</label>
           <input type="text" inputmode="numeric" id="profile-servings" data-testid="profile-servings"
             aria-describedby="profile-servings-error">
           <p class="notice" id="profile-servings-error" role="alert" data-testid="profile-servings-error" hidden></p>
         </div>
         <div class="profile-field">
-          <label for="profile-minutes">調理時間の上限（分。5〜180。空なら指定なし）</label>
+          <label for="profile-minutes" data-i18n="profile.minutes">調理時間の上限（分。5〜180。空なら指定なし）</label>
           <input type="text" inputmode="numeric" id="profile-minutes" data-testid="profile-minutes"
             aria-describedby="profile-minutes-error">
           <p class="notice" id="profile-minutes-error" role="alert" data-testid="profile-minutes-error" hidden></p>
         </div>
         <div class="actions">
-          <button type="submit" class="primary" data-testid="profile-save">保存する</button>
-          <button type="button" id="profile-back" data-testid="profile-back">保存せずにもどる</button>
-          <button type="button" id="profile-clear" data-testid="profile-clear">入力をすべて空にする</button>
+          <button type="submit" class="primary" data-testid="profile-save" data-i18n="profile.save">保存する</button>
+          <button type="button" id="profile-back" data-testid="profile-back" data-i18n="profile.back">保存せずにもどる</button>
+          <button type="button" id="profile-clear" data-testid="profile-clear" data-i18n="profile.clear">入力をすべて空にする</button>
         </div>
       </form>
       <p class="notice" id="profile-storage-warning" data-testid="profile-storage-warning" role="status" hidden></p>
     </section>
 
     <section class="panel" id="plan-view" data-testid="plan-view" aria-labelledby="plan-title" hidden>
-      <h2 id="plan-title" tabindex="-1">食事の計画</h2>
+      <h2 id="plan-title" tabindex="-1" data-i18n="plan.title">食事の計画</h2>
       <fieldset>
-        <legend>期間</legend>
+        <legend data-i18n="plan.period">期間</legend>
         <div class="choices">
-          <label><input type="radio" name="plan-period" id="plan-days-1" data-testid="plan-days-1" value="1" checked>1 日</label>
-          <label><input type="radio" name="plan-period" id="plan-days-7" data-testid="plan-days-7" value="7">7 日</label>
+          <label><input type="radio" name="plan-period" id="plan-days-1" data-testid="plan-days-1" value="1" checked><span data-i18n="plan.one-day">1日</span></label>
+          <label><input type="radio" name="plan-period" id="plan-days-7" data-testid="plan-days-7" value="7"><span data-i18n="plan.seven-days">7日</span></label>
         </div>
-        <p id="plan-hidden-note" data-testid="plan-hidden-note" hidden>2 日目以降の計画は、7 日に戻すと見られます。</p>
+        <p id="plan-hidden-note" data-testid="plan-hidden-note" hidden data-i18n="plan.hidden-note">2日目以降の計画は、7日に戻すと見られます。</p>
       </fieldset>
       <div class="plan-servings-field">
-        <label for="plan-servings">人数（1〜10）</label>
+        <label for="plan-servings" data-i18n="plan.servings">人数（1〜10）</label>
         <input type="text" inputmode="numeric" id="plan-servings" data-testid="plan-servings" aria-describedby="plan-servings-error">
         <p class="notice" id="plan-servings-error" data-testid="plan-servings-error" role="alert" hidden></p>
       </div>
       <ol id="plan-days" data-testid="plan-days"></ol>
       <div class="actions">
-        <button type="button" class="primary" id="plan-suggest" data-testid="plan-suggest">自動で提案する</button>
-        <button type="button" id="plan-clear-all" data-testid="plan-clear-all" aria-describedby="plan-clear-all-note">計画をすべてはずす</button>
+        <button type="button" class="primary" id="plan-suggest" data-testid="plan-suggest" data-i18n="plan.suggest">自動で提案する</button>
+        <button type="button" id="plan-clear-all" data-testid="plan-clear-all" aria-describedby="plan-clear-all-note" data-i18n="plan.clear">計画をすべてはずす</button>
       </div>
-      <p id="plan-clear-all-note" data-testid="plan-clear-all-note">押すと、すべての枠の料理がはずれます。</p>
+      <p id="plan-clear-all-note" data-testid="plan-clear-all-note" data-i18n="plan.clear-note">押すと、すべての枠の料理がはずれます。</p>
       <div class="notice" id="plan-suggest-confirm" data-testid="plan-suggest-confirm" hidden>
-        <p id="plan-suggest-confirm-text">今の計画を、提案で置き換えます。</p>
+        <p id="plan-suggest-confirm-text" data-i18n="plan.replace-note">今の計画を、提案で置き換えます。</p>
         <div class="actions">
-          <button type="button" id="plan-suggest-apply" data-testid="plan-suggest-apply" aria-describedby="plan-suggest-confirm-text">置き換える</button>
-          <button type="button" id="plan-suggest-cancel" data-testid="plan-suggest-cancel" aria-describedby="plan-suggest-confirm-text">やめる</button>
+          <button type="button" id="plan-suggest-apply" data-testid="plan-suggest-apply" aria-describedby="plan-suggest-confirm-text" data-i18n="plan.replace">置き換える</button>
+          <button type="button" id="plan-suggest-cancel" data-testid="plan-suggest-cancel" aria-describedby="plan-suggest-confirm-text" data-i18n="shared.stop">やめる</button>
         </div>
       </div>
-      <p class="notice" id="plan-suggest-none" data-testid="plan-suggest-none" role="status" hidden>条件に合う料理が見つかりませんでした。</p>
-      <p class="notice" id="plan-suggest-note" data-testid="plan-suggest-note" role="status" hidden>在庫と条件から、決まった規則で作った一つの案です。栄養の釣り合いは見ていません。好きなように入れ替えてください。</p>
+      <p class="notice" id="plan-suggest-none" data-testid="plan-suggest-none" role="status" hidden data-i18n="plan.no-suggestion">条件に合う料理が見つかりませんでした。</p>
+      <p class="notice" id="plan-suggest-note" data-testid="plan-suggest-note" role="status" hidden data-i18n="plan.suggestion-note">在庫と条件から、決まった規則で作った一つの案です。栄養の釣り合いは見ていません。好きなように入れ替えてください。</p>
       <div id="plan-evaluation" data-testid="plan-evaluation" aria-live="polite"></div>
       <section id="plan-shopping" data-testid="plan-shopping" aria-labelledby="plan-shopping-title">
-        <h3 id="plan-shopping-title">買い足しの一覧</h3>
+        <h3 id="plan-shopping-title" data-i18n="plan.shopping-title">買い足しの一覧</h3>
         <ul id="plan-shopping-list" data-testid="plan-shopping-list" hidden></ul>
         <p id="plan-shopping-empty" data-testid="plan-shopping-empty" hidden></p>
-        <button type="button" id="plan-shopping-copy" data-testid="plan-shopping-copy" hidden>買い物メモをコピーする</button>
-        <button type="button" id="plan-shopping-save" data-testid="plan-shopping-save" hidden>買い物リストに入れる</button>
-        <button type="button" id="plan-shopping-open" data-testid="plan-shopping-open">買い物リストを見る</button>
-        <div id="plan-shopping-save-status" data-testid="plan-shopping-save-status" role="status" data-failure-message="買い物リストに入れられませんでした。"></div>
+        <button type="button" id="plan-shopping-copy" data-testid="plan-shopping-copy" hidden data-i18n="shared.copy-shopping">買い物メモをコピーする</button>
+        <button type="button" id="plan-shopping-save" data-testid="plan-shopping-save" hidden data-i18n="plan.shopping-save">買い物リストに入れる</button>
+        <button type="button" id="plan-shopping-open" data-testid="plan-shopping-open" data-i18n="plan.shopping-open">買い物リストを見る</button>
+        <div id="plan-shopping-save-status" data-testid="plan-shopping-save-status" role="status" data-failure-message="買い物リストに入れられませんでした。" data-i18n-attr="data-failure-message=plan.shopping-failure"></div>
         <p id="plan-copy-status" role="status"></p>
-        <textarea readonly id="plan-shopping-text" data-testid="plan-shopping-text" aria-label="買い物メモ" hidden></textarea>
+        <textarea readonly id="plan-shopping-text" data-testid="plan-shopping-text" aria-label="買い物メモ" data-i18n-attr="aria-label=shared.shopping-notes" hidden></textarea>
       </section>
       <div class="actions">
-        <button type="button" id="plan-to-pantry" data-testid="plan-to-pantry">食材を管理する</button>
-        <button type="button" id="plan-back" data-testid="plan-back">もどる</button>
+        <button type="button" id="plan-to-pantry" data-testid="plan-to-pantry" data-i18n="shared.manage-pantry">食材を管理する</button>
+        <button type="button" id="plan-back" data-testid="plan-back" data-i18n="shared.back">もどる</button>
       </div>
       <p class="notice" id="plan-storage-warning" data-testid="plan-storage-warning" role="status" hidden></p>
     </section>
 
     <section class="panel" id="shopping-view" data-testid="shopping-view" aria-labelledby="shopping-title" hidden>
-      <h2 id="shopping-title" tabindex="-1">買い物リスト</h2>
-      <p data-testid="shopping-note">この買い物リストは、この端末の中だけに保存されます。食事の計画を変えても、自動では変わりません。買った印をつけても、食材の管理（在庫）は変わりません。</p>
+      <h2 id="shopping-title" tabindex="-1" data-i18n="shopping.title">買い物リスト</h2>
+      <p data-testid="shopping-note" data-i18n="shopping.note">この買い物リストは、この端末の中だけに保存されます。食事の計画を変えても、自動では変わりません。買った印をつけても、食材の管理（在庫）は変わりません。</p>
       <form id="shopping-form" data-testid="shopping-form" autocomplete="off">
-        <label for="shopping-name">買うものの名前</label>
+        <label for="shopping-name" data-i18n="shopping.name">買うものの名前</label>
         <input type="text" id="shopping-name" data-testid="shopping-name">
         <div class="shopping-amount">
           <div>
-            <label for="shopping-quantity">量（省略できます）</label>
+            <label for="shopping-quantity" data-i18n="shared.quantity">量（省略できます）</label>
             <input type="text" id="shopping-quantity" data-testid="shopping-quantity" inputmode="decimal">
           </div>
           <div>
-            <label for="shopping-unit">単位</label>
+            <label for="shopping-unit" data-i18n="shared.unit">単位</label>
             <input type="text" id="shopping-unit" data-testid="shopping-unit" list="shopping-units">
             <datalist id="shopping-units">
               <option value="g"></option>
               <option value="kg"></option>
               <option value="ml"></option>
               <option value="L"></option>
-              <option value="個"></option>
+              <option value="個" data-i18n-attr="value=shared.unit-piece"></option>
             </datalist>
           </div>
         </div>
         <div class="actions">
-          <button type="submit" id="shopping-submit" data-testid="shopping-submit">追加する</button>
-          <button type="button" id="shopping-cancel-edit" data-testid="shopping-cancel-edit" hidden>やめる</button>
+          <button type="submit" id="shopping-submit" data-testid="shopping-submit"><span data-i18n="shared.add">追加する</span></button>
+          <button type="button" id="shopping-cancel-edit" data-testid="shopping-cancel-edit" hidden data-i18n="shared.stop">やめる</button>
         </div>
         <p class="notice" role="alert" id="shopping-error" data-testid="shopping-error" hidden></p>
       </form>
       <p class="notice" role="status" id="shopping-storage-warning" data-testid="shopping-storage-warning" hidden></p>
-      <p role="status" id="shopping-count" data-testid="shopping-count">0品</p>
-      <p id="shopping-empty" data-testid="shopping-empty">まだ何も入っていません。食事の計画の「買い物リストに入れる」か、上のフォームから追加してください。</p>
+      <p role="status" id="shopping-count" data-testid="shopping-count"><span data-i18n="shared.zero-items">0品</span></p>
+      <p id="shopping-empty" data-testid="shopping-empty" data-i18n="shopping.empty">まだ何も入っていません。食事の計画の「買い物リストに入れる」か、上のフォームから追加してください。</p>
       <ul id="shopping-list" data-testid="shopping-list"></ul>
       <div class="actions">
-        <button type="button" id="shopping-copy" data-testid="shopping-copy" hidden>買い物メモをコピーする</button>
-        <button type="button" id="shopping-clear-bought" data-testid="shopping-clear-bought" hidden>買ったものをリストから消す</button>
+        <button type="button" id="shopping-copy" data-testid="shopping-copy" hidden data-i18n="shared.copy-shopping">買い物メモをコピーする</button>
+        <button type="button" id="shopping-clear-bought" data-testid="shopping-clear-bought" hidden data-i18n="shopping.clear-bought">買ったものをリストから消す</button>
         <div id="shopping-clear-prompt" hidden>
           <p id="shopping-clear-message"></p>
           <div class="actions">
-            <button type="button" id="shopping-clear-bought-confirm" data-testid="shopping-clear-bought-confirm" aria-describedby="shopping-clear-message">消す</button>
-            <button type="button" id="shopping-clear-bought-cancel" data-testid="shopping-clear-bought-cancel">やめる</button>
+            <button type="button" id="shopping-clear-bought-confirm" data-testid="shopping-clear-bought-confirm" aria-describedby="shopping-clear-message" data-i18n="shopping.delete">消す</button>
+            <button type="button" id="shopping-clear-bought-cancel" data-testid="shopping-clear-bought-cancel" data-i18n="shared.stop">やめる</button>
           </div>
         </div>
-        <button type="button" id="shopping-to-pantry" data-testid="shopping-to-pantry">食材を管理する</button>
-        <button type="button" id="shopping-back" data-testid="shopping-back">もどる</button>
+        <button type="button" id="shopping-to-pantry" data-testid="shopping-to-pantry" data-i18n="shared.manage-pantry">食材を管理する</button>
+        <button type="button" id="shopping-back" data-testid="shopping-back" data-i18n="shared.back">もどる</button>
       </div>
       <p role="status" id="shopping-copy-status" data-testid="shopping-copy-status"></p>
-      <textarea readonly id="shopping-text" data-testid="shopping-text" aria-label="買い物メモ" hidden></textarea>
+      <textarea readonly id="shopping-text" data-testid="shopping-text" aria-label="買い物メモ" data-i18n-attr="aria-label=shared.shopping-notes" hidden></textarea>
     </section>
 
     <section class="panel" id="recipe-detail" data-testid="recipe-detail" aria-labelledby="detail-title" hidden>
       <h2 id="detail-title" data-testid="detail-title" tabindex="-1"></h2>
       <p class="detail-time" id="detail-minutes" data-testid="detail-minutes"></p>
-      <h3>材料（1人分）</h3>
+      <h3 data-i18n="detail.ingredients">材料（1人分）</h3>
       <ul class="ingredient-list" id="detail-ingredients"></ul>
       <p id="detail-pantry-status" data-testid="detail-pantry-status" hidden></p>
       <section id="detail-health" data-testid="detail-health" aria-labelledby="detail-health-title" hidden></section>
-      <h3>作り方</h3>
+      <h3 data-i18n="detail.steps">作り方</h3>
       <ol class="step-list" id="detail-steps"></ol>
-      <button type="button" id="detail-back" data-testid="detail-back">一覧にもどる</button>
+      <button type="button" id="detail-back" data-testid="detail-back" data-i18n="detail.back">一覧にもどる</button>
     </section>
   </main>
 </body>

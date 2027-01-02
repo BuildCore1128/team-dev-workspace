@@ -91,13 +91,13 @@
 
   const PROFILE_ERRORS = Object.freeze({
     empty_name: '避けたい食材の名前を入力してください。',
-    name_too_long: '名前は 40 文字までです。',
+    name_too_long: '名前は40文字までです。',
     invalid_name: 'この名前は使えません。',
     duplicate: (existingName) => `「${existingName}」はすでに登録されています。`,
-    limit: '登録できるのは 30 件までです。',
-    invalid_servings: '人数は 1〜10 の整数で入力してください。',
-    invalid_minutes: '調理時間は 5〜180 分の整数で入力してください。',
-    too_many_goals: '健康の目標は 4 つまで選べます。',
+    limit: '登録できるのは30件までです。',
+    invalid_servings: '人数は1〜10の整数で入力してください。',
+    invalid_minutes: '調理時間は5〜180分の整数で入力してください。',
+    too_many_goals: '健康の目標は4つまで選べます。',
   });
 
   const allergenIds = Object.keys(ALLERGENS);

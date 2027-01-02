@@ -7,6 +7,7 @@
     "guard": "node scripts/guard.mjs",
     "verify:all": "node scripts/verify-all.mjs",
     "test": "node --test",
+    "test:guard-process": "node scripts/test-guard-process.mjs",
     "e2e": "node --env-file-if-exists=.env tests/e2e/ui.e2e.mjs",
     "start": "node --env-file-if-exists=.env scripts/serve.js",
     "setup": "node scripts/setup.js",
@@ -25,7 +26,8 @@
     "e2e:profile": "node tests/e2e/profile.e2e.mjs",
     "e2e:plan": "node tests/e2e/plan.e2e.mjs",
     "e2e:detail": "node tests/e2e/detail.e2e.mjs",
-    "e2e:shopping": "node tests/e2e/shopping.e2e.mjs"
+    "e2e:shopping": "node tests/e2e/shopping.e2e.mjs",
+    "e2e:i18n": "node tests/e2e/i18n.e2e.mjs"
   },
   "engines": {
     "node": ">=22.9"

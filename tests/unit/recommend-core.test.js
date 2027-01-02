@@ -11,7 +11,7 @@ test('requests are trimmed, required, and limited to 200 code points', () => {
   for (const character of ['卵', '🍳']) {
     const request = character.repeat(200);
     assert.deepEqual(validateRequest(`　${request} `), { request });
-    assert.deepEqual(validateRequest(request + character), { error: 'AI で探せるのは 200 文字までです' });
+    assert.deepEqual(validateRequest(request + character), { error: 'AIで探せるのは200文字までです' });
   }
   assert.deepEqual(validateRequest('卵\n\t納豆'), { request: '卵\n\t納豆' });
   for (const character of ['\0', '\r', '\u007f', '\u0085']) assert.ok(validateRequest(`卵${character}納豆`).error);
@@ -172,15 +172,15 @@ test('off-topic responses require empty recipes and empty understood conditions'
 test('all fallback messages and blocking durations match §6', () => {
   const cases = [
     [['region_not_supported', 'ai_disabled', 'ai_not_configured', 'not_found'],
-      'この環境では AI 検索が使えないため、いつもの検索結果を表示しています。', Infinity],
+      'この環境ではAI検索が使えないため、いつもの検索結果を表示しています。', Infinity],
     [['daily_limit', 'service_daily_limit'],
-      '今日の AI 検索の回数の上限に達したため、いつもの検索結果を表示しています。', Infinity],
-    [['rate_limited'], '続けて送りすぎです。少し待つと AI 検索が使えます。いつもの検索結果を表示しています。', 60_000],
+      '今日のAI検索の回数の上限に達したため、いつもの検索結果を表示しています。', Infinity],
+    [['rate_limited'], '続けて送りすぎです。少し待つとAI検索が使えます。いつもの検索結果を表示しています。', 60_000],
     [['origin_not_allowed', 'invalid_request', 'payload_too_large', 'unsupported_media_type', 'method_not_allowed'],
-      'AI 検索を使えませんでした。いつもの検索結果を表示しています。', 0],
+      'AI検索を使えませんでした。いつもの検索結果を表示しています。', 0],
     [['service_busy', 'limiter_unavailable', 'ai_timeout', 'ai_unavailable', 'ai_no_answer', 'internal_error',
       undefined, 'invalid_response', 'unknown_code', 'constructor'],
-    'AI がうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AI で探し直します。', 0],
+    'AIがうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AIで探し直します。', 0],
   ];
   for (const [codes, message, blockMs] of cases) {
     for (const code of codes) assert.deepEqual(fallbackFor(code), { message, blockMs }, code);

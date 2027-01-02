@@ -8,10 +8,10 @@ import { Browser } from './cdp.mjs';
 const subpath = '/team-dev-workspace/';
 const workerUrl = 'https://shokulink-api.ehj8464.workers.dev/api/vision';
 const pantryKey = 'recipe-app:pantry:v1';
-const privacy = '写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。';
+const privacy = '写真は、読み取りのためにGoogle（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。';
 const unreadable = 'この写真は読み取れませんでした。別の写真でお試しください。';
 const unavailable = 'この環境では、写真の読み取りが使えません。食材は手で登録できます。';
-const daily = '今日の AI の回数の上限に達しました。食材は手で登録できます。';
+const daily = '今日のAIの回数の上限に達しました。食材は手で登録できます。';
 const rate = '続けて送りすぎです。少し待ってから、もう一度お試しください。';
 const retry = '読み取れませんでした。もう一度お試しください。食材は手で登録できます。';
 const noFood = '食材が見つかりませんでした。別の写真でお試しください。';
@@ -19,6 +19,8 @@ const noFood = '食材が見つかりませんでした。別の写真でお試�
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 const assets = new Map([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'src/storage.js', 'src/app.js', 'recommend/config.js', 'recommend/recommend-core.js',
   'recommend/recommend.js', 'recommend/recommend.css', 'pantry/pantry-core.js', 'pantry/pantry.js',
   'pantry/pantry.css', 'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
@@ -318,8 +320,8 @@ scenario('形式、大きさ、壊れた写真と変換後の上限を通信の�
   await open(page);
   await click(page, 'photo-kind-receipt');
   for (const [file, message] of [
-    [{ type: 'text/plain', bytes: 16 }, '写真は JPEG・PNG・WebP のいずれかにしてください。'],
-    [{ bytes: 10_000_001 }, '写真が大きすぎます（10 MB まで）。'],
+    [{ type: 'text/plain', bytes: 16 }, '写真はJPEG・PNG・WebPのいずれかにしてください。'],
+    [{ bytes: 10_000_001 }, '写真が大きすぎます（10 MBまで）。'],
     [{ bytes: 16 }, unreadable],
     [{ type: 'image/jpeg', bytes: 16, prefix: [0xff, 0xd8, 0xff] }, unreadable],
   ]) {
@@ -413,7 +415,7 @@ scenario('レシートの JPEG 縮小、候補の修正と明示的な登録、�
   await rowValue(page, 2, 'unit', 'kg');
   assert.equal(await call(page, 'count', 'photo-candidate-unset'), 1);
   await click(page, 'photo-register');
-  assert.match(await raw(page, 'photo-result'), /3 品を登録しました/);
+  assert.equal(await raw(page, 'photo-result'), '3品を登録しました（0品は登録できませんでした）');
   assert.deepEqual((await savedItems(page)).map(({ name, quantity, unit }) => [name, quantity, unit]),
     [['卵', 10, 'piece'], ['ミニトマト', 500, 'g'], ['豆腐', null, null]]);
   const saved = await storage(page);
@@ -481,11 +483,11 @@ scenario('重複、調味料と不正な量の行の横に理由を出し、残�
   await waitVisible(page, 'photo-candidates');
   await rowValue(page, 3, 'quantity', '0');
   await click(page, 'photo-register');
-  assert.match(await raw(page, 'photo-result'), /2 品を登録しました（3 品は登録できませんでした）/);
+  assert.equal(await raw(page, 'photo-result'), '2品を登録しました（3品は登録できませんでした）');
   assert.deepEqual(await call(page, 'raws', 'photo-candidate-error'), [
     '「卵」はすでに登録されています。量を変えるときは、一覧の「編集」を使ってください。',
     '調味料は「設定」で管理します。',
-    '量は 0 より大きい数で入力してください（1,000,000 まで）。',
+    '量は0より大きい数で入力してください（1,000,000まで）。',
   ]);
   assert.deepEqual((await savedItems(page)).map(({ name }) => name), ['卵', '豆腐']);
 });
@@ -501,8 +503,8 @@ scenario('100 品目まで登録し、次の候補だけに上限を表示する
   await (await mock.nextPost(1)).respond(200, success('receipt', [candidate(1, '豆腐'), candidate(2, '卵')]));
   await waitVisible(page, 'photo-candidates');
   await click(page, 'photo-register');
-  assert.match(await raw(page, 'photo-result'), /1 品を登録しました（1 品は登録できませんでした）/);
-  assert.equal(await raw(page, 'photo-candidate-error'), '登録できるのは 100 品までです。');
+  assert.equal(await raw(page, 'photo-result'), '1品を登録しました（1品は登録できませんでした）');
+  assert.equal(await raw(page, 'photo-candidate-error'), '登録できるのは100品までです。');
   const items = await savedItems(page);
   assert.equal(items.length, 100);
   assert.equal(items.at(-1).name, '豆腐');
@@ -765,7 +767,7 @@ scenario('360px 幅でキーボードから写真を選び、候補を直して�
   await page.key('Space');
   await tabTo(page, 'photo-register');
   await page.key('Enter');
-  assert.match(await raw(page, 'photo-result'), /1 品を登録しました/);
+  assert.equal(await raw(page, 'photo-result'), '1品を登録しました（0品は登録できませんでした）');
   assert.deepEqual((await savedItems(page)).map(({ name, quantity }) => [name, quantity]), [['玉ねぎ', 2]]);
   await auditMobile(page);
   await tabTo(page, 'photo-to-search');

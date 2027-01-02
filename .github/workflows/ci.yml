@@ -31,6 +31,7 @@ jobs:
       - run: node --version
       - run: npm --version
       - run: npm test
+      - run: npm run test:guard-process
       - run: node pm-tools/harness/selftest/unit.mjs
 
   e2e:
@@ -66,6 +67,7 @@ jobs:
       - run: npm run e2e:plan
       - run: npm run e2e:detail
       - run: npm run e2e:shopping
+      - run: npm run e2e:i18n
 
   worker-e2e:
     runs-on: ubuntu-latest

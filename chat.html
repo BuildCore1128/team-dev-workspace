@@ -4,45 +4,66 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'">
-  <title>AIに相談する｜冷蔵庫にあるもので、何作る？</title>
+  <meta name="description" content="AIが答えます。間違うことがあるので、参考にしてください。" data-i18n-attr="content=chat.caution">
+  <title data-i18n="chat.title">AIに相談する｜冷蔵庫にあるもので、何作る？</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./i18n/i18n.css">
   <link rel="stylesheet" href="./chat/chat.css">
+  <script src="./src/catalog.js" defer></script>
+  <script src="./i18n/i18n-core.js" defer></script>
+  <script src="./i18n/m-static.js" defer></script>
+  <script src="./i18n/m-app.js" defer></script>
+  <script src="./i18n/m-ai.js" defer></script>
+  <script src="./i18n/m-pantry.js" defer></script>
+  <script src="./i18n/m-plan.js" defer></script>
+  <script src="./i18n/m-health.js" defer></script>
+  <script src="./i18n/m-data.js" defer></script>
+  <script src="./i18n/i18n.js" defer></script>
   <script src="./chat/config.js" defer></script>
   <script src="./chat/chat-core.js" defer></script>
   <script src="./chat/chat.js" defer></script>
 </head>
 <body>
-  <header class="site-header"><h1>AIに相談する</h1></header>
+  <header class="site-header">
+    <h1 data-i18n="site.open-chat">AIに相談する</h1>
+    <div class="lang-switch">
+      <label for="ui-lang">言語 / Language</label>
+      <select id="ui-lang" data-testid="ui-lang">
+        <option value="ja">日本語</option><option value="en">English</option>
+        <option value="ko">한국어</option><option value="zh">中文</option>
+      </select>
+    </div>
+  </header>
 
   <main>
-    <p class="header-link"><a href="./index.html" data-testid="back-to-search">料理の検索に戻る</a></p>
-    <noscript><p>このページを使うには JavaScript を有効にしてください。</p></noscript>
+    <p class="header-link"><a href="./index.html" data-testid="back-to-search" data-i18n="chat.back">料理の検索に戻る</a></p>
+    <noscript><p data-i18n="chat.noscript">このページを使うにはJavaScriptを有効にしてください。</p></noscript>
 
-    <section class="panel" id="chat-view" data-testid="chat-view" aria-label="AIチャット" hidden>
+    <section class="panel" id="chat-view" data-testid="chat-view" aria-label="AIチャット" data-i18n-attr="aria-label=chat.region" hidden>
       <div class="notice chat-notice" data-testid="chat-notice">
-        <p>AIが答えます。間違うことがあるので、参考にしてください。</p>
-        <p>入力した内容は Google に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。</p>
-        <p>このチャットは 18 歳以上の方向けです。1 日 20 回までご利用いただけます。</p>
+        <p data-i18n="chat.caution">AIが答えます。間違うことがあるので、参考にしてください。</p>
+        <p data-i18n="chat.privacy">入力した内容はGoogleに送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。</p>
+        <p data-i18n="chat.limit">このチャットは18歳以上の方向けです。1日20回までご利用いただけます。</p>
       </div>
 
       <section class="chat-examples" data-testid="chat-examples" aria-labelledby="chat-examples-title">
-        <h2 id="chat-examples-title">質問の例</h2>
-        <button type="button" data-testid="chat-example">卵とキムチと納豆で、何か作れますか？</button>
-        <button type="button" data-testid="chat-example">豚肉と玉ねぎがあります。簡単な夕食を教えてください。</button>
-        <button type="button" data-testid="chat-example">余ったご飯で、おやつを作りたいです。</button>
+        <h2 id="chat-examples-title" data-i18n="chat.examples">質問の例</h2>
+        <button type="button" data-testid="chat-example" data-i18n="chat.example-eggs">卵とキムチと納豆で、何か作れますか？</button>
+        <button type="button" data-testid="chat-example" data-i18n="chat.example-pork">豚肉と玉ねぎがあります。簡単な夕食を教えてください。</button>
+        <button type="button" data-testid="chat-example" data-i18n="chat.example-rice">余ったご飯で、おやつを作りたいです。</button>
       </section>
 
-      <div class="chat-log" id="chat-log" data-testid="chat-log" role="log" aria-label="会話" aria-live="polite"></div>
+      <div class="chat-log" id="chat-log" data-testid="chat-log" role="log" aria-label="会話" data-i18n-attr="aria-label=chat.log" aria-live="polite"></div>
       <form class="search-form" id="chat-form" data-testid="chat-form" autocomplete="off">
-        <label for="chat-input">料理についての質問</label>
+        <label for="chat-input" data-i18n="chat.input">料理についての質問</label>
         <input type="text" id="chat-input" data-testid="chat-input" maxlength="200" enterkeyhint="send">
-        <button type="submit" class="primary" id="chat-send" data-testid="chat-send">送信する</button>
+        <button type="submit" class="primary" id="chat-send" data-testid="chat-send" data-i18n="chat.send">送信する</button>
       </form>
-      <p id="chat-status" data-testid="chat-status" role="status" hidden>考え中…</p>
+      <p id="chat-status" data-testid="chat-status" role="status" hidden data-i18n="chat.thinking">考え中…</p>
       <p class="notice" id="chat-error" data-testid="chat-error" role="alert" hidden></p>
       <p id="chat-remaining" data-testid="chat-remaining" role="status" hidden></p>
-      <button type="button" class="chat-reset" id="chat-reset" data-testid="chat-reset">新しい会話</button>
+      <button type="button" class="chat-reset" id="chat-reset" data-testid="chat-reset" data-i18n="chat.reset">新しい会話</button>
     </section>
   </main>
 </body>

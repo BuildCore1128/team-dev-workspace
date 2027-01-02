@@ -10,7 +10,7 @@
 
   const SOURCES = Object.freeze({
     mext: '出典：文部科学省「日本食品標準成分表2020年版（八訂）」（https://www.mext.go.jp/a_menu/syokuhinseibun/mext_01110.html）を加工して作成',
-    usda: '1 個の重さの目安：U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2019. fdc.nal.usda.gov.',
+    usda: '1個の重さの目安：U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2019. fdc.nal.usda.gov.',
   });
   const ESTIMATE_NOTE = '栄養の値は、食品成分表の値と材料の量からの推定です。調味料・油は含みません。実際の値とは異なります。医療上の助言ではありません。';
   const NUTRIENTS = Object.freeze([

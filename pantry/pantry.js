@@ -27,14 +27,14 @@
 
   const messages = {
     empty_name: '食材の名前を入力してください。',
-    name_too_long: '名前は 40 文字までです。',
+    name_too_long: '名前は40文字までです。',
     invalid_name: 'この名前は使えません。',
-    invalid_quantity: '量は 0 より大きい数で入力してください（1,000,000 まで）。',
+    invalid_quantity: '量は0より大きい数で入力してください（1,000,000まで）。',
     unit_required: '量を入れるときは、単位（g・ml・個など）も入力してください。',
     quantity_required: '単位を入れるときは、量も入力してください。',
-    invalid_unit: '単位は 8 文字までです。',
+    invalid_unit: '単位は8文字までです。',
     seasoning: '調味料は「設定」で管理します。',
-    limit: '登録できるのは 100 品までです。',
+    limit: '登録できるのは100品までです。',
   };
   const errorFields = {
     invalid_quantity: quantity,
@@ -119,7 +119,7 @@
 
   function render() {
     const length = pantry.items.length;
-    count.textContent = `${length} 品`;
+    count.textContent = `${length}品`;
     empty.hidden = length > 0;
     search.hidden = length === 0;
     list.replaceChildren(...pantry.items.map(itemRow));

@@ -259,7 +259,7 @@ pm-tools/            AI 開発ハーネスと PM の道具（任意）。製品�
 - キーボードだけで全操作ができる。フォーカスの輪郭を消さない。
 - 360px 幅で横スクロールが出ない。ボタン・カードの高さは 44px 以上。最大幅は 720px 程度で中央寄せ。
 - `<html lang="ja">`、`<meta name="viewport" content="width=device-width, initial-scale=1">`、`<title>冷蔵庫にあるもので、何作る？</title>`。
-- `<noscript>` に「このアプリを使うには JavaScript を有効にしてください。」を入れる。
+- `<noscript>` に「このアプリを使うにはJavaScriptを有効にしてください。」を入れる。
 - 見た目の方針は家庭的で見やすいこと。装飾より可読性。派手なアニメーションは付けない。
 
 ---

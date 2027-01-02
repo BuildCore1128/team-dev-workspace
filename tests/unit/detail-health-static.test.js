@@ -36,7 +36,7 @@ test('only the index loads the three detail files and both calculation scripts, 
 });
 
 test('the detail placeholder follows the pantry status and the CSP is unchanged', () => {
-  assert.match(html, /<section[^>]* id="recipe-detail"[^>]*>[\s\S]*?<p[^>]* data-testid="detail-pantry-status"[^>]*><\/p>\s*<section id="detail-health" data-testid="detail-health" aria-labelledby="detail-health-title" hidden><\/section>\s*<h3>作り方<\/h3>/u);
+  assert.match(html, /<section[^>]* id="recipe-detail"[^>]*>[\s\S]*?<p[^>]* data-testid="detail-pantry-status"[^>]*><\/p>\s*<section id="detail-health" data-testid="detail-health" aria-labelledby="detail-health-title" hidden><\/section>\s*<h3(?: data-i18n="[^"]+")?>作り方<\/h3>/u);
   const connect = html.match(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/i);
   assert.equal(connect?.[1], "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://shokulink-api.ehj8464.workers.dev; base-uri 'none'; form-action 'none'");
 });

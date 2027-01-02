@@ -13,6 +13,8 @@ const WORKER_URL = 'https://shokulink-api.ehj8464.workers.dev/api/recommend';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const files = new Set([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'chat.html', 'chat/config.js', 'chat/chat-core.js', 'chat/chat.js', 'chat/chat.css',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
@@ -175,11 +177,11 @@ function scenario(name, run, { initScript = '', viewport } = {}) {
   });
 }
 
-const unavailable = 'この環境では AI 検索が使えないため、いつもの検索結果を表示しています。';
-const daily = '今日の AI 検索の回数の上限に達したため、いつもの検索結果を表示しています。';
-const rate = '続けて送りすぎです。少し待つと AI 検索が使えます。いつもの検索結果を表示しています。';
-const retry = 'AI がうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AI で探し直します。';
-const rejected = 'AI 検索を使えませんでした。いつもの検索結果を表示しています。';
+const unavailable = 'この環境ではAI検索が使えないため、いつもの検索結果を表示しています。';
+const daily = '今日のAI検索の回数の上限に達したため、いつもの検索結果を表示しています。';
+const rate = '続けて送りすぎです。少し待つとAI検索が使えます。いつもの検索結果を表示しています。';
+const retry = 'AIがうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AIで探し直します。';
+const rejected = 'AI検索を使えませんでした。いつもの検索結果を表示しています。';
 const busyButton = `document.querySelector('[data-testid="search-button"]').disabled`;
 
 function success(language = 'ja', [name, have, need, garnish, step, health] = ['卵焼き', '卵', 'みりん', 'ねぎ', '卵を焼きます。', '野菜を添えます。']) {
@@ -252,23 +254,23 @@ for (const [language, request, content] of [
     await expectAi(page);
     assert.equal(await call(page, 'count', 'ai-recipe-card'), 1);
     assert.equal(await call(page, 'raw', 'ai-recipe-name'), content[0]);
-    assert.equal(await call(page, 'raw', 'ai-recipe-meta'), '約10分 ／ かんたん ／ 2 人分');
+    assert.equal(await call(page, 'raw', 'ai-recipe-meta'), '約10分／かんたん／2人分');
     assert.deepEqual(await call(page, 'attrs', 'ai-ingredient', 'data-have'), ['true', 'false', 'false']);
     const ingredients = await call(page, 'raws', 'ai-ingredient');
-    assert.match(ingredients[0], /\b2 ある$/u);
+    assert.equal(ingredients[0], `${content[1]}　2　ある`);
     assert.ok(ingredients[1].startsWith(content[2]));
-    assert.match(ingredients[1], /足りない$/u);
-    assert.match(ingredients[2], /足りない（なくてもOK）$/u);
+    assert.equal(ingredients[1], `${content[2]}　1　足りない`);
+    assert.equal(ingredients[2], `${content[3]}　足りない（なくてもOK）`);
     assert.ok(ingredients.slice(1).every((ingredient) => !ingredient.includes('ある')));
     assert.equal(await call(page, 'raw', 'ai-missing'), `足りない材料：${content[2]}`);
     assert.equal(await call(page, 'raw', 'ai-step'), content[4]);
     assert.equal(await call(page, 'raw', 'ai-health-note'), content[5]);
     const understood = await call(page, 'raw', 'ai-understood');
-    for (const text of ['AI が読み取った条件', `食材：${content[1]}`, '除く食材：peanuts', '人数：2 人分', '時間：15 分まで', '目標（AI の解釈）：バランス']) {
-      assert.ok(understood.includes(text), text);
-    }
-    assert.equal(await call(page, 'raw', 'ai-safety-note'), 'AI の提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。');
-    assert.equal(await call(page, 'raw', 'ai-remaining'), '今日あと 17 回（AI 検索とチャットの合計）');
+    assert.equal(understood, [
+      'AIが読み取った条件', `食材：${content[1]}`, '除く食材：peanuts', '人数：2人分', '時間：15分まで', '目標（AIの解釈）：バランス',
+    ].join(''));
+    assert.equal(await call(page, 'raw', 'ai-safety-note'), 'AIの提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。');
+    assert.equal(await call(page, 'raw', 'ai-remaining'), '今日あと17回（AI検索とチャットの合計）');
   });
 }
 
@@ -352,7 +354,7 @@ scenario('同じ条件ならキャッシュを使い、調味料を変えると�
   await expectAi(page);
   await submit(page);
   await expectAi(page);
-  assert.equal(await call(page, 'raw', 'ai-cache-note'), '同じ条件の結果です（AI には送っていません）');
+  assert.equal(await call(page, 'raw', 'ai-cache-note'), '同じ条件の結果です（AIには送っていません）');
   assert.equal(mock.posts.length, 1);
   await call(page, 'click', 'open-settings');
   const changed = [...seasonings, 'pepper'];
@@ -375,7 +377,7 @@ scenario('送信中のボタン・Enter・直接の二重送信で再送しな�
   const post = await mock.nextPost(1);
   assert.equal(await page.eval(busyButton), true);
   assert.equal(await call(page, 'attr', 'ai-status', 'role'), 'status');
-  assert.equal(await call(page, 'raw', 'ai-status'), 'AI がおすすめを考えています…');
+  assert.equal(await call(page, 'raw', 'ai-status'), 'AIがおすすめを考えています…');
   await call(page, 'click', 'search-button');
   await call(page, 'focus', 'ingredient-input');
   await page.key('Enter');
@@ -385,7 +387,7 @@ scenario('送信中のボタン・Enter・直接の二重送信で再送しな�
     new Promise((resolve) => setTimeout(() => resolve('pending'), 400))
   ])`);
   assert.deepEqual(duplicate, { handled: true });
-  assert.equal(await call(page, 'raw', 'ai-status'), 'AI がおすすめを考えています…');
+  assert.equal(await call(page, 'raw', 'ai-status'), 'AIがおすすめを考えています…');
   assert.equal((await call(page, 'active')).testid, 'ingredient-input');
   await post.respond(200, success());
   await expectAi(page);
@@ -403,7 +405,7 @@ scenario('ブラウザ側のタイムアウトは処理を中断し、再送せ�
 
 scenario('201 文字と空白だけの入力を、AI に送らず従来の検索に渡す', async (page, mock) => {
   await submit(page, `卵,${'🍳'.repeat(199)}`);
-  await expectFallback(page, 'AI で探せるのは 200 文字までです');
+  await expectFallback(page, 'AIで探せるのは200文字までです');
   await submit(page, '　 ');
   assert.match(await call(page, 'raw', 'empty-input'), /^食材を入力してください/);
   assert.equal(await call(page, 'exists', 'ai-fallback-notice'), 0);

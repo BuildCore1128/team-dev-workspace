@@ -21,6 +21,8 @@ const TYPES = {
 };
 const assets = new Map([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'src/storage.js', 'src/app.js',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
@@ -215,7 +217,7 @@ scenario(1, '入口、空の一覧、検索画面への戻り方', async (page) 
   assert.equal(await page.eval('document.activeElement.id'), 'pantry-title');
   assert.equal(await visible(page, 'pantry-empty'), true);
   assert.equal(await raw(page, 'pantry-empty'), EMPTY);
-  assert.equal(await raw(page, 'pantry-count'), '0 品');
+  assert.equal(await raw(page, 'pantry-count'), '0品');
   assert.equal(await visible(page, 'pantry-search'), false);
   assert.deepEqual(await names(page), []);
   await click(page, 'pantry-back');
@@ -232,7 +234,7 @@ scenario(2, '登録した食材、件数と量の表示', async (page) => {
   await add(page, 'ほうれん草');
   assert.deepEqual(await names(page), ['卵', '玉ねぎ', 'ご飯', 'ほうれん草']);
   assert.deepEqual(await quantities(page), ['6個', '1.5 kg', '500 g', '量は未設定']);
-  assert.equal(await raw(page, 'pantry-count'), '4 品');
+  assert.equal(await raw(page, 'pantry-count'), '4品');
   assert.equal(await visible(page, 'pantry-empty'), false);
   assert.equal(await visible(page, 'pantry-search'), true);
 });
@@ -334,11 +336,11 @@ scenario(7, '各入力エラーと 101 品目のエラーを仕様の文言で�
   const errors = [
     [[' 　', '', ''], '食材の名前を入力してください。', 'pantry-name'],
     [['卵\u0001', '', ''], 'この名前は使えません。', 'pantry-name'],
-    [['あ'.repeat(41), '', ''], '名前は 40 文字までです。', 'pantry-name'],
+    [['あ'.repeat(41), '', ''], '名前は40文字までです。', 'pantry-name'],
     [['玉ねぎ', '', 'g'], '単位を入れるときは、量も入力してください。', 'pantry-quantity'],
     [['玉ねぎ', '1', ''], '量を入れるときは、単位（g・ml・個など）も入力してください。', 'pantry-unit'],
-    [['玉ねぎ', '1', '本'.repeat(9)], '単位は 8 文字までです。', 'pantry-unit'],
-    [['玉ねぎ', '0', 'g'], '量は 0 より大きい数で入力してください（1,000,000 まで）。', 'pantry-quantity'],
+    [['玉ねぎ', '1', '本'.repeat(9)], '単位は8文字までです。', 'pantry-unit'],
+    [['玉ねぎ', '0', 'g'], '量は0より大きい数で入力してください（1,000,000まで）。', 'pantry-quantity'],
     [['塩', '', ''], SEASONING, 'pantry-name'],
     [['卵', '', ''], DUPLICATE, 'pantry-edit'],
   ];
@@ -353,9 +355,9 @@ scenario(7, '各入力エラーと 101 品目のエラーを仕様の文言で�
   const full = JSON.stringify({ version: 1, nextId: 101, items });
   await writePantry(page, full);
   await reloadPantry(page);
-  assert.equal(await raw(page, 'pantry-count'), '100 品');
-  await expectError(page, ['食材101', '', ''], '登録できるのは 100 品までです。');
-  assert.equal(await raw(page, 'pantry-count'), '100 品');
+  assert.equal(await raw(page, 'pantry-count'), '100品');
+  await expectError(page, ['食材101', '', ''], '登録できるのは100品までです。');
+  assert.equal(await raw(page, 'pantry-count'), '100品');
   assert.equal(await readStorage(page, PANTRY_KEY), full);
 });
 

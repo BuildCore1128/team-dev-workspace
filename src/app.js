@@ -1,6 +1,11 @@
 (function () {
   'use strict';
 
+  const tr = (key, params, fallback) => {
+    try { const text = window.I18n?.t(key, params); if (text) return text; } catch { /* 日本語にもどる */ }
+    return fallback.replace(/\{(\w+)\}/g, (_, name) => params?.[name] ?? '');
+  };
+
   const {
     GENRES, ITEMS, RECIPES, getLocalStorage, loadSettings, saveSettings, search, nearMisses, plan, createPlanner,
   } = window.RecipeApp;
@@ -28,6 +33,7 @@
   const recommendAI = window.RecommendAI;
   const profileCore = window.ProfileUICore;
   let openedCard;
+  let openedRecipe;
   let lastSearchedInput;
   let searchRefreshTimer;
   let pendingSearch;
@@ -92,10 +98,10 @@
   }
 
   function updateSettingsSummary() {
-    const genres = settings.genres.map((id) => genreLabels.get(id)).join('、');
-    const selectedSeasonings = settings.seasonings.map((id) => itemLabels.get(id)).join('、');
-    byId('genre-summary').textContent = `好きなジャンル：${genres || '指定なし'}`;
-    byId('seasoning-summary').textContent = `調味料：${selectedSeasonings || '未登録'}`;
+    const genres = settings.genres.map((id) => genreLabels.get(id)).join(listSeparator()) || tr('app.no-genres', null, '指定なし');
+    const selectedSeasonings = settings.seasonings.map((id) => itemLabels.get(id)).join(listSeparator()) || tr('app.no-seasonings', null, '未登録');
+    byId('genre-summary').textContent = tr('app.genre-summary', { genres }, '好きなジャンル：{genres}');
+    byId('seasoning-summary').textContent = tr('app.seasoning-summary', { seasonings: selectedSeasonings }, '調味料：{seasonings}');
     const profile = window.ProfileUI?.getProfile();
     if (profile) byId('profile-summary').textContent = profileCore.summaryText(profile);
   }
@@ -104,14 +110,18 @@
     return inputs.filter((input) => input.checked).map((input) => input.value);
   }
 
-  function openRecipe(recipe, card) {
-    openedCard = card;
+  function listSeparator() {
+    return tr('app.list-separator', null, '、');
+  }
+
+  function renderRecipe(recipe) {
     detailTitle.textContent = recipe.name;
-    byId('detail-minutes').textContent = `調理時間の目安：約${recipe.minutes}分`;
+    const minutes = recipe.minutes;
+    byId('detail-minutes').textContent = tr('app.detail-minutes', { minutes, count: minutes }, '調理時間の目安：約{minutes}分');
     byId('detail-ingredients').replaceChildren(...recipe.ingredients.map(({ id, label, amount, kind }) => {
       const name = id ? itemLabels.get(id) : label;
-      const optional = kind === 'optional' ? '（なくてもOK）' : '';
-      return element('li', 'detail-ingredient', `${name}\u3000${amount}${optional}`);
+      const optional = kind === 'optional' ? tr('app.detail-optional', null, '（なくてもOK）') : '';
+      return element('li', 'detail-ingredient', tr('app.detail-ingredient', { name, amount, optional }, '{name}　{amount}{optional}'));
     }));
     byId('detail-steps').replaceChildren(...recipe.steps.map((step) => element('li', 'detail-step', step)));
     if (detailPantryStatus) {
@@ -120,13 +130,20 @@
       if (items.length > 0) {
         const registered = new Set([...settings.seasonings, ...items.map(({ ingredientId }) => ingredientId)]);
         const missing = recipe.ingredients.filter(({ id, kind }) => id && kind !== 'optional' && !registered.has(id));
+        const labels = missing.map(({ id }) => itemLabels.get(id)).join(listSeparator());
         detailPantryStatus.textContent = missing.length > 0
-          ? `登録にない材料：${missing.map(({ id }) => itemLabels.get(id)).join('、')}`
-          : '必要な材料は、すべて登録されています。';
+          ? tr('app.detail-pantry-missing', { items: labels }, '登録にない材料：{items}')
+          : tr('app.detail-pantry-complete', null, '必要な材料は、すべて登録されています。');
       } else {
         detailPantryStatus.textContent = '';
       }
     }
+  }
+
+  function openRecipe(recipe, card) {
+    openedRecipe = recipe;
+    openedCard = card;
+    renderRecipe(recipe);
     window.DetailHealth?.show(recipe);
     showView(recipeDetail, detailTitle);
   }
@@ -139,15 +156,18 @@
 
     const name = element('span', null, recipe.name);
     name.className = 'recipe-name';
-    const meta = element('span', null, `${genreLabels.get(recipe.genre)}　約${recipe.minutes}分`);
+    const minutes = recipe.minutes;
+    const meta = element('span', null, tr('app.card-meta',
+      { genre: genreLabels.get(recipe.genre), minutes, count: minutes }, '{genre}　約{minutes}分'));
     meta.className = 'recipe-meta';
     if (preferred) {
-      const badge = element('span', 'preferred-badge', '好みのジャンル');
+      const badge = element('span', 'preferred-badge', tr('app.preferred', null, '好みのジャンル'));
       badge.className = 'badge';
       meta.append(' ', badge);
     }
     if (profile && profileCore.exceedsTime(profile, recipe.minutes)) {
-      const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+      const badge = element('span', 'profile-time-badge',
+        tr('app.profile-time', { minutes: profile.maxMinutes }, '時間の条件（{minutes}分）を超えます'));
       badge.className = 'badge';
       meta.append(' ', badge);
     }
@@ -165,12 +185,13 @@
       panel.className = 'notice';
       const list = document.createElement('ul');
       for (const { recipeId, missing } of misses) {
-        const labels = missing.map((id) => itemLabels.get(id)).join('、');
-        const item = element('li', 'near-miss-item', `${recipesById.get(recipeId).name}：あと${labels}`);
+        const items = missing.map((id) => itemLabels.get(id)).join(listSeparator());
+        const item = element('li', 'near-miss-item',
+          tr('app.near-miss-item', { recipe: recipesById.get(recipeId).name, items }, '{recipe}：あと{items}'));
         item.dataset.recipeId = recipeId;
         list.append(item);
       }
-      panel.append(element('h3', null, 'あと少しで作れる料理'), list);
+      panel.append(element('h3', null, tr('app.near-miss-title', null, 'あと少しで作れる料理')), list);
       results.append(panel);
     }
 
@@ -178,9 +199,10 @@
       ? profileCore.safeShoppingPlan({ profile: filterProfile, have, items: ITEMS, recipes: RECIPES, createPlanner })
       : plan({ have, budget: 3, only: 'any' });
     if (shopping?.unlocks.length) {
-      const labels = shopping.add.map((id) => itemLabels.get(id)).join('、');
-      const recipes = shopping.unlocks.map((id) => recipesById.get(id).name).join('、');
-      const summary = element('p', 'shopping-plan', `買い足すなら：${labels}。作れるようになる料理：${recipes}`);
+      const items = shopping.add.map((id) => itemLabels.get(id)).join(listSeparator());
+      const recipes = shopping.unlocks.map((id) => recipesById.get(id).name).join(listSeparator());
+      const summary = element('p', 'shopping-plan',
+        tr('app.shopping-plan', { items, recipes }, '買い足すなら：{items}。作れるようになる料理：{recipes}'));
       summary.className = 'notice';
       results.append(summary);
     }
@@ -192,7 +214,8 @@
     const filtering = profile && (profile.allergens.length || profile.avoid.length);
     const screen = (id) => filtering ? profileCore.screenRecipe(profile, recipesById.get(id)) : null;
     if (filtering && (status === 'ok' || status === 'no-match')) {
-      const note = element('p', 'profile-filter-note', profileCore.FILTER_NOTE);
+      const note = element('p', 'profile-filter-note', tr('app.profile-filter-note', null,
+        'アレルギー・避けたい食材の条件で絞り込んでいます。加工品の原材料や、言い換えの名前までは確認できません。必ず、食品の原材料の表示を確認してください。'));
       note.className = 'notice';
       results.append(note);
     }
@@ -211,7 +234,7 @@
         results.prepend(note);
       }
       if (cards.length) {
-        const count = element('p', 'result-count', `作れる料理：${cards.length}品`);
+        const count = element('p', 'result-count', tr('app.result-count', { count: cards.length }, '作れる料理：{count}品'));
         count.className = 'result-count';
         const list = document.createElement('div');
         list.className = 'recipe-list';
@@ -220,39 +243,50 @@
       } else {
         const message = element('div', 'profile-no-match');
         message.className = 'notice';
-        message.append(element('p', null, '条件に合う料理が見つかりませんでした。'));
+        message.append(element('p', null, tr('app.profile-no-match', null, '条件に合う料理が見つかりませんでした。')));
         results.append(message);
       }
     } else if (status === 'no-match') {
       const message = element('div', 'no-match');
       message.className = 'notice';
-      const button = element('button', null, '調味料の設定を見直す');
+      const button = element('button', null, tr('app.review-seasonings', null, '調味料の設定を見直す'));
       button.type = 'button';
       button.addEventListener('click', openSettings);
       message.append(
-        element('p', null, '今ある材料では、作れる料理が見つかりませんでした。'),
-        element('p', null, 'ほかの食材や、家にある調味料を追加してみてください。'),
+        element('p', null, tr('app.no-match', null, '今ある材料では、作れる料理が見つかりませんでした。')),
+        element('p', null, tr('app.more-ingredients', null, 'ほかの食材や、家にある調味料を追加してみてください。')),
         button,
       );
       results.append(message);
     } else {
-      const message = element('div', 'empty-input', '食材を入力してください。例：卵、ご飯、玉ねぎ');
+      const message = element('div', 'empty-input', tr('app.empty-input', null, '食材を入力してください。例：卵、ご飯、玉ねぎ'));
       message.className = 'notice';
       results.append(message);
     }
 
     if (unrecognized.length > 0) {
-      const notice = element('p', 'unrecognized-notice', `次の言葉は登録されていないため、使っていません：${unrecognized.join('、')}`);
+      const notice = element('p', 'unrecognized-notice', tr('app.unrecognized',
+        { words: unrecognized.join(listSeparator()) }, '次の言葉は登録されていないため、使っていません：{words}'));
       notice.className = 'notice';
       results.append(notice);
     }
     if (status === 'ok' || status === 'no-match') renderSuggestions(recognized, screen, filtering ? profile : null);
   }
 
-  function runSearch() {
-    lastSearchedInput = ingredientInput.value;
+  function runSearch(input = ingredientInput.value) {
+    lastSearchedInput = input;
     renderResults(search({ input: lastSearchedInput, genres: settings.genres, seasonings: settings.seasonings }));
   }
+
+  window.addEventListener?.('i18n-change', () => {
+    updateSettingsSummary();
+    if (lastSearchedInput !== undefined) runSearch(lastSearchedInput);
+    if (!recipeDetail.hidden && openedRecipe) {
+      renderRecipe(openedRecipe);
+      openedCard = Array.from(results.querySelectorAll('[data-testid="recipe-card"]'))
+        .find((card) => card.dataset.recipeId === openedRecipe.id) ?? results;
+    }
+  });
 
   function scheduleSearchRefresh() {
     window.clearTimeout(searchRefreshTimer);

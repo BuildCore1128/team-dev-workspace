@@ -14,6 +14,8 @@ const COMMUNICATION_ERROR = '通信できませんでした。インターネッ
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const files = new Set([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'chat.html', 'chat/config.js', 'chat/chat-core.js', 'chat/chat.js', 'chat/chat.css',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
@@ -213,8 +215,8 @@ async function expectError(page, message, draft) {
 scenario('initial notices, examples, blank input and log, and no Worker request', async (page, mock) => {
   assert.deepEqual(await page.eval(`Array.from(document.querySelectorAll('[data-testid="chat-notice"] p'), p => p.textContent)`), [
     'AIが答えます。間違うことがあるので、参考にしてください。',
-    '入力した内容は Google に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。',
-    'このチャットは 18 歳以上の方向けです。1 日 20 回までご利用いただけます。',
+    '入力した内容はGoogleに送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。',
+    'このチャットは18歳以上の方向けです。1日20回までご利用いただけます。',
   ]);
   assert.deepEqual(await call(page, 'texts', 'chat-example'), [
     '卵とキムチと納豆で、何か作れますか？',
@@ -254,7 +256,7 @@ scenario('button submission has the expected payload and blocks duplicate submis
   assert.equal(await call(page, 'value', 'chat-input'), '');
   assert.equal((await call(page, 'active')).testid, 'chat-input');
   assert.equal(await call(page, 'vis', 'chat-status'), false);
-  assert.equal(await call(page, 'text', 'chat-remaining'), '今日はあと 19 回（1 日 20 回まで）');
+  assert.equal(await call(page, 'text', 'chat-remaining'), '今日はあと19回（1日20回まで）');
 });
 
 scenario('Enter sends and history contains the last three successful turns', async (page, mock) => {
@@ -316,7 +318,7 @@ scenario('a pending request is aborted after the configured timeout', async (pag
 
 scenario('blank and overlong questions are rejected without a request', async (page, mock) => {
   assert.equal(await call(page, 'attr', 'chat-input', 'maxlength'), '200');
-  for (const [draft, message] of [[' 　', '質問を入力してください。'], ['卵'.repeat(201), '質問は 200 文字までです。']]) {
+  for (const [draft, message] of [[' 　', '質問を入力してください。'], ['卵'.repeat(201), '質問は200文字までです。']]) {
     await call(page, 'setValue', 'chat-input', draft);
     await call(page, 'click', 'chat-send');
     await expectError(page, message, draft);
@@ -351,6 +353,16 @@ scenario('new conversation clears the display and discards history', async (page
 });
 
 scenario('360px layout has readable type, contrast, labels, live roles and keyboard focus', async (page, mock) => {
+  await page.key('Tab');
+  assert.equal((await call(page, 'active')).testid, 'ui-lang');
+  assert.equal(await page.eval(`(() => {
+    const css = getComputedStyle(document.activeElement);
+    return parseFloat(css.outlineWidth) > 0 && css.outlineStyle !== 'none' && css.outlineColor !== 'rgba(0, 0, 0, 0)';
+  })()`), true);
+  assert.equal(await page.eval(`(() => {
+    const select = document.activeElement;
+    return parseFloat(getComputedStyle(select).fontSize) >= 16 && select.getBoundingClientRect().height >= 44;
+  })()`), true);
   await page.key('Tab');
   assert.equal((await call(page, 'active')).testid, 'back-to-search');
   assert.equal(await page.eval(`(() => {

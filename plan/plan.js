@@ -28,7 +28,7 @@
   const suggestButton = byId('plan-suggest');
   const confirmation = byId('plan-suggest-confirm');
   const suggestCancel = byId('plan-suggest-cancel');
-  const invalidServings = '人数は 1〜10 の整数で入力してください。';
+  const invalidServings = '人数は1〜10の整数で入力してください。';
   const storageWarning = 'この端末では保存できません。ページを閉じると消えます。';
   let plan = loadPlan(store);
   let days = 1;
@@ -147,7 +147,7 @@
         });
         row.append(choose);
         if (profile?.maxMinutes != null && recipe.minutes > profile.maxMinutes) {
-          const badge = element('span', 'plan-pick-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+          const badge = element('span', 'plan-pick-time-badge', `時間の条件（${profile.maxMinutes}分）を超えます`);
           badge.className = 'badge';
           badge.id = `plan-pick-time-${recipe.id}`;
           choose.setAttribute('aria-describedby', badge.id);
@@ -199,7 +199,7 @@
       if (meal === 'breakfast') {
         const entry = element('li', 'plan-day');
         entry.className = 'plan-day';
-        entry.append(element('h3', null, `${day} 日目`));
+        entry.append(element('h3', null, `${day}日目`));
         entries.push(entry);
       }
       const label = mealLabel(meal);
@@ -207,7 +207,7 @@
       cell.dataset.day = day;
       cell.dataset.meal = meal;
       const recipe = recipes.get(slot?.recipeId);
-      const name = slot ? `${recipe?.name ?? slot.recipeId}（${slot.servings} 人）` : '未設定';
+      const name = slot ? `${recipe?.name ?? slot.recipeId}（${slot.servings}人）` : '未設定';
       cell.append(element('h4', null, label), element('p', null, name));
       if (slot && !recipe) {
         cell.append(element('p', 'plan-unknown-recipe', 'この料理は、今は見つかりません'));
@@ -227,7 +227,7 @@
           save(clearSlot(plan, day, meal));
           focusPick(day, meal);
         });
-        clear.setAttribute('aria-label', `${day} 日目の${label}の料理をはずす`);
+        clear.setAttribute('aria-label', `${day}日目の${label}の料理をはずす`);
         actions.append(clear);
       }
       cell.append(actions);
@@ -248,8 +248,8 @@
       const item = element('li', 'plan-ingredient');
       item.dataset.status = row.status;
       const needed = formatQuantity({ quantity: row.need, unit: row.unit });
-      const have = row.have == null ? '在庫の量は未設定' : `在庫 ${formatQuantity({ quantity: row.have, unit: row.unit })}`;
-      item.append(element('strong', null, row.name), element('p', null, `必要 ${needed}／${have}`),
+      const have = row.have == null ? '在庫の量は未設定' : `在庫　${formatQuantity({ quantity: row.have, unit: row.unit })}`;
+      item.append(element('strong', null, row.name), element('p', null, `必要　${needed}／${have}`),
         element('p', null, statusLabel(row)));
       const uses = usesText(row.uses);
       if (uses) item.append(element('p', 'plan-uses', uses));
