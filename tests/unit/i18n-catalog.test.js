@@ -13,6 +13,21 @@ const params = (message) => [...new Set(Array.from(message.matchAll(/\{(\w+)\}/g
 const kana = /[\p{Script=Hiragana}\p{Script=Katakana}ーｰ]/u;
 const kanji = /\p{Script=Han}/u;
 
+function isCatalogKey(key) {
+  const unitPrefix = 'data.unit.';
+  if (key.startsWith(unitPrefix)) {
+    return /^[^.\s\p{Cc}{}<>]{1,8}$/u.test(key.slice(unitPrefix.length));
+  }
+  return /^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/.test(key);
+}
+
+test('unit keys require the data.unit prefix and a single valid unit', () => {
+  assert.ok(isCatalogKey('data.unit.個'));
+  for (const key of ['data.item.個', 'data.unit.a.b', 'data.unit.', 'data.unit.123456789']) {
+    assert.equal(isCatalogKey(key), false, key);
+  }
+});
+
 test('every dictionary has the same keys and placeholders in all four languages', () => {
   assert.ok(files.includes('m-static.js') && files.includes('m-app.js'));
   for (const file of files) {
@@ -21,7 +36,6 @@ test('every dictionary has the same keys and placeholders in all four languages'
     assert.ok(ja && typeof ja === 'object', file);
     for (const [key, message] of Object.entries(ja)) {
       const location = file + ':' + key;
-      assert.match(key, /^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/);
       assert.ok(typeof message === 'string' && message.trim(), location);
       for (const lang of ['en', 'ko', 'zh']) {
         assert.ok(Object.hasOwn(dictionary[lang] ?? {}, key), lang + ':' + location);
@@ -34,6 +48,7 @@ test('every dictionary has the same keys and placeholders in all four languages'
       assert.ok(['ja', 'en', 'ko', 'zh'].includes(lang), file + ':' + lang);
       for (const [key, value] of Object.entries(messages)) {
         const location = file + ':' + lang + ':' + key;
+        assert.ok(isCatalogKey(key), location);
         if (key.endsWith('.one')) {
           assert.equal(lang, 'en', location);
           const base = key.slice(0, -4);
