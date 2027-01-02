@@ -5,6 +5,7 @@ import { after, test } from 'node:test';
 import { Browser } from './cdp.mjs';
 import Catalog from '../../src/catalog.js';
 import PantryCore from '../../pantry/pantry-core.js';
+import Nutrition from '../../nutrition/nutrition-core.js';
 
 const path = '/team-dev-workspace/';
 const planKey = 'recipe-app:plan:v1';
@@ -405,4 +406,119 @@ scenario('360px 幅でキーボードだけで料理を選び、提案を適用�
   await page.waitFor("__e2e.vis('plan-shopping-text')");
   await auditMobile(page);
   assert.equal(await active(page), 'plan-shopping-text');
+}, { width: 360, height: 800, mobile: true });
+
+const mixedNutritionSlots = {
+  '1:breakfast': slot('jp-tamagoyaki', 1), '1:lunch': slot('west-napolitan', 2),
+  '1:dinner': slot('jp-tofu-miso-soup', 1), '2:dinner': slot('gone', 1),
+};
+const mixedNutritionRows = ['エネルギー　854 kcal', 'たんぱく質　38.6 g', '脂質　13.9 g', '炭水化物　151.2 g'];
+const porkNutritionRows = ['エネルギー　259 kcal', 'たんぱく質　18.9 g', '脂質　19.3 g', '炭水化物　4.4 g'];
+const { ESTIMATE_NOTE, NUTRIENTS, SOURCES, estimatePlan } = Nutrition;
+const nutritionSources = (page) => call(page, 'raws', 'plan-nutrition-source');
+const nutrientRows = (page) => call(page, 'raws', 'plan-nutrient');
+const uncountedRows = (page, day) => page.eval(`Array.from(document.querySelectorAll(
+  '[data-testid="plan-nutrition-day"][data-day="${day}"] [data-testid="plan-nutrition-uncounted"] > li'
+), (row) => row.textContent)`);
+const nutritionNodes = (page) => page.eval('document.querySelectorAll(\'[data-testid^="plan-nutri"]\').length');
+
+scenario('7 日表示の栄養の目安、数えていない枠と材料、注記と出典', async (page) => {
+  await setup(page, { slots: mixedNutritionSlots });
+  await click(page, 'plan-days-7');
+  assert.deepEqual(await call(page, 'attrs', 'plan-nutrition-day', 'data-day'), ['1', '2']);
+  assert.deepEqual(await nutrientRows(page), mixedNutritionRows);
+  assert.equal(await page.eval(`${select('plan-nutrition-day')}.querySelector('h4').textContent`),
+    '栄養の目安（この日の計画の人数ぶんの合計）');
+  assert.equal(await page.eval(`${select('plan-nutrition-day')}.previousElementSibling.dataset.meal`), 'dinner');
+  assert.deepEqual(await call(page, 'raws', 'plan-nutrition-partial'),
+    ['数えていない料理・材料があります。この数字は、数えられた分だけの合計です。']);
+  assert.deepEqual(await uncountedRows(page, 1), [
+    '昼のナポリタン：一部の材料（ソーセージ）は、数えていません',
+    '夜の豆腐とわかめのみそ汁：量が分かる材料がないため、数えていません',
+  ]);
+  assert.deepEqual(await uncountedRows(page, 2), ['夜：見つからない料理（数えていません）']);
+  assert.equal(await raw(page, 'plan-nutrition-none'), 'この日は、量が分かる材料がないため、栄養の目安は出せません。');
+  assert.equal(await raw(page, 'plan-nutrition-piece'), '個数の材料は、1 個の重さの目安（米国の標準の大きさ）で計算しています。');
+  assert.equal(await raw(page, 'plan-nutrition-note'), ESTIMATE_NOTE);
+  assert.deepEqual(await nutritionSources(page), [SOURCES.mext, SOURCES.usda]);
+  assert.equal(await page.eval(`${select('plan-evaluation')}.lastElementChild === ${select('plan-nutrition-footer')}`), true);
+  assert.equal(await page.eval(`document.querySelectorAll('[data-testid^="plan-nutrition-"] :is(button, input, a)').length`), 0);
+});
+
+scenario('1 日に切り替えると後日の栄養の領域と出典が消え、保存された枠は残る', async (page) => {
+  await setup(page, { slots: mixedNutritionSlots });
+  await click(page, 'plan-days-7');
+  await click(page, 'plan-days-1');
+  assert.deepEqual(await call(page, 'attrs', 'plan-nutrition-day', 'data-day'), ['1']);
+  assert.equal(await call(page, 'exists', 'plan-nutrition-day'), 1);
+  assert.deepEqual(await stored(page), withSlots(mixedNutritionSlots));
+  const slots = { '1:breakfast': slot('kr-pork-kimchi', 1), '2:lunch': slot('jp-tamagoyaki', 1) };
+  await setup(page, { slots });
+  await click(page, 'plan-days-7');
+  assert.deepEqual(await nutritionSources(page), [SOURCES.mext, SOURCES.usda]);
+  await click(page, 'plan-days-1');
+  assert.deepEqual(await nutrientRows(page), porkNutritionRows);
+  assert.deepEqual(await nutritionSources(page), [SOURCES.mext]);
+  assert.deepEqual(await stored(page), withSlots(slots));
+});
+
+scenario('数えられた料理だけの日には、数えていないものの告知がない', async (page) => {
+  await setup(page, { slots: { '1:breakfast': slot('kr-pork-kimchi', 1) } });
+  assert.deepEqual(await nutrientRows(page), porkNutritionRows);
+  assert.equal(await call(page, 'exists', 'plan-nutrition-partial'), 0);
+  assert.equal(await call(page, 'exists', 'plan-nutrition-uncounted'), 0);
+  assert.equal(await call(page, 'exists', 'plan-nutrition-piece'), 0);
+  assert.deepEqual(await nutritionSources(page), [SOURCES.mext]);
+});
+
+scenario('枠のない計画には栄養の領域がない', async (page) => {
+  await setup(page, { slots: {} });
+  assert.equal(await raw(page, 'plan-evaluation'), '料理を選ぶか、「自動で提案する」を押してください。');
+  assert.equal(await nutritionNodes(page), 0);
+  await click(page, 'plan-days-7');
+  assert.equal(await nutritionNodes(page), 0);
+});
+
+scenario('料理をはずし、人数を指定して提案すると、栄養の数字が作り直される', async (page) => {
+  await setup(page, { slots: { '1:breakfast': slot('jp-tamagoyaki', 1) }, items: [['卵', 60, '個']] });
+  assert.equal(await raw(page, 'plan-nutrient'), 'エネルギー　142 kcal');
+  await click(page, 'plan-clear');
+  assert.equal(await nutritionNodes(page), 0);
+  await value(page, 'plan-servings', '3');
+  await click(page, 'plan-suggest');
+  assert.equal(await visible(page, 'plan-suggest-note'), true);
+  const plan = await stored(page);
+  assert.deepEqual(Object.values(plan.slots).map(({ servings }) => servings), [3, 3, 3]);
+  const [{ total }] = estimatePlan(plan, Catalog.RECIPES).days;
+  const rows = await nutrientRows(page);
+  assert.deepEqual(rows, NUTRIENTS.map(({ id, label, unit }) => `${label}　${total[id]} ${unit}`));
+  assert.notEqual(rows[0], 'エネルギー　142 kcal');
+  assert.equal(await count(page, 'plan-nutrition-footer'), 1);
+});
+
+scenario('推定関数がない場合も料理を選べる', async (page) => {
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    document.addEventListener('DOMContentLoaded', () => { delete window.RecipeApp.estimatePlan; }, { once: true });
+  ` });
+  await setup(page, { slots: { '1:breakfast': slot('jp-tamagoyaki', 1) } });
+  assert.equal(await page.eval('typeof window.RecipeApp.estimatePlan'), 'undefined');
+  assert.equal(await count(page, 'plan-clear'), 1);
+  assert.equal(await nutritionNodes(page), 0);
+  await click(page, 'plan-pick', 1);
+  await choose(page, 'kr-pork-kimchi');
+  assert.equal((await stored(page)).slots['1:lunch'].recipeId, 'kr-pork-kimchi');
+  assert.equal(await nutritionNodes(page), 0);
+});
+
+scenario('360px 幅でキーボードを使って料理を選ぶと、栄養の目安が表示される', async (page) => {
+  await tabTo(page, 'open-plan');
+  await page.key('Enter');
+  await tabTo(page, 'plan-pick');
+  await page.key('Enter');
+  await tabTo(page, 'plan-pick-recipe');
+  await page.key('Enter');
+  await tabTo(page, 'plan-suggest');
+  assert.equal(await count(page, 'plan-nutrient'), 4);
+  assert.equal(await page.eval(`parseFloat(getComputedStyle(${select('plan-nutrition-day')}.querySelector('h4')).fontSize) >= 16`), true);
+  await auditMobile(page);
 }, { width: 360, height: 800, mobile: true });

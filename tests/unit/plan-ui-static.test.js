@@ -38,3 +38,25 @@ test('the browser UI core has its own namespace and keeps the shared helpers int
   assert.deepEqual(Object.keys(app), helpers);
   assert.equal(context.PlanUICore.visibleSlots(app.emptyPlan(), 7).length, 21);
 });
+
+test('the plan UI core still requires only the plan and pantry helpers', () => {
+  const source = read('plan/plan-ui-core.js');
+  assert.deepEqual([...source.matchAll(/\brequire\(['"]([^'"]+)['"]\)/g)].map(([, path]) => path),
+    ['./plan-core.js', '../pantry/pantry-core.js']);
+});
+
+test('nutrition UI string literals contain no forbidden wording', () => {
+  const forbidden = /価格|原価|金額|円|¥|price|cost|点数|安全|アレルギーフリー|ヘルシー|太る|やせる|痩せ|健康|医療|効能|予防|おすすめ|摂りすぎ|不足|足りない|良い|悪い/i;
+  for (const [file, functions] of [
+    ['plan-ui-core.js', ['nutritionDayViews']],
+    ['plan.js', ['renderNutritionDay', 'renderNutritionFooter']],
+  ]) {
+    const source = read(`plan/${file}`);
+    for (const name of functions) {
+      const body = source.match(new RegExp(`^  function ${name}\\([\\s\\S]*?^  }`, 'm'))?.[0];
+      const literals = body?.match(/'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*"|`(?:\\[\s\S]|[^`\\])*`/g);
+      assert.ok(literals?.length, name);
+      for (const literal of literals) assert.doesNotMatch(literal, forbidden, name);
+    }
+  }
+});

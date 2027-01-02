@@ -103,6 +103,7 @@ function mount({ slots = {}, items = [], profile = () => null, clipboard, save =
   runInNewContext(viewSource, { window, document, Event, navigator: { clipboard } }, { filename: 'plan/plan.js' });
   find('open-plan').dispatchEvent({ type: 'click' });
   return { find, saved: () => JSON.parse(saved).slots,
+    window,
     click: (id) => find(id).dispatchEvent({ type: 'click' }),
     change: (id) => find(id).dispatchEvent({ type: 'change' }),
     rows: (id) => root.find(id),
@@ -197,4 +198,53 @@ test('unavailable profile and storage do not prevent planning for the current pa
   assert.equal(page.rows('plan-clear').length, 1);
   assert.equal(page.find('plan-storage-warning').textContent, 'この端末では保存できません。ページを閉じると消えます。');
   assert.deepEqual(page.saved(), {});
+});
+
+test('nutrition uses the live RecipeApp and replaces day and footer content on plan changes', () => {
+  const page = mount({ slots: { '1:breakfast': slot('jp-tamagoyaki', 1),
+    '1:dinner': slot('gone'), '2:lunch': slot('west-napolitan', 2) }, items: stock(['egg', '卵', 60, 'piece']) });
+  assert.equal(page.rows('plan-slot').length, 3);
+  assert.equal(page.rows('plan-nutrition-day').length, 0);
+  page.window.RecipeApp = { ...page.window.RecipeApp, ...require('../../nutrition/nutrition-core.js') };
+  page.change('plan-days-7');
+  const [firstDay, secondDay] = page.rows('plan-nutrition-day');
+  assert.deepEqual([firstDay.dataset.day, secondDay.dataset.day].map(Number), [1, 2]);
+  assert.equal(firstDay.tag, 'div');
+  assert.equal(firstDay.parentElement.children.at(-1), firstDay);
+  assert.equal(firstDay.parentElement.find('plan-slot').length, 3);
+  assert.equal(firstDay.find('plan-nutrient')[0].textContent, 'エネルギー　142 kcal');
+  assert.equal(firstDay.find('plan-nutrition-partial').length, 1);
+  const [uncounted] = firstDay.find('plan-nutrition-uncounted');
+  assert.equal(uncounted?.tag, 'ul');
+  assert.deepEqual(uncounted.children.map((row) => row.textContent),
+    ['夜：見つからない料理（数えていません）']);
+  assert.equal(page.find('plan-evaluation').children.at(-1), page.rows('plan-nutrition-footer')[0]);
+
+  page.change('plan-days-1');
+  assert.equal(page.rows('plan-nutrition-day').length, 1);
+  assert.equal(page.rows('plan-nutrient').length, 4);
+  assert.equal(page.rows('plan-nutrition-footer').length, 1);
+  assert.equal(page.rows('plan-nutrition-source').length, 2);
+  page.rows('plan-clear')[0].dispatchEvent({ type: 'click' });
+  assert.equal(page.rows('plan-nutrition-none').length, 1);
+  assert.equal(page.rows('plan-nutrient').length, 0);
+  assert.equal(page.rows('plan-nutrition-partial').length, 0);
+  assert.equal(page.rows('plan-nutrition-source').length, 0);
+  assert.equal(page.rows('plan-nutrition-note').length, 1);
+
+  page.find('plan-servings').value = '3';
+  page.click('plan-suggest');
+  page.click('plan-suggest-apply');
+  assert.equal(page.rows('plan-nutrient').length, 4);
+  assert.notEqual(page.rows('plan-nutrient')[0].textContent, 'エネルギー　142 kcal');
+  assert.equal(page.rows('plan-nutrition-none').length, 0);
+  assert.equal(page.rows('plan-nutrition-footer').length, 1);
+  assert.equal(page.saved()['2:lunch'].recipeId, 'west-napolitan');
+
+  page.window.RecipeApp.estimatePlan = () => { throw new Error('estimate unavailable'); };
+  page.change('plan-days-7');
+  assert.equal(page.rows('plan-nutrition-day').length, 0);
+  assert.equal(page.rows('plan-nutrition-footer').length, 0);
+  assert.equal(page.rows('plan-slot').length, 21);
+  assert.equal(page.rows('plan-summary').length, 1);
 });

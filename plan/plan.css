@@ -38,7 +38,8 @@
   gap: 8px;
 }
 
-[data-testid="plan-slot"], [data-testid="plan-ingredient"], [data-testid="plan-shopping-item"] {
+[data-testid="plan-slot"], [data-testid="plan-ingredient"], [data-testid="plan-shopping-item"],
+[data-testid="plan-nutrition-day"] {
   display: grid;
   gap: 4px;
   padding: 8px 12px;
@@ -64,6 +65,17 @@
 
 #plan-evaluation ul {
   margin-top: 8px;
+}
+
+[data-testid="plan-nutrition-footer"] {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+#plan-view [data-testid="plan-nutrition-uncounted"] {
+  padding-inline-start: 1.25em;
+  list-style: disc;
 }
 
 #plan-shopping-text {
