@@ -24,6 +24,12 @@ const ALIASES = {
   pork: ['豚肉', '豚', '돼지고기', 'pork', '猪肉'],
   chicken: ['鶏肉', '鶏', '닭고기', 'chicken', '鸡肉'],
   fish: ['魚', 'さかな', 'だし', '出汁', 'かつお', 'わかめ', '생선', '다시', 'fish', 'dashi', '鱼'],
+  shrimp: ['えび', 'エビ', '海老', '蝦', '虾', '새우', 'shrimp', 'shrimps', 'prawn', 'prawns', '桜えび', '車海老', '芝えび'],
+  crab: ['かに', 'カニ', '蟹', '螃蟹', '게', 'crab', 'crabs', 'ずわいがに', 'たらばがに', '毛がに'],
+  buckwheat: ['そば', 'ソバ', '蕎麦', '荞麦', '메밀', 'buckwheat', 'soba', 'そば粉', '蕎麦粉'],
+  peanut: ['落花生', 'ピーナッツ', 'ピーナツ', '南京豆', '花生', '땅콩', 'peanut', 'peanuts', 'groundnut'],
+  walnut: ['くるみ', 'クルミ', '胡桃', '核桃', '호두', 'walnut', 'walnuts'],
+  cashew: ['カシューナッツ', 'カシュー', '캐슈넛', '腰果', 'cashew', 'cashews', 'cashew nut', 'cashew nuts'],
 };
 
 // PROFILE §8 の PM が手で照合した期待値。
@@ -111,7 +117,7 @@ test('PF-U03 sanitizing keeps the first 30 valid distinct avoid entries', () => 
 
 test('PF-U04 all specified aliases resolve and normalized aliases have unique owners', () => {
   assert.deepEqual(Object.keys(ALLERGENS), Object.keys(ALIASES));
-  assert.deepEqual(Object.values(ALLERGENS).map(({ label }) => label), ['卵', '乳', '小麦', '大豆', 'ごま', '豚肉', '鶏肉', '魚介・だし']);
+  assert.deepEqual(Object.values(ALLERGENS).map(({ label }) => label), ['卵', '乳', '小麦', '大豆', 'ごま', '豚肉', '鶏肉', '魚介・だし', 'えび', 'かに', 'そば', '落花生', 'くるみ', 'カシューナッツ']);
   for (const [id, aliases] of Object.entries(ALIASES)) {
     for (const alias of aliases) assert.equal(resolveAllergen(alias), id, alias);
   }

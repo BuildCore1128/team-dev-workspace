@@ -64,8 +64,8 @@ test('SUB-U03 each rule produces its complete suggestion from its source ingredi
   }
 });
 
-test('SUB-U04 each rule is checked separately against each of the eight allergens', () => {
-  assert.equal(allergenIds.length, 8);
+test('SUB-U04 each rule is checked separately against every allergen', () => {
+  assert.equal(allergenIds.length, 14);
   for (const { id, from, allergens } of SUBSTITUTE_RULES) {
     for (const allergen of allergenIds) {
       const profile = { ...emptyProfile(), allergens: [allergen] };
