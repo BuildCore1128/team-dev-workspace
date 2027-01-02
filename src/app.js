@@ -120,6 +120,7 @@
         detailPantryStatus.textContent = '';
       }
     }
+    window.DetailHealth?.show(recipe);
     showView(recipeDetail, detailTitle);
   }
 

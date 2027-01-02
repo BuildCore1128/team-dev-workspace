@@ -64,6 +64,7 @@ jobs:
       - run: npm run e2e:photo
       - run: npm run e2e:profile
       - run: npm run e2e:plan
+      - run: npm run e2e:detail
 
   worker-e2e:
     runs-on: ubuntu-latest

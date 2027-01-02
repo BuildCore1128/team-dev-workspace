@@ -29,7 +29,9 @@ test('AI assets load after the shared assets and before app.js with no inline co
     './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
     './pantry/pantry-core.js', './pantry/pantry.js', './photo/photo-core.js', './photo/photo.js',
     './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js',
-    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js', './src/app.js',
+    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js',
+    './nutrition/nutrition-core.js', './substitute/substitute-core.js',
+    './detail/detail-health-core.js', './detail/detail-health.js', './src/app.js',
   ]);
   for (const [, attrs, body] of scripts) {
     assert.match(attrs, /\sdefer(?:\s|$)/i);
@@ -37,7 +39,7 @@ test('AI assets load after the shared assets and before app.js with no inline co
     assert.equal(body.trim(), '');
   }
   assert.deepEqual([...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map(([, href]) => href),
-    ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css']);
+    ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css', './detail/detail-health.css']);
   assert.doesNotMatch(html, /<style\b|\s(?:on[a-z]+|style)\s*=/i);
 });
 

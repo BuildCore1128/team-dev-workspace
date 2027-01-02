@@ -8,11 +8,13 @@ const { runInNewContext } = require('node:vm');
 const { root, read } = require('../helpers/load.js');
 const core = read('substitute/substitute-core.js');
 
-test('SUB-S01 substitute ships one file and no HTML page loads it', () => {
+test('SUB-S01 substitute ships one file and only index.html loads it', () => {
   const files = readdirSync(join(root, 'substitute'), { withFileTypes: true });
   assert.deepEqual(files.map(({ name }) => name), ['substitute-core.js']);
   assert.ok(files[0].isFile());
+  assert.ok(read('index.html').includes('./substitute/substitute-core.js'));
   for (const page of globSync('**/*.html', { cwd: root })) {
+    if (page === 'index.html') continue;
     assert.doesNotMatch(read(page), /substitute-core\.js/i, page);
   }
 });

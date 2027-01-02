@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./photo/photo.css">
   <link rel="stylesheet" href="./profile/profile.css">
   <link rel="stylesheet" href="./plan/plan.css">
+  <link rel="stylesheet" href="./detail/detail-health.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
@@ -32,6 +33,10 @@
   <script src="./plan/plan-core.js" defer></script>
   <script src="./plan/plan-ui-core.js" defer></script>
   <script src="./plan/plan.js" defer></script>
+  <script src="./nutrition/nutrition-core.js" defer></script>
+  <script src="./substitute/substitute-core.js" defer></script>
+  <script src="./detail/detail-health-core.js" defer></script>
+  <script src="./detail/detail-health.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -264,6 +269,7 @@
       <h3>材料（1人分）</h3>
       <ul class="ingredient-list" id="detail-ingredients"></ul>
       <p id="detail-pantry-status" data-testid="detail-pantry-status" hidden></p>
+      <section id="detail-health" data-testid="detail-health" aria-labelledby="detail-health-title" hidden></section>
       <h3>作り方</h3>
       <ol class="step-list" id="detail-steps"></ol>
       <button type="button" id="detail-back" data-testid="detail-back">一覧にもどる</button>
