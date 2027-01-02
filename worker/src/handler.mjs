@@ -175,7 +175,10 @@ export async function handle(request, env, deps = {}) {
     const result = await generate({ ...config, onUsage: usage => { tokens = usage; } }, input, fetch);
     if (tokens) {
       try {
-        await limiter.recordTokens(isVision ? 'vision' : isRecommend ? 'recommend' : 'chat', tokens);
+        const route = isVision ? 'vision' : isRecommend ? 'recommend' : 'chat';
+        const task = Promise.resolve(limiter.recordTokens(route, tokens)).catch(() => {});
+        if (deps.waitUntil) deps.waitUntil(task);
+        else await task;
       } catch {
         // 集計の失敗で応答や利用枠を変更しない。
       }
