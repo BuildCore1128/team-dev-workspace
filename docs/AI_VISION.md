@@ -85,7 +85,7 @@
 
 ### 4.1 流れ（PRD: 入力 → 確認 → 登録）
 1. **種類の選択**: 「レシート」「冷蔵庫・食材」（`photo-kind-receipt`・`photo-kind-fridge`。ラジオ。既定は選ばない）。
-2. **写真の選択**: `<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment">`（`photo-file`。スマホではカメラが開く）。選ぶとすぐに**ブラウザの中で検査**: 種類（jpeg/png/webp）、元のファイルの大きさ（**10 MB 以下**）、縮小後の大きさ（§1 の上限）。違えば、Worker を呼ばず、画面で案内（§4.3）。
+2. **写真の選択**: `<input type="file" accept="image/jpeg,image/png,image/webp">`（`photo-file`。**`capture` 属性は付けない**：付けると Android でカメラしか開かず、撮ってあった写真（ギャラリー）を選べない。付けなければ、スマホの OS が「カメラで撮る／写真を選ぶ」を出す）。選ぶとすぐに**ブラウザの中で検査**: 種類（jpeg/png/webp）、元のファイルの大きさ（**10 MB 以下**）、縮小後の大きさ（§1 の上限）。違えば、Worker を呼ばず、画面で案内（§4.3）。
 3. **送信の前の案内（必ず表示・一字一句）**: 「写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。」（`photo-privacy-note`）。**利用者が「読み取る」（`photo-submit`）を押したときだけ送る**（選んだだけでは送らない）。
 4. **読み取り中**: 「読み取っています…」（`photo-loading`、`aria-live`）。二重送信を防ぐ。タイムアウト 30 秒。
 5. **候補の確認・修正**（`photo-candidates`）: 各候補（`photo-candidate`）に、**名前（`ingredientName`）の入力欄**、**量・単位の入力欄**、**「登録する」のチェック**（`photo-candidate-include`）、「確認が必要」の印（`confident: false` のとき。**色だけに頼らず、文字で**「確認が必要」）、写真の商品名（`name`）の表示。
