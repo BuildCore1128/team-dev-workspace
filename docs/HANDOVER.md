@@ -98,7 +98,7 @@ docs/           仕様・状態・バックログ・この文書      .github/  
 
 ## 6. 残りの作業と、おすすめの優先順位
 
-詳細な一覧・依存・見積もりは `docs/DEVELOPMENT_BACKLOG.md`。**GitHub の Issue に、作業ごとに登録した**（§7 の一覧）。番号は Issue の番号。
+詳細な一覧・依存・見積もりは `docs/DEVELOPMENT_BACKLOG.md`。**GitHub の Issue に、作業ごとに登録した**（下の「Issue の一覧」）。
 
 | 順 | 作業 | 要件 | 依存 | Codex の目安（推定） |
 | --- | --- | --- | --- | --- |
@@ -111,6 +111,27 @@ docs/           仕様・状態・バックログ・この文書      .github/  
 | 7 | 準ずるもの（アーモンド・いか・牛肉ほか）のアレルゲン追加（**出典つきの確定リストが要る**） | R-SEC-04 | — | 1 回 |
 | 8 | 受け入れの仕組み（BL-18）・公開の安全（BL-19。濫用対策・EEA の扱い・公開範囲は CEO の決定） | — | — | 1〜2 回 |
 | 9 | ネイティブによる 4 言語の翻訳の確認（特にアレルゲン名と 75℃ の加熱の手順。確認の要る鍵: `data.allergen.fish`、`data.goal.low_sugar`、`data.item.chicken-stock`、`data.recipe.jp-oyakodon.ing.8.label`、`data.recipe.west-napolitan.name`、`…ing.7.label`、`data.unit.本`、`data.unit.パック`） | R-LNG-01 | — | 人の作業 |
+
+**Issue の一覧**（2027-01-02 に作成。担当のラベル: `owner:company-env` = 会社の環境、`owner:personal-env` = 個人の環境、`owner:unassigned` = 未割り当て。`needs-ceo` = CEO の判断・操作が要る）。**着手する環境は、Issue に担当・開始日時・作業ブランチ・基準のコミットをコメントし、ラベルを付け替えてから始める。** 個人の環境の担当は、**まだ誰も決めていない**（作っていない。CEO が個人の環境で着手するときに、付ける）。
+
+| # | 作業 | 担当（作成時） | 並行 | 依存 |
+| --- | --- | --- | --- | --- |
+| #17 | 統合ブランチ `integration/p7` の担当者（常に 1 人） | `owner:company-env`（CEO が指名を替えるまで） | — | — |
+| #18 | CEO: 本番 Worker の再デプロイ、PR #14/#15 のマージの順番、鍵の入れ替え、公開範囲 | CEO | — | — |
+| #19 | i18n I2: AI 画面（recommend・chat・photo）と Worker のエラー | 未割り当て | #20 と並行できる | I1（済み） |
+| #20 | i18n I3: profile・plan・shopping・pantry・detail | 未割り当て | #19 と並行できる | I1（済み） |
+| #21 | i18n 接続: 辞書 `m-data.js` を画面で使う | 未割り当て | #19・#20 のあと | #19・#20 |
+| #22 | i18n I5: e2e の残りと、辞書の網羅・使用の試験 | 未割り当て | #19・#20・#21 のあと | #19・#20・#21 |
+| #23 | 翻訳のネイティブ確認 | CEO が手配 | 並行できる | — |
+| #24 | 条件の AI 送信（+ Worker の検査） | 未割り当て | #26 と**順番に** | Worker の再デプロイ（#18） |
+| #25 | AI のレシピ ↔ 食材 ID の対応（BL-08） | 未割り当て | — | #24 のあと |
+| #26 | チャットのアダプタ移行 + トークンの記録（BL-05） | 未割り当て | #24 と**順番に** | — |
+| #27 | 準ずるアレルゲン | 未割り当て（出典の確認が先） | 並行できる | CEO の確認 |
+| #28 | 実写真での認識の検証と、画像機能の文言 | 未割り当て（CEO の材料が要る） | 並行できる | Worker の再デプロイ（#18） |
+| #29 | 受け入れの仕組み（BL-18） | 未割り当て | 並行できる | — |
+| #30 | 公開の安全（BL-19） | CEO の決定が先 | 並行できる | — |
+
+**会社の環境（2027-01-04 に Codex の枠が戻る）と個人の環境で、同時に着手できる組**: #19 と #20（別ファイル）、#29（`scripts/`・`tests/`）、#27（調査）。**同時に着手してはいけない組**: #24 と #26（`worker/src/` が重なる）、#21 と #19・#20。
 
 **残り時間の見積もり（推定。実績から）**: Codex の 1 回は、実効トークン 約 2〜17 万、実行 1〜9 分。残りは Codex 約 15〜22 回、PM の作業 約 25〜40 時間。**並行を使えば、実時間でおよそ 1.5〜2.5 週間**（CEO の承認待ち・Worker の再デプロイ・本物の写真の検証を除く）。過去の実績: 2027-01-02 の S1・J1・T1・I1・I1b・I4・I1c の 7 呼び出しで、実効トークン 約 65 万。
 
@@ -132,7 +153,7 @@ docs/           仕様・状態・バックログ・この文書      .github/  
 | `feature/ja-copy-v1` / `chore/guard-process-ci-v1` | `d328dac` / `24ed9d6` | 日本語の表記統一（J1）/ スキップ 6 件の実行（T1） | — （p6 の作業ツリーの上で統合。**p7 に入っている**） |
 | `feature/i18n-base-v1` / `…-base-v1b` / `feature/i18n-data-v1` / `fix/i18n-unit-key-v1` | `266f832` / `e84796c` / `1d6d018` / `9603e1a` | i18n の土台 / chat.e2e の期待 / 辞書 / 辞書キーの形の試験 | — |
 | **`integration/p7`** | **`810c642`** | **上のすべて（`main` より 61 コミット、166 ファイル、+21,187/−155 行）** | — |
-| `chore/handover-v2` | §8 | この引き継ぎの文書 | 引き継ぎ PR（§8） |
+| `chore/handover-v2` | §8 を見る（先頭の SHA は PR #16 に書いてある） | この引き継ぎの文書。`integration/p7` + 文書だけ | **#16 OPEN**（base = `integration/p7`。CEO のマージ待ち） |
 | `develop` | `e73fb4d` | 古い。使わない | — |
 
 **`integration/p6` について**: リモートの `integration/p6`（`6039865`）は S1 までで、**J1・T1 を含まない**。`integration/p7` は、J1・T1・I1・I1b・I4・I1c を含む。**p6 は統合の先頭ではない**（force push は禁止。p6 は放置してよい。p7 だけを使う）。
@@ -141,10 +162,11 @@ docs/           仕様・状態・バックログ・この文書      .github/  
 
 ## 8. 次の開発者が使う基準
 
-- **基準のブランチ**: `integration/p7`（`origin/integration/p7`）
-- **基準のコミット**: **`810c642ed76912f1bef9ebbdc55d45b834948857`**（`810c642`）
-- **この引き継ぎの文書を載せたブランチ**: `chore/handover-v2`（`integration/p7` の上に、文書だけを足したもの。引き継ぎ PR は、その `main` へのもの）。**製品のコードは、この文書のコミットで 1 行も変えていない**（`git diff 810c642..chore/handover-v2 --stat` が `docs/` とルートの `HANDOVER.md` だけになる。確認の手順は §9）。
-- 新しい作業は、**`integration/p7` から、作業ごとに新しいブランチ**（例 `feature/i18n-ai-v1`）と**専用の作業ツリー**を作る。**同じブランチを、会社の環境と個人の環境の両方で直さない。**
+- **製品のコードの基準**: ブランチ `integration/p7`、コミット **`810c642ed76912f1bef9ebbdc55d45b834948857`**（`810c642`）。
+- **個人の PC でチェックアウトするブランチ**: **`chore/handover-v2`**（= `integration/p7` + この引き継ぎの文書だけの 1 コミット以上。**この文書は `integration/p7` には入っていない**ので、`integration/p7` をチェックアウトしても、この文書は見えない）。`chore/handover-v2` の先頭のコミットの SHA は、**文書の中には書けない**（自分自身の SHA を、自分の中に書けないため）。**PR #16 の先頭のコミットと、CEO への最終報告に書いてある**。
+- **製品のコードが `810c642` から変わっていないことの確認**: `git diff --name-only 810c642..origin/chore/handover-v2` が、`docs/`・`README.md`・`HANDOVER.md`・`pm-tools/ops/briefs/2027-01-02/` だけであること。
+- **引き継ぎの PR**: **PR #16**（base = `integration/p7`、head = `chore/handover-v2`。**CEO のマージ待ち。自分でマージしない**）。マージされると、`integration/p7` がこの文書を含むようになる。
+- 新しい作業は、**`origin/chore/handover-v2`（PR #16 がマージされたあとは `origin/integration/p7`）から、作業ごとに新しいブランチ**（例 `feature/i18n-ai-v1`）と**専用の作業ツリー**を作る。**同じブランチを、会社の環境と個人の環境の両方で直さない。**
 
 ## 9. インストール・実行・試験のコマンド（Windows PowerShell / Git Bash）
 
@@ -152,8 +174,9 @@ docs/           仕様・状態・バックログ・この文書      .github/  
 git clone https://github.com/BuildCore1128/team-dev-workspace.git
 cd team-dev-workspace
 git fetch --all --prune
-git switch --detach origin/integration/p7          # または、作業用のブランチを作る: git switch -c <新しいブランチ> origin/integration/p7
-git log -1 --format=%H                              # 810c642ed76912f1bef9ebbdc55d45b834948857 であること
+git switch --detach origin/chore/handover-v2       # 引き継ぎの文書を含むブランチ。作業用は: git switch -c <新しいブランチ> origin/chore/handover-v2
+git merge-base --is-ancestor 810c642ed76912f1bef9ebbdc55d45b834948857 HEAD && echo "基準の 810c642 を含む"
+git diff --name-only 810c642..HEAD                  # docs/ README.md HANDOVER.md pm-tools/ops/briefs/2027-01-02/ だけであること（製品のコードが同じ）
 npm run setup          # 環境の確認だけ（何もインストールしない）
 npm test               # 単体。期待: 834 件（828 成功・0 失敗・6 スキップ）。スキップ 6 件は、下の npm run test:guard-process が実行する
 npm run test:guard-process   # 番人の子プロセスの試験 6 件（GUARD_PROCESS_TESTS=1 を内部で付ける）。期待: 6/6 成功、スキップ 0
@@ -164,7 +187,7 @@ node scripts/verify-all.mjs --only test,e2e:i18n     # 一部だけ
 npm start              # http://127.0.0.1:8080/ で開発サーバー（止めるのは Ctrl+C）
 ```
 
-**`verify-all` の期待（`integration/p7` の `810c642`、2027-01-02 に会社の PC の Windows 11 + Node 24 + Edge で、サンドボックスの外で実行し、15/15 が終了コード 0）**: `test` 834（828 成功・0 失敗・6 スキップ）／`test:guard-process` 6/6／`e2e` 52／`e2e:chat` 12／`e2e:recommend` 38／`e2e:pantry` 16／`e2e:photo` 32／`e2e:profile` 11／`e2e:plan` 17／`e2e:detail` 8／`e2e:shopping` 8／`e2e:i18n` 3／`worker:check` 成功／`worker:e2e` 36/36（約 170 秒）／`harness:test` 67（66 成功・1 スキップ = POSIX 専用の `killTree`）。全体で約 10 分。**結果は、各試験の終了コードと `.tmp/guard/*.log` の全文で確かめる。`| tail` で切らない。時間切れ・失敗を成功とみなさない。**
+**`verify-all` の期待（製品のコードは `810c642` と同じ。`integration/p7` の `810c642` で、2027-01-02 に会社の PC の Windows 11 + Node 24 + Edge で、サンドボックスの外で実行し、15/15 が終了コード 0）**: `test` 834（828 成功・0 失敗・6 スキップ）／`test:guard-process` 6/6／`e2e` 52／`e2e:chat` 12／`e2e:recommend` 38／`e2e:pantry` 16／`e2e:photo` 32／`e2e:profile` 11／`e2e:plan` 17／`e2e:detail` 8／`e2e:shopping` 8／`e2e:i18n` 3／`worker:check` 成功／`worker:e2e` 36/36（約 170 秒）／`harness:test` 67（66 成功・1 スキップ = POSIX 専用の `killTree`）。全体で約 10 分。**結果は、各試験の終了コードと `.tmp/guard/*.log` の全文で確かめる。`| tail` で切らない。時間切れ・失敗を成功とみなさない。**
 
 **番人の規則**: 終了コード 0 = 成功、子プロセスの終了コード、**124 = 全体の時間切れ**、**125 = 無出力の時間切れ**。ログは `.tmp/guard/<試験名>.log` と `.result.json`（`:` は `%3A`）。
 
@@ -273,7 +296,7 @@ npm start              # http://127.0.0.1:8080/ で開発サーバー（止め�
 ## 16. 最初にやること（個人 PC）
 
 1. `git clone` → `git fetch --all --prune` → `gh pr list` と `gh issue list` で最新を確認（§9）。
-2. `git switch --detach origin/integration/p7` → SHA が `810c642…` であることを確認。
+2. `git switch --detach origin/chore/handover-v2` → `810c642` を含み、製品のコードが同じであること（§9 の 2 つの確認のコマンド）を確認。`integration/p7` をチェックアウトすると、この文書が見えない。
 3. `npm run setup` → `npm test` → `node scripts/verify-all.mjs`。**期待は §9。会社の PC と数が違えば、その差を調べる**（OS・ブラウザ・Node の違いが原因のことがある。無視して進めない）。
 4. `claude` と `codex login`、`gh auth login` を済ませる。**CEO から、PRD の原本（§2）をもらって置く**（リポジトリには入れない）。
 5. この文書 → `docs/DEVELOPMENT_STATUS.md` → 触る作業の Issue と仕様書を読む。
@@ -293,7 +316,7 @@ GitHub の Issue で、私が割り当てた作業だけを進め、統合ブラ
 | --- | --- |
 | 要件と受け入れ基準 | `docs/PRODUCT_REQUIREMENTS.md`、`docs/ACCEPTANCE_CRITERIA.md`、`docs/MVP_SCOPE.md` |
 | 要件ごとの状態・完成度の計算 | `docs/DEVELOPMENT_STATUS.md` |
-| 残りの作業・依存・見積もり | `docs/DEVELOPMENT_BACKLOG.md`、GitHub の Issue |
+| 残りの作業・依存・見積もり | `docs/DEVELOPMENT_BACKLOG.md`、GitHub の Issue #17〜#30 |
 | 機能の仕様 | `docs/AI_RECOMMEND.md`・`AI_CHAT.md`・`AI_VISION.md`・`PANTRY.md`・`PROFILE.md`・`PROFILE_UI.md`・`PLAN.md`・`PLAN_UI.md`・`PLAN_NUTRITION.md`・`NUTRITION.md`・`SUBSTITUTE.md`・`DETAIL_HEALTH.md`・`ALLERGEN_EXT.md`・`SHOPPING_LIST.md`・`I18N.md`・`JA_COPY.md`・`AI_PROVIDER_STRATEGY.md` |
 | 経緯・決定事項・受け入れの記録 | `docs/PROGRESS.md`（§「決定事項」D1〜、§「受け入れの記録」） |
 | Codex を呼んだ記録 | `pm-tools/ops/records/codex-calls.jsonl`（51 行。実効トークンの合計 **4,889,752**（2027-01-02 の時点、`call` の重複 0）。**台帳の一部の行（F5・F6・F6b・F6c・E2）は、トークンが 0**: その呼び出しのイベントの記録が残っていない。推測で埋めていない） |
