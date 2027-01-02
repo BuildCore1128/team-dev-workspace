@@ -18,6 +18,7 @@
   const pantryView = byId('pantry-view');
   const photoView = byId('photo-view');
   const profileView = byId('profile-view');
+  const planView = byId('plan-view');
   const detailPantryStatus = byId('detail-pantry-status');
   const setupCancel = byId('setup-cancel');
   const ingredientInput = byId('ingredient-input');
@@ -53,7 +54,7 @@
   const seasoningChecks = createChoices(byId('seasoning-options'), seasonings, 'seasoning-checkbox');
 
   function showView(view, focusTarget) {
-    for (const section of [setupView, searchView, recipeDetail, pantryView, photoView, profileView]) {
+    for (const section of [setupView, searchView, recipeDetail, pantryView, photoView, profileView, planView]) {
       if (section) section.hidden = section !== view;
     }
     focusTarget?.focus();
@@ -64,6 +65,8 @@
   photoView?.addEventListener('photo-open', () => showView(photoView, byId('photo-title')));
   profileView?.addEventListener('profile-open', () => showView(profileView, byId('profile-title')));
   profileView?.addEventListener('profile-close', () => showView(searchView, byId('open-profile')));
+  planView?.addEventListener('plan-open', () => showView(planView, byId('plan-title')));
+  planView?.addEventListener('plan-close', () => showView(searchView, byId('open-plan')));
   profileView?.addEventListener('profile-change', () => {
     updateSettingsSummary();
     if (lastSearchedInput !== undefined) runSearch();

@@ -24,6 +24,7 @@ const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segmen
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
   'profile/profile-core.js', 'profile/profile-ui-core.js', 'profile/profile.js', 'profile/profile.css',
+  'plan/plan-core.js', 'plan/plan-ui-core.js', 'plan/plan.js', 'plan/plan.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css'];
 const SEASONING_IDS = contract.items.filter((i) => i.type === 'seasoning').map((i) => i.id);
 const segmentSearchCases = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/segment-cases.json'), 'utf8')).search;

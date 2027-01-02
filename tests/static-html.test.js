@@ -50,14 +50,15 @@ test('scripts: relative paths, defer, in the order catalog → segment → searc
   assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
     './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
     './pantry/pantry-core.js', './pantry/pantry.js', './photo/photo-core.js', './photo/photo.js',
-    './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js', './src/app.js']);
+    './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js',
+    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js', './src/app.js']);
   for (const m of html.matchAll(/<script\b[^>]*>/gi)) assert.ok(/\bdefer\b/.test(m[0]), `defer: ${m[0]}`);
   assert.ok(!/\btype="module"/.test(html), 'type=module is not allowed');
 });
 
 test('stylesheet and icon links; no external resources; no absolute paths', () => {
   const stylesheets = [...html.matchAll(/<link[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map((m) => m[1]);
-  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css']);
+  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css']);
   assert.ok(/<link[^>]*rel="icon"[^>]*href="data:,"/i.test(html), 'icon data:,');
   assert.ok(!/(href|src|action)="https?:\/\//i.test(html), 'external URL');
   assert.ok(!/(href|src|action)="\/[^/]/i.test(html), 'absolute path');

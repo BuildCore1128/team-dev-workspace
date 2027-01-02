@@ -8,10 +8,10 @@ const { root, read } = require('../helpers/load.js');
 
 const core = read('plan/plan-core.js');
 
-test('PL-S01 ships exactly one plain plan file', () => {
+test('PL-S01 ships exactly four plain plan files', () => {
   const files = readdirSync(join(root, 'plan'), { withFileTypes: true });
-  assert.deepEqual(files.map(({ name }) => name), ['plan-core.js']);
-  assert.ok(files[0].isFile());
+  assert.deepEqual(files.map(({ name }) => name).sort(), ['plan-core.js', 'plan-ui-core.js', 'plan.css', 'plan.js']);
+  assert.ok(files.every((file) => file.isFile()));
 });
 
 test('PL-S02 plan core contains no network APIs, external URLs, or unsafe HTML APIs', () => {
@@ -32,8 +32,10 @@ test('PL-S05 plan core contains no pricing terms', () => {
   assert.doesNotMatch(core, /price|cost|yen|円|¥|￥|価格|原価|金額/i);
 });
 
-test('PL-S06 existing pages do not load the plan directory', () => {
-  for (const page of ['index.html', 'chat.html']) {
+test('PL-S06 only index.html loads the four plan files', () => {
+  const loads = [...read('index.html').matchAll(/\b(?:href|src)="\.\/plan\/([^"]+)"/g)].map(([, name]) => name);
+  assert.deepEqual(loads.sort(), ['plan-core.js', 'plan-ui-core.js', 'plan.css', 'plan.js']);
+  for (const page of readdirSync(root).filter((name) => name.endsWith('.html') && name !== 'index.html')) {
     assert.doesNotMatch(read(page), /\b(?:plan[\\/]|plan-core\.js\b)/i, page);
   }
 });

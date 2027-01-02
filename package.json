@@ -20,7 +20,8 @@
     "e2e:recommend": "node tests/e2e/recommend.e2e.mjs",
     "e2e:photo": "node tests/e2e/photo.e2e.mjs",
     "e2e:pantry": "node tests/e2e/pantry.e2e.mjs",
-    "e2e:profile": "node tests/e2e/profile.e2e.mjs"
+    "e2e:profile": "node tests/e2e/profile.e2e.mjs",
+    "e2e:plan": "node tests/e2e/plan.e2e.mjs"
   },
   "engines": {
     "node": ">=22.9"
