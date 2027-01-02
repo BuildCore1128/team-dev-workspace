@@ -71,6 +71,45 @@
     return { version: 1, items: Array.isArray(items) ? items : [] };
   }
 
+  function nutritionDayViews(plan, recipes, days, nutrition) {
+    const empty = { days: [], footer: null };
+    try {
+      if (typeof nutrition?.estimatePlan !== 'function') return empty;
+      const sanitized = sanitizePlan(plan);
+      const slots = Object.fromEntries(Object.entries(sanitized.slots)
+        .filter(([key]) => days === 7 || key.startsWith('1:')));
+      const result = nutrition.estimatePlan({ ...sanitized, slots }, recipes);
+      const dayViews = result.days.map(({ day, total, complete, slots, hasPieceEstimate }) => {
+        const uncounted = complete ? [] : slots.flatMap(({ meal, recipeId, status, estimate }) => {
+          const label = mealLabel(meal);
+          if (status === 'unknown_recipe') return [`${label}：見つからない料理（数えていません）`];
+          if (estimate.complete) return [];
+          const name = recipes.find((recipe) => recipe?.id === recipeId).name;
+          if (estimate.total === null) return [`${label}の${name}：量が分かる材料がないため、数えていません`];
+          const names = estimate.lines.filter((line) => line.status === 'unknown').map((line) => line.name);
+          return [`${label}の${name}：一部の材料（${names.join('、')}）は、数えていません`];
+        });
+        const hasTotal = total !== null;
+        return {
+          day,
+          state: hasTotal ? 'numbers' : 'none',
+          rows: hasTotal ? nutrition.NUTRIENTS.map(({ id, label, unit }) => ({
+            label, text: `${label}　${total[id]} ${unit}`,
+          })) : [],
+          partial: hasTotal && !complete ? '数えていない料理・材料があります。この数字は、数えられた分だけの合計です。' : '',
+          uncounted,
+          piece: hasPieceEstimate ? '個数の材料は、1 個の重さの目安（米国の標準の大きさ）で計算しています。' : '',
+        };
+      });
+      return {
+        days: dayViews,
+        footer: dayViews.length ? { note: nutrition.ESTIMATE_NOTE, sources: result.sources } : null,
+      };
+    } catch {
+      return empty;
+    }
+  }
+
   return { mealLabel, statusLabel, usesText, summaryText, shoppingLine, shoppingText,
-    visibleSlots, hiddenSlotCount, pantryFromItems };
+    visibleSlots, hiddenSlotCount, pantryFromItems, nutritionDayViews };
 }));

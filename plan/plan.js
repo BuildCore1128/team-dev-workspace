@@ -12,7 +12,7 @@
   const { RECIPES, getLocalStorage, loadPlan, savePlan, setSlot, clearSlot, emptyPlan,
     evaluatePlan, shoppingList, suggestPlan, formatQuantity } = app;
   const { mealLabel, statusLabel, usesText, summaryText, shoppingLine, shoppingText,
-    visibleSlots, hiddenSlotCount, pantryFromItems } = ui;
+    visibleSlots, hiddenSlotCount, pantryFromItems, nutritionDayViews } = ui;
   const store = getLocalStorage(window);
   const recipes = new Map(RECIPES.map((recipe) => [recipe.id, recipe]));
   const dayList = byId('plan-days');
@@ -163,11 +163,39 @@
     input.focus();
   }
 
-  function renderDays(profile) {
+  function renderNutritionDay({ day, state, rows, partial, uncounted, piece }) {
+    const region = element('div', 'plan-nutrition-day');
+    region.dataset.day = day;
+    if (state === 'numbers') {
+      const list = element('ul');
+      list.append(...rows.map(({ text }) => element('li', 'plan-nutrient', text)));
+      region.append(element('h4', null, '栄養の目安（この日の計画の人数ぶんの合計）'), list);
+    } else {
+      region.append(element('p', 'plan-nutrition-none', 'この日は、量が分かる材料がないため、栄養の目安は出せません。'));
+    }
+    if (partial) region.append(element('p', 'plan-nutrition-partial', partial));
+    if (uncounted.length) {
+      const list = element('ul', 'plan-nutrition-uncounted');
+      list.append(...uncounted.map((text) => element('li', null, text)));
+      region.append(list);
+    }
+    if (piece) region.append(element('p', 'plan-nutrition-piece', piece));
+    return region;
+  }
+
+  function renderNutritionFooter({ note, sources }) {
+    const footer = element('div', 'plan-nutrition-footer');
+    footer.append(element('p', 'plan-nutrition-note', note),
+      ...sources.map((text) => element('p', 'plan-nutrition-source', text)));
+    evaluation.append(footer);
+  }
+
+  function renderDays(profile, nutritionDays) {
     const entries = [];
     for (const { day, meal, slot } of visibleSlots(plan, days)) {
       if (meal === 'breakfast') {
         const entry = element('li', 'plan-day');
+        entry.className = 'plan-day';
         entry.append(element('h3', null, `${day} 日目`));
         entries.push(entry);
       }
@@ -202,6 +230,7 @@
       cell.append(actions);
       entries.at(-1).append(cell);
     }
+    for (const dayView of nutritionDays) entries[dayView.day - 1].append(renderNutritionDay(dayView));
     dayList.replaceChildren(...entries);
     byId('plan-hidden-note').hidden = hiddenSlotCount(plan, days) === 0;
   }
@@ -250,9 +279,11 @@
     confirmation.hidden = true;
     byId('plan-suggest-note').hidden = true;
     byId('plan-suggest-none').hidden = true;
-    renderDays(getProfile());
+    const nutrition = nutritionDayViews(plan, RECIPES, days, window.RecipeApp);
+    renderDays(getProfile(), nutrition.days);
     const result = evaluatePlan(plan, getPantry(), RECIPES);
     renderEvaluation(result);
+    if (nutrition.footer) renderNutritionFooter(nutrition.footer);
     renderShopping(result);
   }
 
