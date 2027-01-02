@@ -47,6 +47,30 @@
       label: '魚介・だし', ingredientIds: ['dashi', 'wakame'],
       aliases: ['魚', 'さかな', 'だし', '出汁', 'かつお', 'わかめ', '생선', '다시', 'fish', 'dashi', '鱼'],
     },
+    shrimp: {
+      label: 'えび', ingredientIds: [],
+      aliases: ['えび', 'エビ', '海老', '蝦', '虾', '새우', 'shrimp', 'shrimps', 'prawn', 'prawns', '桜えび', '車海老', '芝えび'],
+    },
+    crab: {
+      label: 'かに', ingredientIds: [],
+      aliases: ['かに', 'カニ', '蟹', '螃蟹', '게', 'crab', 'crabs', 'ずわいがに', 'たらばがに', '毛がに'],
+    },
+    buckwheat: {
+      label: 'そば', ingredientIds: [],
+      aliases: ['そば', 'ソバ', '蕎麦', '荞麦', '메밀', 'buckwheat', 'soba', 'そば粉', '蕎麦粉'],
+    },
+    peanut: {
+      label: '落花生', ingredientIds: [],
+      aliases: ['落花生', 'ピーナッツ', 'ピーナツ', '南京豆', '花生', '땅콩', 'peanut', 'peanuts', 'groundnut'],
+    },
+    walnut: {
+      label: 'くるみ', ingredientIds: [],
+      aliases: ['くるみ', 'クルミ', '胡桃', '核桃', '호두', 'walnut', 'walnuts'],
+    },
+    cashew: {
+      label: 'カシューナッツ', ingredientIds: [],
+      aliases: ['カシューナッツ', 'カシュー', '캐슈넛', '腰果', 'cashew', 'cashews', 'cashew nut', 'cashew nuts'],
+    },
   });
   for (const allergen of Object.values(ALLERGENS)) {
     Object.freeze(allergen.ingredientIds);

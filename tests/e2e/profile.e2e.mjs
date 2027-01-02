@@ -11,7 +11,7 @@ const genres = ['japanese'];
 const seasonings = ['salt', 'oil', 'soy-sauce', 'sugar'];
 const empty = { version: 1, allergens: [], avoid: [], goals: [], genres: [], servings: null, maxMinutes: null };
 const allergenNote = 'チェックした食材の名前が使われている料理は、表示しません。加工品の原材料や、言い換えの名前は、見つけられないことがあります。必ず、食品の原材料の表示を確認してください。';
-const limitNote = 'えび・かに・そば・落花生・くるみなどは、まだ選べません。下の「避けたい食材」に名前を入れると、同じ名前の材料を避けます（言い換えは見つけられません）。';
+const limitNote = 'この一覧にない食材（アーモンド・いか・牛肉など）は、まだ選べません。下の「避けたい食材」に名前を入れると、同じ名前の材料を避けます（言い換えは見つけられません）。';
 const goalNote = '穏やかな方向の目安です。医療上の助言ではありません。';
 const filterNote = 'アレルギー・避けたい食材の条件で絞り込んでいます。加工品の原材料や、言い換えの名前までは確認できません。必ず、食品の原材料の表示を確認してください。';
 const noAi = '条件に合うおすすめがありませんでした。別の言い方でお試しください。';
@@ -202,11 +202,11 @@ scenario('食事の条件の入口、見出しへのフォーカス、ラベル�
   await noSafetyClaims(page, 'profile-view');
 });
 
-scenario('アレルゲン 8 種、目標 4 つまで、人数と時間の検査とフォーカス', async (page) => {
+scenario('アレルゲン 14 種、目標 4 つまで、人数と時間の検査とフォーカス', async (page) => {
   await open(page);
-  assert.deepEqual(await call(page, 'values', 'profile-allergen'), ['egg', 'milk', 'wheat', 'soy', 'sesame', 'pork', 'chicken', 'fish']);
-  assert.deepEqual(await call(page, 'labelsOf', 'profile-allergen'), ['卵', '乳', '小麦', '大豆', 'ごま', '豚肉', '鶏肉', '魚介・だし']);
-  assert.deepEqual(await call(page, 'attrs', 'profile-allergen', 'type'), Array(8).fill('checkbox'));
+  assert.deepEqual(await call(page, 'values', 'profile-allergen'), ['egg', 'milk', 'wheat', 'soy', 'sesame', 'pork', 'chicken', 'fish', 'shrimp', 'crab', 'buckwheat', 'peanut', 'walnut', 'cashew']);
+  assert.deepEqual(await call(page, 'labelsOf', 'profile-allergen'), ['卵', '乳', '小麦', '大豆', 'ごま', '豚肉', '鶏肉', '魚介・だし', 'えび', 'かに', 'そば', '落花生', 'くるみ', 'カシューナッツ']);
+  assert.deepEqual(await call(page, 'attrs', 'profile-allergen', 'type'), Array(14).fill('checkbox'));
   const goals = ['balanced', 'low_sodium', 'high_protein', 'more_vegetables'];
   assert.deepEqual(await call(page, 'values', 'profile-goal'), [...goals, 'low_calorie', 'low_sugar', 'low_fat']);
   assert.deepEqual(await call(page, 'labelsOf', 'profile-goal'), ['バランス', '塩分控えめ', '高たんぱく', '野菜多め', '低カロリー', '糖質控えめ', '脂質控えめ']);
@@ -296,17 +296,17 @@ scenario('保存と再読み込み、要約、保存せずにもどる、下書�
   await seed(page, JSON.stringify({ ...empty, genres: ['western'] }));
   await page.reload();
   await open(page);
-  await call(page, 'setChecks', 'profile-allergen', ['soy', 'egg']);
+  await call(page, 'setChecks', 'profile-allergen', ['soy', 'egg', 'peanut']);
   await addAvoid(page, 'ほうれん草');
   await addAvoid(page, '豚肉');
   await call(page, 'setChecks', 'profile-goal', ['more_vegetables']);
   await setValue(page, 'profile-servings', '２');
   await setValue(page, 'profile-minutes', '20');
   await click(page, 'profile-save');
-  const saved = { ...empty, allergens: ['egg', 'soy'], avoid: [
+  const saved = { ...empty, allergens: ['egg', 'soy', 'peanut'], avoid: [
     { name: 'ほうれん草', ingredientId: null }, { name: '豚肉', ingredientId: 'pork' },
   ], goals: ['more_vegetables'], genres: ['western'], servings: 2, maxMinutes: 20 };
-  const summary = '食事の条件：アレルギー・食べられない食材：卵、大豆／避けたい食材：2 品／目標：野菜多め／人数：2 人／時間：20 分まで';
+  const summary = '食事の条件：アレルギー・食べられない食材：卵、大豆、落花生／避けたい食材：2 品／目標：野菜多め／人数：2 人／時間：20 分まで';
   await expectText(page, 'profile-summary', summary);
   assert.equal(await active(page), 'open-profile');
   assert.deepEqual(await stored(page), saved);
@@ -419,7 +419,7 @@ const allBlockedInput = '卵で作れる料理';
 const aiNames = ['계란 구이', '豆腐の炒め物', 'Rice bowl'];
 const responses = new Map([
   [aiInput, success([aiRecipe(aiNames[0], '계란', 12), aiRecipe(aiNames[1], '豆腐', 10), aiRecipe(aiNames[2], 'egg', 10, 'optional')])],
-  [allBlockedInput, success([aiRecipe('卵の蒸し物', '卵', 15)])],
+  [allBlockedInput, success([aiRecipe('卵の蒸し物', '卵', 15), aiRecipe('ピーナッツ炒め', 'ピーナッツ', 10)])],
 ]);
 
 scenario('AI の多言語・任意材料を絞り込み、条件変更後も元の応答をキャッシュから使う', async (page, mock) => {
@@ -457,12 +457,12 @@ scenario('AI の多言語・任意材料を絞り込み、条件変更後も元�
   await noSafetyClaims(page, 'ai-region');
 
   await open(page);
-  await call(page, 'setChecks', 'profile-allergen', ['egg']);
+  await call(page, 'setChecks', 'profile-allergen', ['egg', 'peanut']);
   await click(page, 'profile-save');
   await submit(page, allBlockedInput);
   await page.waitFor(`__e2e.active().testid === 'ai-region'`);
   assert.deepEqual(mock.posts, [{ request: aiInput, seasonings, genres }, { request: allBlockedInput, seasonings, genres }]);
-  assert.deepEqual(await entries(), [blockedAi('卵の蒸し物')]);
+  assert.deepEqual(await entries(), [blockedAi('卵の蒸し物'), blockedAi('ピーナッツ炒め', '落花生（アレルギー）')]);
   await expectText(page, 'profile-no-ai', noAi);
   await filterNotice(page, 'ai-region', 'profile-blocked-ai');
   await noSafetyClaims(page, 'ai-region');

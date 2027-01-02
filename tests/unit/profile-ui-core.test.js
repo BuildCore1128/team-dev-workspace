@@ -104,14 +104,14 @@ test('exceedsTime applies only above the limit when the time is numeric', () => 
   assert.equal(exceedsTime(deepFreeze(emptyProfile()), 16), false);
 });
 
-test('shopping plans respect all 8 allergens for every one- and two-ingredient inventory', () => {
+test('shopping plans respect all 14 allergens for every one- and two-ingredient inventory', () => {
   const items = deepFreeze(structuredClone(ITEMS));
   const recipes = deepFreeze(structuredClone(RECIPES));
   const ingredients = items.filter(({ type }) => type === 'ingredient').map(({ id }) => id);
   const inventories = ingredients.flatMap((id, i) => [[id], ...ingredients.slice(i + 1).map((other) => [id, other])]);
   assert.equal(ingredients.length, 13);
   assert.equal(inventories.length, 91);
-  assert.equal(Object.keys(ALLERGENS).length, 8);
+  assert.equal(Object.keys(ALLERGENS).length, 14);
   const labels = new Map(items.map(({ id, label }) => [id, label]));
   const names = new Map(recipes.map(({ id, name }) => [id, name]));
 
