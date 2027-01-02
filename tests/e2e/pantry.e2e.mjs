@@ -25,6 +25,7 @@ const assets = new Map([
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css',
   'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
+  'profile/profile-core.js', 'profile/profile-ui-core.js', 'profile/profile.js', 'profile/profile.css',
 ].map((file) => {
   const [mime, type] = TYPES[file.split('.').at(-1)];
   return [SUBPATH + file, { mime, type, body: fs.readFileSync(new URL(`../../${file}`, import.meta.url)) }];
