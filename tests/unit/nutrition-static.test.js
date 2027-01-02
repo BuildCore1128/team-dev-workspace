@@ -10,11 +10,13 @@ const { root, read } = require('../helpers/load.js');
 const core = read('nutrition/nutrition-core.js');
 const mextUrl = 'https://www.mext.go.jp/a_menu/syokuhinseibun/mext_01110.html';
 
-test('NU-S01 ships exactly one nutrition file and no HTML page loads it', () => {
+test('NU-S01 ships exactly one nutrition file and only index.html loads it', () => {
   const files = readdirSync(join(root, 'nutrition'), { withFileTypes: true });
   assert.deepEqual(files.map(({ name }) => name), ['nutrition-core.js']);
   assert.ok(files[0].isFile());
+  assert.ok(read('index.html').includes('./nutrition/nutrition-core.js'));
   for (const page of globSync('**/*.html', { cwd: root })) {
+    if (page === 'index.html') continue;
     assert.doesNotMatch(read(page), /\b(?:nutrition[\\/]|nutrition-core\.js\b)/i, page);
   }
 });

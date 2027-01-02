@@ -70,7 +70,9 @@ test('PT-S05 loads the pantry scripts between storage and app with relative, def
     './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
     './pantry/pantry-core.js', './pantry/pantry.js', './photo/photo-core.js', './photo/photo.js',
     './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js',
-    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js', './src/app.js',
+    './plan/plan-core.js', './plan/plan-ui-core.js', './plan/plan.js',
+    './nutrition/nutrition-core.js', './substitute/substitute-core.js',
+    './detail/detail-health-core.js', './detail/detail-health.js', './src/app.js',
   ]);
   for (const [, attrs, body] of scriptTags) {
     assert.match(attrs, /\sdefer(?:\s|=|$)/i);
@@ -80,7 +82,7 @@ test('PT-S05 loads the pantry scripts between storage and app with relative, def
   const stylesheets = [...html.matchAll(/<link\b[^>]*>/gi)].map(([tag]) => tag)
     .filter((tag) => attribute(tag, 'rel')?.toLowerCase() === 'stylesheet')
     .map((tag) => attribute(tag, 'href'));
-  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css']);
+  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css', './detail/detail-health.css']);
   assert.doesNotMatch(html, /<style\b|\s(?:on[a-z]+|style)\s*=/i);
 });
 

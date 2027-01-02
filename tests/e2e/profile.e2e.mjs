@@ -25,6 +25,8 @@ const assets = new Map([
   'pantry/pantry.css', 'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
   'profile/profile-core.js', 'profile/profile-ui-core.js', 'profile/profile.js', 'profile/profile.css',
   'plan/plan-core.js', 'plan/plan-ui-core.js', 'plan/plan.js', 'plan/plan.css',
+  'nutrition/nutrition-core.js', 'substitute/substitute-core.js',
+  'detail/detail-health-core.js', 'detail/detail-health.js', 'detail/detail-health.css',
 ].map((file) => [subpath + file, {
   type: mime[file.split('.').at(-1)], body: fs.readFileSync(new URL(`../../${file}`, import.meta.url)),
 }]));

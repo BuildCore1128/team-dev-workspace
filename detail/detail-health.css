@@ -1,0 +1,27 @@
+#detail-health {
+  display: grid;
+  gap: 16px;
+  margin-block: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+[data-testid="detail-nutrition"], [data-testid="detail-substitutes"] {
+  display: grid;
+  gap: 8px;
+}
+
+#detail-health ul {
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+[data-testid="detail-nutrition-note"], [data-testid="detail-nutrition-source"],
+[data-testid="detail-substitute-note"], [data-testid="detail-substitute-caveat"] {
+  color: var(--muted);
+}
+
+[data-testid="detail-substitute-note"] {
+  display: block;
+}
