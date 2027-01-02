@@ -19,9 +19,9 @@ test('chat document metadata, CSP, and noscript match the specification', () => 
   assert.match(html, /^<!doctype html>\s*<html lang="ja">/);
   assert.match(html, /<meta charset="utf-8">/);
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
-  assert.match(html, /<title>AIに相談する｜冷蔵庫にあるもので、何作る？<\/title>/);
-  assert.match(html, /<noscript>\s*<p>このページを使うにはJavaScriptを有効にしてください。<\/p>\s*<\/noscript>/);
-  assert.match(html, /<header class="site-header">\s*<h1>AIに相談する<\/h1>\s*<\/header>/);
+  assert.match(html, /<title(?: data-i18n="[^"]+")?>AIに相談する｜冷蔵庫にあるもので、何作る？<\/title>/);
+  assert.match(html, /<noscript>\s*<p(?: data-i18n="[^"]+")?>このページを使うにはJavaScriptを有効にしてください。<\/p>\s*<\/noscript>/);
+  assert.match(html, /<header class="site-header">\s*<h1(?: data-i18n="[^"]+")?>AIに相談する<\/h1>\s*<div class="lang-switch">\s*<label for="ui-lang">言語 \/ Language<\/label>\s*<select id="ui-lang" data-testid="ui-lang">(?:\s*<option value="[^"]+">[^<]+<\/option>){4}\s*<\/select>\s*<\/div>\s*<\/header>/);
   assert.equal([...html.matchAll(/<h1\b/gi)].length, 1);
   const csp = html.match(/<meta[^>]*http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/i)?.[1];
   const spec = read('docs/AI_CHAT.md').match(/`(default-src 'none';[^`]+)`/)?.[1];
@@ -37,11 +37,14 @@ test('chat document metadata, CSP, and noscript match the specification', () => 
 test('chat assets are relative and use only deferred classic scripts and external stylesheets', () => {
   assert.match(html, /<link rel="icon" href="data:,">/);
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/gi)].map((m) => m[1]),
-    ['./styles.css', './chat/chat.css']);
+    ['./styles.css', './i18n/i18n.css', './chat/chat.css']);
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.equal([...html.matchAll(/<script\b/gi)].length, scripts.length);
   assert.deepEqual(scripts.map(([, attrs]) => attrs.match(/\bsrc="([^"]+)"/)?.[1]),
-    ['./chat/config.js', './chat/chat-core.js', './chat/chat.js']);
+    ['./src/catalog.js',
+    './i18n/i18n-core.js', './i18n/m-static.js', './i18n/m-app.js', './i18n/m-ai.js',
+    './i18n/m-pantry.js', './i18n/m-plan.js', './i18n/m-health.js', './i18n/m-data.js', './i18n/i18n.js',
+    './chat/config.js', './chat/chat-core.js', './chat/chat.js']);
   for (const [, attrs, body] of scripts) {
     assert.match(attrs, /\sdefer(?:\s|$)/i);
     assert.doesNotMatch(attrs, /\btype\s*=\s*["']?module\b/i);
@@ -66,11 +69,11 @@ test('chat test IDs, input label and live region semantics are available', () =>
   assert.match(tagById('chat-error'), /\brole="alert"/);
   assert.match(tagById('chat-input'), /^<input\b[^>]*\btype="text"/);
   assert.match(tagById('chat-input'), /\bmaxlength="200"/);
-  assert.match(html, /<label for="chat-input">[^<]+<\/label>/);
+  assert.match(html, /<label for="chat-input"(?: data-i18n="[^"]+")?>[^<]+<\/label>/);
 });
 
 test('the search page links to chat directly after its heading', () => {
-  assert.match(index, /<h1\b[^>]*>[\s\S]*?<\/h1>\s*<p class="header-link"><a href="\.\/chat\.html" data-testid="open-chat">AIに相談する<\/a><\/p>/);
+  assert.match(index, /<h1\b[^>]*>[\s\S]*?<\/h1>\s*<p class="header-link"><a href="\.\/chat\.html" data-testid="open-chat"(?: data-i18n="[^"]+")?>AIに相談する<\/a><\/p>/);
 });
 
 test('the search page has no unclosed scripts or network API calls', () => {

@@ -21,6 +21,8 @@ const recipeById = new Map(contract.recipes.map((r) => [r.id, r]));
 const itemLabel = new Map(contract.items.map((i) => [i.id, i.label]));
 const genreLabel = new Map(contract.genres.map((g) => [g.id, g.label]));
 const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
   'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
   'profile/profile-core.js', 'profile/profile-ui-core.js', 'profile/profile.js', 'profile/profile.css',

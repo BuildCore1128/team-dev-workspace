@@ -23,7 +23,7 @@ test('document basics: doctype, lang, viewport, title, charset', () => {
   assert.ok(/<html[^>]*\slang="ja"/i.test(html), 'lang=ja');
   assert.ok(/<meta[^>]*charset="?utf-8"?/i.test(html), 'charset utf-8');
   assert.ok(/<meta[^>]*name="viewport"[^>]*content="width=device-width, initial-scale=1"/i.test(html), 'viewport');
-  assert.ok(/<title>冷蔵庫にあるもので、何作る？<\/title>/.test(html), 'title');
+  assert.ok(/<title(?: data-i18n="[^"]+")?>冷蔵庫にあるもので、何作る？<\/title>/.test(html), 'title');
 });
 
 test('CSP meta is exactly the one in SPEC §5', () => {
@@ -47,7 +47,10 @@ test('no inline script / style, no event-handler attributes, no style attributes
 
 test('scripts: relative paths, defer, in the order catalog → segment → search → planner → storage → recommend → pantry → app', () => {
   const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map((m) => m[1]);
-  assert.deepEqual(srcs, ['./src/catalog.js', './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
+  assert.deepEqual(srcs, ['./src/catalog.js',
+    './i18n/i18n-core.js', './i18n/m-static.js', './i18n/m-app.js', './i18n/m-ai.js',
+    './i18n/m-pantry.js', './i18n/m-plan.js', './i18n/m-health.js', './i18n/m-data.js', './i18n/i18n.js',
+    './src/segment.js', './src/search.js', './src/planner.js', './src/storage.js',
     './recommend/config.js', './recommend/recommend-core.js', './recommend/recommend.js',
     './pantry/pantry-core.js', './pantry/pantry.js', './photo/photo-core.js', './photo/photo.js',
     './profile/profile-core.js', './profile/profile-ui-core.js', './profile/profile.js',
@@ -61,7 +64,7 @@ test('scripts: relative paths, defer, in the order catalog → segment → searc
 
 test('stylesheet and icon links; no external resources; no absolute paths', () => {
   const stylesheets = [...html.matchAll(/<link[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/gi)].map((m) => m[1]);
-  assert.deepEqual(stylesheets, ['./styles.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css', './shopping/shopping.css', './detail/detail-health.css']);
+  assert.deepEqual(stylesheets, ['./styles.css', './i18n/i18n.css', './recommend/recommend.css', './pantry/pantry.css', './photo/photo.css', './profile/profile.css', './plan/plan.css', './shopping/shopping.css', './detail/detail-health.css']);
   assert.ok(/<link[^>]*rel="icon"[^>]*href="data:,"/i.test(html), 'icon data:,');
   assert.ok(!/(href|src|action)="https?:\/\//i.test(html), 'external URL');
   assert.ok(!/(href|src|action)="\/[^/]/i.test(html), 'absolute path');

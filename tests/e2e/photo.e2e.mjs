@@ -19,6 +19,8 @@ const noFood = '食材が見つかりませんでした。別の写真でお試�
 const mime = { html: 'text/html', css: 'text/css', js: 'text/javascript' };
 const assets = new Map([
   'index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js',
+  'i18n/i18n-core.js', 'i18n/m-static.js', 'i18n/m-app.js', 'i18n/m-ai.js', 'i18n/m-pantry.js',
+  'i18n/m-plan.js', 'i18n/m-health.js', 'i18n/m-data.js', 'i18n/i18n.js', 'i18n/i18n.css',
   'src/storage.js', 'src/app.js', 'recommend/config.js', 'recommend/recommend-core.js',
   'recommend/recommend.js', 'recommend/recommend.css', 'pantry/pantry-core.js', 'pantry/pantry.js',
   'pantry/pantry.css', 'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',

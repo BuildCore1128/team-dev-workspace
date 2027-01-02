@@ -14,6 +14,7 @@ const tests = [
   ...(Object.hasOwn(scripts, 'e2e:plan') ? [['e2e:plan', 300, 120]] : []),
   ...(Object.hasOwn(scripts, 'e2e:detail') ? [['e2e:detail', 300, 120]] : []),
   ...(Object.hasOwn(scripts, 'e2e:shopping') ? [['e2e:shopping', 300, 120]] : []),
+  ...(Object.hasOwn(scripts, 'e2e:i18n') ? [['e2e:i18n', 300, 120]] : []),
   ['worker:check', 180, 90],
   ['worker:e2e', 600, 120],
   ['harness:test', 300, 120],
