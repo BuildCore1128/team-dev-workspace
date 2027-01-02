@@ -87,3 +87,15 @@ export function releaseUsage(kv, keys) {
     else if (count === 1) kv.delete(key);
   }
 }
+
+export function recordTokens(kv, route, { inputTokens, outputTokens }, nowMs) {
+  if (!['chat', 'recommend', 'vision'].includes(route)) return;
+  if (![inputTokens, outputTokens].every(n => Number.isSafeInteger(n) && n >= 0)) return;
+  const key = 'tokens:' + pacificDate(nowMs) + ':' + route;
+  const previous = kv.get(key) ?? { calls: 0, inputTokens: 0, outputTokens: 0 };
+  kv.put(key, {
+    calls: previous.calls + 1,
+    inputTokens: previous.inputTokens + inputTokens,
+    outputTokens: previous.outputTokens + outputTokens,
+  });
+}

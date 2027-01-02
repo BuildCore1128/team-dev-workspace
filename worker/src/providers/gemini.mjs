@@ -3,11 +3,11 @@ const noAnswer = { ok: false, code: 'ai_no_answer' };
 const timeout = { ok: false, code: 'ai_timeout' };
 
 function tokenCount(value) {
-  return Number.isInteger(value) && value >= 0 ? value : 0;
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
 export function createGeminiProvider(config, fetch) {
-  return { generateStructured };
+  return { generateStructured, generateChat: options => generateStructured({ ...options, chat: true }) };
 
   async function generateStructured(options) {
     const controller = new AbortController();
@@ -25,7 +25,7 @@ export function createGeminiProvider(config, fetch) {
     }
   }
 
-  async function generate({ system, user, schema, image, maxOutputTokens, temperature }, signal) {
+  async function generate({ system, user, chat, history, schema, image, maxOutputTokens, temperature }, signal) {
     const model = image ? config.visionModel ?? config.model : config.model;
     const parts = image ? [{ inlineData: image }, { text: user }] : [{ text: user }];
     let envelope;
@@ -37,8 +37,10 @@ export function createGeminiProvider(config, fetch) {
         signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens, temperature },
+          contents: chat
+            ? [...history, { role: 'user', text: user }].map(({ role, text }) => ({ role, parts: [{ text }] }))
+            : [{ role: 'user', parts }],
+          generationConfig: chat ? { maxOutputTokens, temperature } : { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens, temperature },
         }),
       });
       if (!response.ok || response.redirected) return unavailable;
@@ -52,13 +54,20 @@ export function createGeminiProvider(config, fetch) {
       return unavailable;
     }
 
+    const usageMetadata = envelope?.usageMetadata;
+    const usage = {
+      inputTokens: tokenCount(usageMetadata?.promptTokenCount),
+      outputTokens: tokenCount(usageMetadata?.candidatesTokenCount) + tokenCount(usageMetadata?.thoughtsTokenCount),
+    };
+    config.onUsage?.(usage);
     const candidate = envelope?.candidates?.[0];
-    if (envelope?.promptFeedback?.blockReason !== undefined || candidate?.finishReason !== 'STOP') return noAnswer;
-    const answerParts = candidate.content?.parts;
+    if (!chat && (envelope?.promptFeedback?.blockReason !== undefined || candidate?.finishReason !== 'STOP')) return noAnswer;
+    const answerParts = candidate?.content?.parts;
     const text = Array.isArray(answerParts)
       ? answerParts.map(part => typeof part?.text === 'string' ? part.text : '').join('')
       : '';
     if (!text.trim() || text.includes(config.apiKey)) return noAnswer;
+    if (chat) return { ok: true, text, model, provider: 'gemini', usage };
     let data;
     try {
       data = JSON.parse(text);
@@ -69,13 +78,6 @@ export function createGeminiProvider(config, fetch) {
     } catch {
       return noAnswer;
     }
-    const { usageMetadata } = envelope;
-    return {
-      ok: true, data, model, provider: 'gemini',
-      usage: {
-        inputTokens: tokenCount(usageMetadata?.promptTokenCount),
-        outputTokens: tokenCount(usageMetadata?.candidatesTokenCount) + tokenCount(usageMetadata?.thoughtsTokenCount),
-      },
-    };
+    return { ok: true, data, model, provider: 'gemini', usage };
   }
 }
