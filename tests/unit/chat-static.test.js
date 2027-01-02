@@ -20,7 +20,7 @@ test('chat document metadata, CSP, and noscript match the specification', () => 
   assert.match(html, /<meta charset="utf-8">/);
   assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
   assert.match(html, /<title>AIに相談する｜冷蔵庫にあるもので、何作る？<\/title>/);
-  assert.match(html, /<noscript>\s*<p>このページを使うには JavaScript を有効にしてください。<\/p>\s*<\/noscript>/);
+  assert.match(html, /<noscript>\s*<p>このページを使うにはJavaScriptを有効にしてください。<\/p>\s*<\/noscript>/);
   assert.match(html, /<header class="site-header">\s*<h1>AIに相談する<\/h1>\s*<\/header>/);
   assert.equal([...html.matchAll(/<h1\b/gi)].length, 1);
   const csp = html.match(/<meta[^>]*http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/i)?.[1];

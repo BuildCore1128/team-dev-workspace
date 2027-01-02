@@ -93,7 +93,7 @@ const errorCases = [
     {}, { headers: { 'Content-Type': 'application/json-malformed', 'Content-Length': '16385' } }],
   ['payload_too_large', 413, '送る内容が長すぎます。短くして、もう一度お試しください。',
     {}, { headers: { 'Content-Length': '16385' }, body: '{' }],
-  ['invalid_request', 400, '入力を確認してください（質問は 1〜200 文字です）。', {}, { body: '{' }],
+  ['invalid_request', 400, '入力を確認してください（質問は1〜200文字です）。', {}, { body: '{' }],
   ['rate_limited', 429, '続けて送りすぎです。少し待ってから、もう一度お試しください。',
     { fill: true, env: { PER_IP_MINUTE_LIMIT: 1 } }, {}, 55],
   ['daily_limit', 429, '今日の利用回数の上限に達しました。時間をおいて、またお試しください。',

@@ -28,13 +28,13 @@
       case 'ai_disabled':
       case 'ai_not_configured':
       case 'not_found':
-        return { message: 'この環境では AI 検索が使えないため、いつもの検索結果を表示しています。', blockMs: Infinity };
+        return { message: 'この環境ではAI検索が使えないため、いつもの検索結果を表示しています。', blockMs: Infinity };
       case 'daily_limit':
       case 'service_daily_limit':
-        return { message: '今日の AI 検索の回数の上限に達したため、いつもの検索結果を表示しています。', blockMs: Infinity };
+        return { message: '今日のAI検索の回数の上限に達したため、いつもの検索結果を表示しています。', blockMs: Infinity };
       case 'rate_limited':
         return {
-          message: '続けて送りすぎです。少し待つと AI 検索が使えます。いつもの検索結果を表示しています。',
+          message: '続けて送りすぎです。少し待つとAI検索が使えます。いつもの検索結果を表示しています。',
           blockMs: (Number.isSafeInteger(retryAfterSeconds) && retryAfterSeconds >= 0 ? retryAfterSeconds : 60) * 1000,
         };
       case 'origin_not_allowed':
@@ -42,16 +42,16 @@
       case 'payload_too_large':
       case 'unsupported_media_type':
       case 'method_not_allowed':
-        return { message: 'AI 検索を使えませんでした。いつもの検索結果を表示しています。', blockMs: 0 };
+        return { message: 'AI検索を使えませんでした。いつもの検索結果を表示しています。', blockMs: 0 };
       default:
-        return { message: 'AI がうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AI で探し直します。', blockMs: 0 };
+        return { message: 'AIがうまく答えられなかったため、いつもの検索結果を表示しています。もう一度押すと、AIで探し直します。', blockMs: 0 };
     }
   }
 
   function validateRequest(input) {
     const request = typeof input === 'string' ? input.trim() : '';
     if (!request) return { error: '食材を入力してください' };
-    if ([...request].length > 200) return { error: 'AI で探せるのは 200 文字までです' };
+    if ([...request].length > 200) return { error: 'AIで探せるのは200文字までです' };
     if (CONTROL.test(request)) return { error: fallbackFor('invalid_request').message };
     return { request };
   }

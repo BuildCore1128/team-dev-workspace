@@ -50,7 +50,7 @@ const soupInput = '豆腐、わかめ、みそ、だし';
 const pastaInput = 'スパゲッティ、玉ねぎ、ソーセージ、ケチャップ、油、塩';
 const caveat = 'これは、決まった表から出した案です。商品の表示や、ご自身の条件をあらためて確認してください。';
 const hint = '「条件」で、塩分控えめ・糖質控えめ・脂質控えめ・低カロリーのどれかを選ぶと、材料のくふうの案を出せます。';
-const withheld = 'あなたの条件に合わない案 1 件は、表示していません。';
+const withheld = 'あなたの条件に合わない案1件は、表示していません。';
 
 function scenario(name, run, viewport) {
   test(name, { timeout: 20_000 }, async (t) => {
@@ -115,7 +115,7 @@ scenario('豚キムチ炒めの数値、注記、出典と空の条件の案内'
 
 scenario('卵焼きは個数の注記と出典を 2 つ表示する', async (page) => {
   await open(page, 'jp-tamagoyaki', eggInput);
-  assert.equal(await raw(page, 'detail-nutrition-piece'), '個数の材料（卵）は、1 個の重さの目安（米国の標準の大きさ）で計算しています。');
+  assert.equal(await raw(page, 'detail-nutrition-piece'), '個数の材料（卵）は、1個の重さの目安（米国の標準の大きさ）で計算しています。');
   assert.deepEqual(await raws(page, 'detail-nutrition-source'), [Nutrition.SOURCES.mext, Nutrition.SOURCES.usda]);
 });
 
@@ -130,8 +130,8 @@ scenario('豆腐とわかめのみそ汁は量が分かる材料がないと伝�
 
 scenario('ナポリタンの未確定の材料と個数で推定した材料を表示する', async (page) => {
   await open(page, 'west-napolitan', pastaInput);
-  assert.equal(await raw(page, 'detail-nutrition-partial'), '計算に入れなかった材料（未確定）：ソーセージ。この数字は、入れた材料だけの合計です。');
-  assert.equal(await raw(page, 'detail-nutrition-piece'), '個数の材料（玉ねぎ）は、1 個の重さの目安（米国の標準の大きさ）で計算しています。');
+  assert.equal(await raw(page, 'detail-nutrition-partial'), '計算に入れなかった材料（未確定）：ソーセージ。この数字は、計算に入れた材料だけの合計です。');
+  assert.equal(await raw(page, 'detail-nutrition-piece'), '個数の材料（玉ねぎ）は、1個の重さの目安（米国の標準の大きさ）で計算しています。');
 });
 
 scenario('減塩の案を表示し、大豆の条件に当たる案は件数だけ表示する', async (page) => {

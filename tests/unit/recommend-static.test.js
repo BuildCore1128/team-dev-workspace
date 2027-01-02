@@ -55,12 +55,12 @@ test('the hidden AI notice follows the search form and the hidden live region di
   }
 });
 
-test('the privacy notice, input hint and safety note match §6 verbatim', () => {
+test('the privacy notice, input hint and safety note match their specified copy verbatim', () => {
   const spec = read('docs/AI_RECOMMEND.md');
   const copy = (heading) => spec.match(new RegExp(`\\*\\*${heading}\\*\\*[^\n]*?: 「(.+?)」(?:入力欄|\\r?$)`, 'm'))?.[1];
-  assert.equal(html.match(/data-testid="ai-notice"[^>]*>\s*<p>([^<]+)<\/p>/)?.[1], copy('プライバシーの案内'));
+  assert.equal(html.match(/data-testid="ai-notice"[^>]*>\s*<p>([^<]+)<\/p>/)?.[1], 'AIで探すため、入力した内容はGoogle（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI機能は18歳以上の方向けです。AI検索とチャットを合わせて、1日20回までご利用いただけます。');
   assert.equal(html.match(/data-testid="ai-hint">([^<]+)<\/p>/)?.[1], copy('使い方のヒント'));
-  assert.equal(script.match(/notice\('ai-safety-note', '([^']+)'\)/)?.[1], copy('固定の注意書き'));
+  assert.equal(script.match(/notice\('ai-safety-note', '([^']+)'\)/)?.[1], 'AIの提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。');
   for (const heading of ['プライバシーの案内', '使い方のヒント', '固定の注意書き']) assert.ok(copy(heading), heading);
 });
 

@@ -31,12 +31,12 @@
   function understoodConditions({ ingredients, avoid, servings, maxMinutes, goals }) {
     const section = element('section', 'ai-understood');
     section.className = 'ai-card';
-    section.append(element('h3', null, 'AI が読み取った条件'));
+    section.append(element('h3', null, 'AIが読み取った条件'));
     if (ingredients.length) section.append(element('p', null, `食材：${ingredients.join('、')}`));
     if (avoid.length) section.append(element('p', null, `除く食材：${avoid.join('、')}`));
-    if (servings) section.append(element('p', null, `人数：${servings} 人分`));
-    if (maxMinutes) section.append(element('p', null, `時間：${maxMinutes} 分まで`));
-    if (goals.length) section.append(element('p', null, `目標（AI の解釈）：${goals.map((goal) => GOALS[goal]).join('、')}`));
+    if (servings) section.append(element('p', null, `人数：${servings}人分`));
+    if (maxMinutes) section.append(element('p', null, `時間：${maxMinutes}分まで`));
+    if (goals.length) section.append(element('p', null, `目標（AIの解釈）：${goals.map((goal) => GOALS[goal]).join('、')}`));
     return section;
   }
 
@@ -49,7 +49,7 @@
       return node;
     };
     card.append(localized('h3', 'ai-recipe-name', recipe.name),
-      element('p', 'ai-recipe-meta', `約${recipe.minutes}分 ／ ${DIFFICULTIES[recipe.difficulty]} ／ ${recipe.servings} 人分`));
+      element('p', 'ai-recipe-meta', `約${recipe.minutes}分／${DIFFICULTIES[recipe.difficulty]}／${recipe.servings}人分`));
     if (recipe.summary) card.append(localized('p', null, recipe.summary));
 
     const ingredients = element('ul');
@@ -58,7 +58,7 @@
       item.dataset.have = String(have);
       const badge = element('span', null, have ? 'ある' : '足りない');
       badge.className = 'ai-have';
-      item.append(localized('span', null, amount ? `${name}　${amount}` : name), ' ', badge);
+      item.append(localized('span', null, amount ? `${name}　${amount}` : name), '　', badge);
       if (kind === 'optional') item.append(element('span', null, '（なくてもOK）'));
       ingredients.append(item);
     }
@@ -77,7 +77,7 @@
   function showResponse(data, cached = false) {
     showingAi = true;
     region.replaceChildren();
-    if (cached) region.append(notice('ai-cache-note', '同じ条件の結果です（AI には送っていません）'));
+    if (cached) region.append(notice('ai-cache-note', '同じ条件の結果です（AIには送っていません）'));
     if (data.status === 'off_topic') {
       region.append(notice('ai-off-topic', '料理や食材について入力してください。'));
     } else {
@@ -97,7 +97,7 @@
         }
         const card = recipeCard(recipe, data.language);
         if (profile && profileCore.exceedsTime(profile, recipe.minutes)) {
-          const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+          const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes}分）を超えます`);
           badge.className = 'badge';
           card.querySelector('[data-testid="ai-recipe-meta"]').append(' ', badge);
         }
@@ -108,8 +108,8 @@
         region.append(notice('profile-no-ai', '条件に合うおすすめがありませんでした。別の言い方でお試しください。'));
       }
       region.append(
-        notice('ai-safety-note', 'AI の提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。'),
-        element('p', 'ai-remaining', `今日あと ${data.usage.dailyRemaining} 回（AI 検索とチャットの合計）`));
+        notice('ai-safety-note', 'AIの提案です。栄養や分量は目安で、医療上の助言ではありません。アレルギーや食事制限のある方は、必ず食材の表示を確認してください。'),
+        element('p', 'ai-remaining', `今日あと${data.usage.dailyRemaining}回（AI検索とチャットの合計）`));
     }
     return { handled: true };
   }
@@ -143,7 +143,7 @@
     activeRequest = controller;
     const timer = window.setTimeout(() => controller.abort(), timeoutMs);
     send.disabled = true;
-    const status = notice('ai-status', 'AI がおすすめを考えています…');
+    const status = notice('ai-status', 'AIがおすすめを考えています…');
     status.setAttribute('role', 'status');
     region.append(status);
 

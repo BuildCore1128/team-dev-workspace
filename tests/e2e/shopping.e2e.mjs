@@ -195,7 +195,7 @@ scenario('S4 コピー成功と、コピーできないときの選択可能な�
   })`);
   await click(page, 'shopping-copy');
   await page.waitFor(`${select('shopping-copy-status')}.textContent === 'コピーしました。'`);
-  const memo = 'しいたけ\n牛乳 200 ml';
+  const memo = 'しいたけ\n牛乳　200 ml';
   assert.equal(await page.eval('window.shoppingCopied'), memo);
   assert.equal(await visible(page, 'shopping-text'), false);
   await page.eval("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })");

@@ -15,14 +15,14 @@ test('the 200-character limit counts code points', () => {
   for (const character of ['卵', '🍳']) {
     const message = character.repeat(200);
     assert.deepEqual(validateQuestion(` ${message} `), { message });
-    assert.deepEqual(validateQuestion(message + character), { error: '質問は 200 文字までです。' });
+    assert.deepEqual(validateQuestion(message + character), { error: '質問は200文字までです。' });
   }
 });
 
 test('questions may contain newlines and tabs but no other control characters', () => {
   assert.deepEqual(validateQuestion('卵\n\t納豆'), { message: '卵\n\t納豆' });
   for (const character of ['\0', '\r', '\u007f', '\u0085']) {
-    assert.deepEqual(validateQuestion(`卵${character}納豆`), { error: '入力を確認してください（質問は 1〜200 文字です）。' });
+    assert.deepEqual(validateQuestion(`卵${character}納豆`), { error: '入力を確認してください（質問は1〜200文字です）。' });
   }
 });
 
@@ -81,6 +81,6 @@ test('reply formatting removes only pairs of asterisks', () => {
 });
 
 test('remaining usage includes the limit and displays zero', () => {
-  assert.equal(formatRemaining({ dailyLimit: 20, dailyRemaining: 0 }), '今日はあと 0 回（1 日 20 回まで）');
-  assert.equal(formatRemaining({ dailyLimit: 40, dailyRemaining: 39 }), '今日はあと 39 回（1 日 40 回まで）');
+  assert.equal(formatRemaining({ dailyLimit: 20, dailyRemaining: 0 }), '今日はあと0回（1日20回まで）');
+  assert.equal(formatRemaining({ dailyLimit: 40, dailyRemaining: 39 }), '今日はあと39回（1日40回まで）');
 });

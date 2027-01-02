@@ -13,10 +13,10 @@ const {
 test('profile summary includes exactly the configured fields in order', () => {
   const fields = [
     ['allergens', ['egg', 'milk'], 'アレルギー・食べられない食材：卵、乳'],
-    ['avoid', [{ name: 'えび', ingredientId: null }], '避けたい食材：1 品'],
+    ['avoid', [{ name: 'えび', ingredientId: null }], '避けたい食材：1品'],
     ['goals', ['low_sodium', 'balanced'], '目標：塩分控えめ、バランス'],
-    ['servings', 2, '人数：2 人'],
-    ['maxMinutes', 20, '時間：20 分まで'],
+    ['servings', 2, '人数：2人'],
+    ['maxMinutes', 20, '時間：20分まで'],
   ];
   for (let mask = 0; mask < 2 ** fields.length; mask += 1) {
     const selected = fields.filter((_, i) => mask & (1 << i));
@@ -94,7 +94,7 @@ test('blocked note shows up to five names and counts the rest', () => {
   const visible = '条件に合わないため表示しなかった料理：料理1（卵・ごま）、料理2（卵・ごま）、料理3（卵・ごま）、料理4（卵・ごま）、料理5（卵・ごま）';
   assert.equal(blockedNote(Object.freeze([])), '');
   assert.equal(blockedNote(Object.freeze(items.slice(0, 5))), visible);
-  assert.equal(blockedNote(items), `${visible}、ほか 2 品`);
+  assert.equal(blockedNote(items), `${visible}、ほか2品`);
 });
 
 test('exceedsTime applies only above the limit when the time is numeric', () => {

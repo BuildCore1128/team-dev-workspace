@@ -147,7 +147,7 @@
       meta.append(' ', badge);
     }
     if (profile && profileCore.exceedsTime(profile, recipe.minutes)) {
-      const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes} 分）を超えます`);
+      const badge = element('span', 'profile-time-badge', `時間の条件（${profile.maxMinutes}分）を超えます`);
       badge.className = 'badge';
       meta.append(' ', badge);
     }

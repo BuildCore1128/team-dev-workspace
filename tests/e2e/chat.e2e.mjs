@@ -213,8 +213,8 @@ async function expectError(page, message, draft) {
 scenario('initial notices, examples, blank input and log, and no Worker request', async (page, mock) => {
   assert.deepEqual(await page.eval(`Array.from(document.querySelectorAll('[data-testid="chat-notice"] p'), p => p.textContent)`), [
     'AIが答えます。間違うことがあるので、参考にしてください。',
-    '入力した内容は Google に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。',
-    'このチャットは 18 歳以上の方向けです。1 日 20 回までご利用いただけます。',
+    '入力した内容はGoogleに送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。',
+    'このチャットは18歳以上の方向けです。1日20回までご利用いただけます。',
   ]);
   assert.deepEqual(await call(page, 'texts', 'chat-example'), [
     '卵とキムチと納豆で、何か作れますか？',
@@ -254,7 +254,7 @@ scenario('button submission has the expected payload and blocks duplicate submis
   assert.equal(await call(page, 'value', 'chat-input'), '');
   assert.equal((await call(page, 'active')).testid, 'chat-input');
   assert.equal(await call(page, 'vis', 'chat-status'), false);
-  assert.equal(await call(page, 'text', 'chat-remaining'), '今日はあと 19 回（1 日 20 回まで）');
+  assert.equal(await call(page, 'text', 'chat-remaining'), '今日はあと19回（1日20回まで）');
 });
 
 scenario('Enter sends and history contains the last three successful turns', async (page, mock) => {
@@ -316,7 +316,7 @@ scenario('a pending request is aborted after the configured timeout', async (pag
 
 scenario('blank and overlong questions are rejected without a request', async (page, mock) => {
   assert.equal(await call(page, 'attr', 'chat-input', 'maxlength'), '200');
-  for (const [draft, message] of [[' 　', '質問を入力してください。'], ['卵'.repeat(201), '質問は 200 文字までです。']]) {
+  for (const [draft, message] of [[' 　', '質問を入力してください。'], ['卵'.repeat(201), '質問は200文字までです。']]) {
     await call(page, 'setValue', 'chat-input', draft);
     await call(page, 'click', 'chat-send');
     await expectError(page, message, draft);

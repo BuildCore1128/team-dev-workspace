@@ -194,13 +194,13 @@ test('pantry conversion uses the ingredient name and preserves unquantified and 
 
 test('the local and Worker failure messages and retry durations match the photo specification', () => {
   for (const [codes, message, blockMs] of [
-    [['file_type'], '写真は JPEG・PNG・WebP のいずれかにしてください。', 0],
-    [['file_size'], '写真が大きすぎます（10 MB まで）。', 0],
+    [['file_type'], '写真はJPEG・PNG・WebPのいずれかにしてください。', 0],
+    [['file_size'], '写真が大きすぎます（10 MBまで）。', 0],
     [['image_unreadable'], 'この写真は読み取れませんでした。別の写真でお試しください。', 0],
     [['region_not_supported', 'ai_disabled', 'ai_not_configured', 'not_found'],
       'この環境では、写真の読み取りが使えません。食材は手で登録できます。', Infinity],
     [['daily_limit', 'service_daily_limit'],
-      '今日の AI の回数の上限に達しました。食材は手で登録できます。', Infinity],
+      '今日のAIの回数の上限に達しました。食材は手で登録できます。', Infinity],
     [['rate_limited'], '続けて送りすぎです。少し待ってから、もう一度お試しください。', 60_000],
     [['service_busy', 'limiter_unavailable', 'ai_timeout', 'ai_unavailable', 'ai_no_answer', 'internal_error',
       'origin_not_allowed', 'method_not_allowed', 'invalid_request', 'payload_too_large', 'unsupported_media_type',

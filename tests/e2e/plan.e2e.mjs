@@ -80,7 +80,7 @@ const withSlots = (slots) => ({ version: 1, slots });
 const slot = (recipeId, servings = 2) => ({ recipeId, servings });
 const emptyProfile = { version: 1, allergens: [], avoid: [], goals: [], genres: [], servings: null, maxMinutes: null };
 const note = '在庫と条件から、決まった規則で作った一つの案です。栄養の釣り合いは見ていません。好きなように入れ替えてください。';
-const servingsError = '人数は 1〜10 の整数で入力してください。';
+const servingsError = '人数は1〜10の整数で入力してください。';
 const eggRecipes = new Set(['kr-kimchi-chahan', 'kr-egg-soup', 'cn-onion-egg-chahan', 'cn-tomato-egg',
   'jp-oyakodon', 'jp-tamagoyaki', 'west-cheese-omelet']);
 const labels = new Map(Catalog.RECIPES.map(({ id, name, minutes }) => [id, `${name}　約${minutes}分`]));
@@ -128,7 +128,7 @@ scenario('入口、フォーカス、1 日と 7 日の切り替え、範囲外�
     assert.equal(await visible(page, id), false, id);
   }
   assert.equal(await count(page, 'plan-slot'), 3);
-  assert.equal(await raw(page, 'plan-hidden-note'), '2 日目以降の計画は、7 日に戻すと見られます。');
+  assert.equal(await raw(page, 'plan-hidden-note'), '2日目以降の計画は、7日に戻すと見られます。');
   await click(page, 'plan-days-7');
   assert.equal(await count(page, 'plan-day'), 7);
   assert.deepEqual(await call(page, 'attrs', 'plan-slot', 'data-meal'),
@@ -179,11 +179,11 @@ scenario('枠ごとの人数、保存と復元、置き換え、個別と全枠�
   assert.deepEqual(await stored(page), withSlots({ '1:breakfast': slot('jp-tamagoyaki', 4) }));
   await page.reload();
   await open(page);
-  assert.match(await raw(page, 'plan-slot'), /卵焼き（4 人）/u);
+  assert.equal(await raw(page, 'plan-slot'), '朝卵焼き（4人）料理を選ぶはずす');
   await click(page, 'plan-pick');
   await choose(page, 'jp-tofu-miso-soup');
   assert.deepEqual(await stored(page), withSlots({ '1:breakfast': slot('jp-tofu-miso-soup', 3) }));
-  assert.equal(await call(page, 'attr', 'plan-clear', 'aria-label'), '1 日目の朝の料理をはずす');
+  assert.equal(await call(page, 'attr', 'plan-clear', 'aria-label'), '1日目の朝の料理をはずす');
   await click(page, 'plan-clear');
   assert.deepEqual(await stored(page), withSlots({}));
   await click(page, 'plan-days-7');
@@ -214,7 +214,7 @@ scenario('アレルギーと避けたい食材、時間のバッジ、保存済�
     assert.ok(blocked.includes(`${recipe.name}：条件に合いません（卵（アレルギー））`), recipe.name);
   }
   assert.equal(await page.eval(`${select('plan-picker')}.querySelector('[data-testid="plan-pick-blocked"]:is(button), [data-testid="plan-pick-blocked"] button') === null`), true);
-  assert.equal(await raw(page, 'plan-pick-time-badge'), '時間の条件（10 分）を超えます');
+  assert.equal(await raw(page, 'plan-pick-time-badge'), '時間の条件（10分）を超えます');
   await choose(page, 'west-napolitan');
   assert.equal((await stored(page)).slots['1:lunch'].recipeId, 'west-napolitan');
   await click(page, 'plan-back');
@@ -251,7 +251,7 @@ scenario('空の在庫と十分な在庫、提案の候補がないときの保�
   await click(page, 'plan-suggest');
   assert.equal(await visible(page, 'plan-suggest-confirm'), false);
   assert.equal(Object.keys((await stored(page)).slots).length, 3);
-  assert.match(await raw(page, 'plan-summary'), /登録がない [1-9]/u);
+  assert.equal(await raw(page, 'plan-summary'), '足りる0品／足りない0品／在庫に登録がない1品／確認が必要0品');
   await setup(page, { slots: {}, items: [
     ['卵', 12, '個'], ['ご飯', 1200, 'g'], ['キムチ', 600, 'g'], ['豚肉', 600, 'g'],
     ['ねぎ', 60, 'cm'], ['玉ねぎ', 10, '個'], ['トマト', 12, '個'], ['鶏肉', 600, 'g'],
@@ -259,7 +259,7 @@ scenario('空の在庫と十分な在庫、提案の候補がないときの保�
   ] });
   const pantryBefore = await stored(page, pantryKey);
   await click(page, 'plan-suggest');
-  assert.match(await raw(page, 'plan-summary'), /足りない 0 品／登録がない 0 品／確認が必要 0 品/u);
+  assert.equal(await raw(page, 'plan-summary'), '足りる8品／足りない0品／在庫に登録がない0品／確認が必要0品');
   assert.equal(await raw(page, 'plan-shopping-empty'), '買い足すものはありません。');
   assert.deepEqual(await stored(page, pantryKey), pantryBefore);
   const before = await stored(page);
@@ -273,20 +273,20 @@ scenario('空の在庫と十分な在庫、提案の候補がないときの保�
 scenario('E1 の在庫と買い足し、コピー成功と失敗', async (page) => {
   await setup(page, { slots: { '1:dinner': slot('kr-kimchi-chahan'), '2:lunch': slot('cn-onion-egg-chahan') },
     items: [['ご飯', 500, 'g'], ['卵', 6, '個'], ['キムチ', 200, 'g']] });
-  assert.equal(await raw(page, 'plan-summary'), '足りる 2 品／足りない 1 品／登録がない 1 品／確認が必要 0 品');
+  assert.equal(await raw(page, 'plan-summary'), '足りる2品／足りない1品／在庫に登録がない1品／確認が必要0品');
   const rice = await listedRow(page, 'plan-ingredient', 'data-status', 'ご飯');
   assert.equal(rice.state, 'short');
-  assert.match(rice.text, /800 g.*500 g.*300 g足りません/u);
+  assert.equal(rice.text, 'ご飯必要　800 g／在庫　500 g300 g足りません1日目夜・2日目昼で使います');
   assert.deepEqual(await call(page, 'attrs', 'plan-shopping-item', 'data-reason'), ['short', 'missing']);
   assert.match(await raw(page, 'plan-shopping-item'), /ご飯.*300 g.*足りない分です/u);
-  assert.match(await raw(page, 'plan-shopping-item', 1), /玉ねぎ.*0\.5\s*個.*登録がありません/u);
+  assert.equal(await raw(page, 'plan-shopping-item', 1), '玉ねぎ　0.5個　在庫に登録がありません');
   await page.eval(`Object.defineProperty(navigator, 'clipboard', { configurable: true,
     value: { writeText: async (text) => { window.planCopied = text; } },
   })`);
   await click(page, 'plan-shopping-copy');
   await page.waitFor("document.querySelector('#plan-copy-status').textContent === 'コピーしました。'");
   const memo = await page.eval('window.planCopied');
-  assert.equal(memo, 'ご飯 300 g\n玉ねぎ 0.5個');
+  assert.equal(memo, 'ご飯　300 g\n玉ねぎ　0.5個');
   await page.eval("navigator.clipboard.writeText = async () => { throw new Error('unavailable'); }");
   await click(page, 'plan-shopping-copy');
   await page.waitFor("__e2e.vis('plan-shopping-text')");
@@ -301,15 +301,15 @@ scenario('E2 の二重消費と E4 の要確認を、別の状態として表示
     items: [['卵', 6, '個']] });
   const egg = await listedRow(page, 'plan-ingredient', 'data-status', '卵');
   assert.equal(egg.state, 'short');
-  assert.match(egg.text, /必要 8個／在庫 6個.*2個足りません/u);
-  assert.equal(await raw(page, 'plan-uses'), '1 日目朝・1 日目昼で使います');
+  assert.equal(egg.text, '卵必要　8個／在庫　6個2個足りません1日目朝・1日目昼で使います');
+  assert.equal(await raw(page, 'plan-uses'), '1日目朝・1日目昼で使います');
   await setup(page, { slots: { '1:dinner': slot('jp-tofu-miso-soup') }, items: [['豆腐']] });
   const tofu = await listedRow(page, 'plan-ingredient', 'data-status', '豆腐');
   assert.equal(tofu.state, 'unknown');
   assert.match(tofu.text, /0\.5丁.*在庫の量は未設定.*在庫の量を確認してください/u);
   assert.doesNotMatch(tofu.text, /足ります/u);
   assert.deepEqual(await call(page, 'attrs', 'plan-shopping-item', 'data-reason'), ['check', 'missing']);
-  assert.match(await raw(page, 'plan-shopping-item', 1), /わかめ.*量は、レシピで確認してください/u);
+  assert.equal(await raw(page, 'plan-shopping-item', 1), 'わかめ　量は、レシピで確認してください　在庫に登録がありません');
   await setup(page, { items: [['豆腐'], ['わかめ']] });
   assert.equal(await count(page, 'plan-shopping-item'), 1);
   assert.equal(await raw(page, 'plan-shopping-item'), '豆腐　在庫の量を確認してください（買う量ではありません）');
@@ -317,7 +317,7 @@ scenario('E2 の二重消費と E4 の要確認を、別の状態として表示
   await page.eval("Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })");
   await click(page, 'plan-shopping-copy');
   await page.waitFor("__e2e.vis('plan-shopping-text')");
-  assert.equal(await call(page, 'value', 'plan-shopping-text'), '確認: 豆腐');
+  assert.equal(await call(page, 'value', 'plan-shopping-text'), '確認：豆腐');
   assert.doesNotMatch(await raw(page, 'plan-view'), /買い足すものはありません/u);
 });
 
@@ -326,7 +326,7 @@ scenario('E7 と保存されたタグ文字列、在庫の画面への移動', a
   await setup(page, { slots: { '1:dinner': slot(markup) }, items: [[markup]] });
   assert.equal(await raw(page, 'plan-unknown-recipe'), 'この料理は、今は見つかりません');
   assert.ok((await raw(page, 'plan-slot', 2)).includes(markup));
-  assert.match(await raw(page, 'plan-summary'), /見つからない料理 1 件（数えていません）$/u);
+  assert.equal(await raw(page, 'plan-summary'), '足りる0品／足りない0品／在庫に登録がない0品／確認が必要0品／見つからない料理1件（集計に入れていません）');
   assert.deepEqual(await stored(page), withSlots({ '1:dinner': slot(markup) }));
   await click(page, 'plan-to-pantry');
   assert.equal(await visible(page, 'plan-view'), false);
@@ -432,14 +432,14 @@ scenario('7 日表示の栄養の目安、数えていない枠と材料、注�
     '栄養の目安（この日の計画の人数ぶんの合計）');
   assert.equal(await page.eval(`${select('plan-nutrition-day')}.previousElementSibling.dataset.meal`), 'dinner');
   assert.deepEqual(await call(page, 'raws', 'plan-nutrition-partial'),
-    ['数えていない料理・材料があります。この数字は、数えられた分だけの合計です。']);
+    ['計算に入れていない料理・材料があります。この数字は、計算に入れた分だけの合計です。']);
   assert.deepEqual(await uncountedRows(page, 1), [
-    '昼のナポリタン：一部の材料（ソーセージ）は、数えていません',
-    '夜の豆腐とわかめのみそ汁：量が分かる材料がないため、数えていません',
+    '昼のナポリタン：一部の材料（ソーセージ）は、計算に入れていません',
+    '夜の豆腐とわかめのみそ汁：量が分かる材料がないため、計算に入れていません',
   ]);
-  assert.deepEqual(await uncountedRows(page, 2), ['夜：見つからない料理（数えていません）']);
+  assert.deepEqual(await uncountedRows(page, 2), ['夜：見つからない料理（計算に入れていません）']);
   assert.equal(await raw(page, 'plan-nutrition-none'), 'この日は、量が分かる材料がないため、栄養の目安は出せません。');
-  assert.equal(await raw(page, 'plan-nutrition-piece'), '個数の材料は、1 個の重さの目安（米国の標準の大きさ）で計算しています。');
+  assert.equal(await raw(page, 'plan-nutrition-piece'), '個数の材料は、1個の重さの目安（米国の標準の大きさ）で計算しています。');
   assert.equal(await raw(page, 'plan-nutrition-note'), ESTIMATE_NOTE);
   assert.deepEqual(await nutritionSources(page), [SOURCES.mext, SOURCES.usda]);
   assert.equal(await page.eval(`${select('plan-evaluation')}.lastElementChild === ${select('plan-nutrition-footer')}`), true);

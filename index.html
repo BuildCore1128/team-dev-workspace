@@ -49,7 +49,7 @@
   </header>
 
   <main>
-    <noscript><p>このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+    <noscript><p>このアプリを使うにはJavaScriptを有効にしてください。</p></noscript>
 
     <section class="panel" id="setup-view" data-testid="setup-view" aria-labelledby="setup-title" hidden>
       <h2 id="setup-title" tabindex="-1">設定</h2>
@@ -79,7 +79,7 @@
         <button type="submit" class="primary" data-testid="search-button">作れる料理を探す</button>
       </form>
       <div id="ai-notice" class="notice" data-testid="ai-notice" hidden>
-        <p>AI で探すため、入力した内容は Google（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI 機能は 18 歳以上の方向けです。AI 検索とチャットを合わせて、1 日 20 回までご利用いただけます。</p>
+        <p>AIで探すため、入力した内容はGoogle（Gemini）に送られ、サービスの改善に使われることがあります。名前・住所・電話番号などの個人情報は入力しないでください。AI機能は18歳以上の方向けです。AI検索とチャットを合わせて、1日20回までご利用いただけます。</p>
         <p data-testid="ai-hint">食材の名前だけでなく、「豆腐と卵で、15分、塩分控えめ」のような文章でも探せます。日本語・한국어・English・中文に対応しています。</p>
       </div>
       <div class="settings">
@@ -129,7 +129,7 @@
         <p class="notice" id="pantry-error" data-testid="pantry-error" role="alert" hidden></p>
       </form>
       <p class="notice" id="pantry-storage-warning" data-testid="pantry-storage-warning" role="status" hidden></p>
-      <p id="pantry-count" data-testid="pantry-count" role="status">0 品</p>
+      <p id="pantry-count" data-testid="pantry-count" role="status">0品</p>
       <p id="pantry-empty" data-testid="pantry-empty">まだ登録がありません。上のフォームから追加してください。</p>
       <ul id="pantry-list" data-testid="pantry-list"></ul>
       <div class="actions">
@@ -154,7 +154,7 @@
           <input type="file" id="photo-file" data-testid="photo-file" accept="image/jpeg,image/png,image/webp"
             aria-describedby="photo-privacy-note">
         </div>
-        <p class="notice" id="photo-privacy-note" data-testid="photo-privacy-note">写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。</p>
+        <p class="notice" id="photo-privacy-note" data-testid="photo-privacy-note">写真は、読み取りのためにGoogle（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。</p>
         <div class="actions">
           <button type="submit" class="primary" id="photo-submit" data-testid="photo-submit" disabled>読み取る</button>
         </div>
@@ -195,7 +195,7 @@
           <p id="profile-avoid-count" data-testid="profile-avoid-count" role="status">0 / 30</p>
         </fieldset>
         <fieldset aria-describedby="profile-goal-note profile-goal-error">
-          <legend>健康の目標（4 つまで）</legend>
+          <legend>健康の目標（4つまで）</legend>
           <div class="choices" id="profile-goals"></div>
           <p class="notice" id="profile-goal-error" role="alert" data-testid="profile-goal-error" hidden></p>
           <p id="profile-goal-note" data-testid="profile-goal-note">穏やかな方向の目安です。医療上の助言ではありません。</p>
@@ -226,10 +226,10 @@
       <fieldset>
         <legend>期間</legend>
         <div class="choices">
-          <label><input type="radio" name="plan-period" id="plan-days-1" data-testid="plan-days-1" value="1" checked>1 日</label>
-          <label><input type="radio" name="plan-period" id="plan-days-7" data-testid="plan-days-7" value="7">7 日</label>
+          <label><input type="radio" name="plan-period" id="plan-days-1" data-testid="plan-days-1" value="1" checked>1日</label>
+          <label><input type="radio" name="plan-period" id="plan-days-7" data-testid="plan-days-7" value="7">7日</label>
         </div>
-        <p id="plan-hidden-note" data-testid="plan-hidden-note" hidden>2 日目以降の計画は、7 日に戻すと見られます。</p>
+        <p id="plan-hidden-note" data-testid="plan-hidden-note" hidden>2日目以降の計画は、7日に戻すと見られます。</p>
       </fieldset>
       <div class="plan-servings-field">
         <label for="plan-servings">人数（1〜10）</label>

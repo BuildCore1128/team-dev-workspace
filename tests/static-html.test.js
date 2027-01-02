@@ -69,7 +69,7 @@ test('stylesheet and icon links; no external resources; no absolute paths', () =
 });
 
 test('noscript message', () => {
-  assert.ok(/<noscript>[\s\S]*このアプリを使うには JavaScript を有効にしてください。[\s\S]*<\/noscript>/.test(html));
+  assert.ok(/<noscript>[\s\S]*このアプリを使うにはJavaScriptを有効にしてください。[\s\S]*<\/noscript>/.test(html));
 });
 
 test('there is a form around the ingredient input and the submit button', () => {

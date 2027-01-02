@@ -10,7 +10,7 @@ test('meal names and all four ingredient states are shown as text', () => {
   const cases = deepFreeze([
     [{ status: 'ok' }, '足ります'],
     [{ status: 'short', shortBy: 300, unit: 'g' }, '300 g足りません'],
-    [{ status: 'missing' }, '登録がありません'],
+    [{ status: 'missing' }, '在庫に登録がありません'],
     [{ status: 'unknown', key: null, have: null }, '在庫の量を確認してください'],
   ]);
   for (const [row, expected] of cases) assert.equal(core.statusLabel(row), expected);
@@ -19,12 +19,12 @@ test('meal names and all four ingredient states are shown as text', () => {
 
 test('shared ingredients list every slot and the summary includes unknown recipes separately', () => {
   const uses = deepFreeze([{ day: 1, meal: 'breakfast' }, { day: 2, meal: 'lunch' }, { day: 7, meal: 'dinner' }]);
-  const expected = ['', '', '1 日目朝・2 日目昼で使います', '1 日目朝・2 日目昼・7 日目夜で使います'];
+  const expected = ['', '', '1日目朝・2日目昼で使います', '1日目朝・2日目昼・7日目夜で使います'];
   for (const [i, text] of expected.entries()) assert.equal(core.usesText(uses.slice(0, i)), text);
   const summary = deepFreeze({ ok: 2, short: 1, missing: 3, unknown: 4, unknownRecipes: 0 });
-  const counts = '足りる 2 品／足りない 1 品／登録がない 3 品／確認が必要 4 品';
+  const counts = '足りる2品／足りない1品／在庫に登録がない3品／確認が必要4品';
   assert.equal(core.summaryText(summary), counts);
-  assert.equal(core.summaryText({ ...summary, unknownRecipes: 5 }), counts + '／見つからない料理 5 件（数えていません）');
+  assert.equal(core.summaryText({ ...summary, unknownRecipes: 5 }), counts + '／見つからない料理5件（集計に入れていません）');
 });
 
 test('shopping messages and copy text distinguish purchases from checks', () => {
@@ -35,11 +35,11 @@ test('shopping messages and copy text distinguish purchases from checks', () => 
     { name: '豆腐', quantity: 0.5, unit: '丁', reason: 'check' },
   ]);
   assert.deepEqual(list.map(core.shoppingLine), [
-    'ご飯　300 g　足りない分です', '玉ねぎ　0.5個　登録がありません',
-    'わかめ　量は、レシピで確認してください　登録がありません',
+    'ご飯　300 g　足りない分です', '玉ねぎ　0.5個　在庫に登録がありません',
+    'わかめ　量は、レシピで確認してください　在庫に登録がありません',
     '豆腐　在庫の量を確認してください（買う量ではありません）',
   ]);
-  assert.equal(core.shoppingText(list), 'ご飯 300 g\n玉ねぎ 0.5個\nわかめ\n確認: 豆腐');
+  assert.equal(core.shoppingText(list), 'ご飯　300 g\n玉ねぎ　0.5個\nわかめ\n確認：豆腐');
   assert.equal(core.shoppingText([]), '');
 });
 
@@ -83,8 +83,8 @@ const mixedSlots = deepFreeze({
   '1:lunch': slot('west-napolitan', 2),
   '1:breakfast': slot('jp-tamagoyaki'),
 });
-const partialMessage = '数えていない料理・材料があります。この数字は、数えられた分だけの合計です。';
-const pieceMessage = '個数の材料は、1 個の重さの目安（米国の標準の大きさ）で計算しています。';
+const partialMessage = '計算に入れていない料理・材料があります。この数字は、計算に入れた分だけの合計です。';
+const pieceMessage = '個数の材料は、1個の重さの目安（米国の標準の大きさ）で計算しています。';
 const noNutrition = { days: [], footer: null };
 const eggSources = [SOURCES.mext, SOURCES.usda];
 const rowsFor = (texts) => texts.map((text) => ({ label: text.split('　')[0], text }));
@@ -96,8 +96,8 @@ test('nutrition shows the day total and the uncounted dishes and ingredients in 
     day: 1, state: 'numbers', partial: partialMessage, piece: pieceMessage,
     rows: rowsFor(['エネルギー　854 kcal', 'たんぱく質　38.6 g', '脂質　13.9 g', '炭水化物　151.2 g']),
     uncounted: [
-      '昼のナポリタン：一部の材料（ソーセージ）は、数えていません',
-      '夜の豆腐とわかめのみそ汁：量が分かる材料がないため、数えていません',
+      '昼のナポリタン：一部の材料（ソーセージ）は、計算に入れていません',
+      '夜の豆腐とわかめのみそ汁：量が分かる材料がないため、計算に入れていません',
     ],
   });
   assert.deepEqual(result.footer, { note: ESTIMATE_NOTE, sources: eggSources });
@@ -106,7 +106,7 @@ test('nutrition shows the day total and the uncounted dishes and ingredients in 
 test('a day of unknown recipes lists its uncounted meals without numbers or a partial-total message', () => {
   assert.deepEqual(views(mixedSlots).days[1], {
     day: 2, state: 'none', rows: [], partial: '', piece: '',
-    uncounted: ['夜：見つからない料理（数えていません）'],
+    uncounted: ['夜：見つからない料理（計算に入れていません）'],
   });
   assert.deepEqual(views({ '2:dinner': slot('gone') }).footer, { note: ESTIMATE_NOTE, sources: [] });
 });

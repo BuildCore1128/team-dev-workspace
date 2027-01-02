@@ -14,10 +14,10 @@
   function summaryText({ allergens, avoid, goals, servings, maxMinutes }) {
     const parts = [];
     if (allergens.length) parts.push(`アレルギー・食べられない食材：${allergens.map((id) => core.ALLERGENS[id].label).join('、')}`);
-    if (avoid.length) parts.push(`避けたい食材：${avoid.length} 品`);
+    if (avoid.length) parts.push(`避けたい食材：${avoid.length}品`);
     if (goals.length) parts.push(`目標：${goals.map((id) => core.PROFILE_GOALS[id]).join('、')}`);
-    if (servings !== null) parts.push(`人数：${servings} 人`);
-    if (maxMinutes !== null) parts.push(`時間：${maxMinutes} 分まで`);
+    if (servings !== null) parts.push(`人数：${servings}人`);
+    if (maxMinutes !== null) parts.push(`時間：${maxMinutes}分まで`);
     return `食事の条件：${parts.join('／') || '未設定'}`;
   }
 
@@ -59,7 +59,7 @@
   function blockedNote(items) {
     if (!items.length) return '';
     const labels = items.slice(0, 5).map(({ name, reasons }) => `${name}（${reasons.join('・')}）`);
-    if (items.length > 5) labels.push(`ほか ${items.length - 5} 品`);
+    if (items.length > 5) labels.push(`ほか${items.length - 5}品`);
     return `条件に合わないため表示しなかった料理：${labels.join('、')}`;
   }
 
