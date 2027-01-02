@@ -284,3 +284,26 @@ test('a timeout also covers reading the upstream body and aborts without retryin
   assert.equal(calls.upstream, 1);
   assert.equal(calls.release, 1);
 });
+
+test('chat schedules anonymous usage without waiting for storage or exposing its failure', async t => {
+  const { reply } = fixture(t, { fetch: () => Response.json({
+    candidates: [{ content: { parts: [{ text: 'answer' }] } }],
+    usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 2 },
+  }) });
+  const pending = Promise.withResolvers();
+  let scheduled;
+  let recorded;
+  const result = await reply({}, {
+    getLimiter: () => ({
+      reserve: () => ({ ok: true, keys: [], dailyRemaining: 19 }),
+      recordTokens(...args) { recorded = args; return pending.promise; },
+    }),
+    waitUntil(task) { scheduled = task; },
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.reply, 'answer');
+  assert.deepEqual(recorded, ['chat', { inputTokens: 5, outputTokens: 2 }]);
+  assert.ok(scheduled instanceof Promise);
+  pending.reject(new Error('storage unavailable'));
+  await scheduled;
+});

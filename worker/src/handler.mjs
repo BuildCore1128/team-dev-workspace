@@ -171,7 +171,18 @@ export async function handle(request, env, deps = {}) {
 
     const fetch = deps.fetch ?? globalThis.fetch;
     const generate = isVision ? recognize : isRecommend ? recommend : askGemini;
-    const result = await generate(config, input, fetch);
+    let tokens;
+    const result = await generate({ ...config, onUsage: usage => { tokens = usage; } }, input, fetch);
+    if (tokens) {
+      try {
+        const route = isVision ? 'vision' : isRecommend ? 'recommend' : 'chat';
+        const task = Promise.resolve(limiter.recordTokens(route, tokens)).catch(() => {});
+        if (deps.waitUntil) deps.waitUntil(task);
+        else await task;
+      } catch {
+        // 集計の失敗で応答や利用枠を変更しない。
+      }
+    }
     if (result.code) {
       if (result.code !== 'ai_no_answer') await refund();
       return fail(result.code);
