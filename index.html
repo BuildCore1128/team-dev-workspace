@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./recommend/recommend.css">
   <link rel="stylesheet" href="./pantry/pantry.css">
+  <link rel="stylesheet" href="./photo/photo.css">
   <script src="./src/catalog.js" defer></script>
   <script src="./src/segment.js" defer></script>
   <script src="./src/search.js" defer></script>
@@ -21,6 +22,8 @@
   <script src="./recommend/recommend.js" defer></script>
   <script src="./pantry/pantry-core.js" defer></script>
   <script src="./pantry/pantry.js" defer></script>
+  <script src="./photo/photo-core.js" defer></script>
+  <script src="./photo/photo.js" defer></script>
   <script src="./src/app.js" defer></script>
 </head>
 <body>
@@ -70,6 +73,7 @@
         </div>
         <button type="button" id="open-settings" data-testid="open-settings">設定を変える</button>
         <button type="button" id="open-pantry" data-testid="open-pantry">食材を管理する</button>
+        <button type="button" id="open-photo" data-testid="open-photo" hidden>写真から食材を読み取る</button>
       </div>
       <div id="ai-region" data-testid="ai-region" aria-live="polite" tabindex="-1" hidden></div>
       <div id="results" data-testid="results" tabindex="-1" aria-live="polite"></div>
@@ -110,7 +114,43 @@
       <ul id="pantry-list" data-testid="pantry-list"></ul>
       <div class="actions">
         <button type="button" id="pantry-search" data-testid="pantry-search" hidden>この食材で料理を探す</button>
+        <button type="button" id="pantry-open-photo" data-testid="pantry-open-photo" hidden>写真から食材を読み取る</button>
         <button type="button" id="pantry-back" data-testid="pantry-back">もどる</button>
+      </div>
+    </section>
+
+    <section class="panel" id="photo-view" data-testid="photo-view" aria-labelledby="photo-title" hidden>
+      <h2 id="photo-title" tabindex="-1">写真から食材を読み取る</h2>
+      <form id="photo-form" autocomplete="off">
+        <fieldset id="photo-kind">
+          <legend>写真の種類</legend>
+          <div class="choices">
+            <label><input type="radio" name="photo-kind" value="receipt" data-testid="photo-kind-receipt">レシート</label>
+            <label><input type="radio" name="photo-kind" value="fridge" data-testid="photo-kind-fridge">冷蔵庫・食材</label>
+          </div>
+        </fieldset>
+        <div class="photo-field">
+          <label for="photo-file">写真を選ぶ</label>
+          <input type="file" id="photo-file" data-testid="photo-file" accept="image/jpeg,image/png,image/webp"
+            aria-describedby="photo-privacy-note">
+        </div>
+        <p class="notice" id="photo-privacy-note" data-testid="photo-privacy-note">写真は、読み取りのために Google（Gemini）に送られ、保存されません。送る前に、カード番号・氏名・住所などが写っていないか確認してください。</p>
+        <div class="actions">
+          <button type="submit" class="primary" id="photo-submit" data-testid="photo-submit" disabled>読み取る</button>
+        </div>
+      </form>
+      <p id="photo-loading" data-testid="photo-loading" role="status" aria-live="polite"></p>
+      <p class="notice" id="photo-error" data-testid="photo-error" role="alert" hidden></p>
+      <section id="photo-review" aria-labelledby="photo-review-title" hidden>
+        <h3 id="photo-review-title" tabindex="-1">候補です。確認してください</h3>
+        <ul id="photo-candidates" data-testid="photo-candidates"></ul>
+        <button type="button" class="primary" id="photo-register" data-testid="photo-register" disabled>登録する</button>
+      </section>
+      <p id="photo-result" data-testid="photo-result" role="status" aria-live="polite" tabindex="-1"></p>
+      <p class="notice" id="photo-storage-warning" role="status" hidden></p>
+      <div class="actions">
+        <button type="button" id="photo-to-search" data-testid="photo-to-search" hidden>この食材で料理を探す</button>
+        <button type="button" id="photo-back" data-testid="photo-back">もどる</button>
       </div>
     </section>
 

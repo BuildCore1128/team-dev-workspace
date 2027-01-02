@@ -16,6 +16,7 @@
   const searchView = byId('search-view');
   const recipeDetail = byId('recipe-detail');
   const pantryView = byId('pantry-view');
+  const photoView = byId('photo-view');
   const detailPantryStatus = byId('detail-pantry-status');
   const setupCancel = byId('setup-cancel');
   const ingredientInput = byId('ingredient-input');
@@ -50,7 +51,7 @@
   const seasoningChecks = createChoices(byId('seasoning-options'), seasonings, 'seasoning-checkbox');
 
   function showView(view, focusTarget) {
-    for (const section of [setupView, searchView, recipeDetail, pantryView]) {
+    for (const section of [setupView, searchView, recipeDetail, pantryView, photoView]) {
       if (section) section.hidden = section !== view;
     }
     focusTarget?.focus();
@@ -58,6 +59,7 @@
   }
 
   pantryView?.addEventListener('pantry-open', () => showView(pantryView, byId('pantry-title')));
+  photoView?.addEventListener('photo-open', () => showView(photoView, byId('photo-title')));
 
   function showSetup(focusTarget) {
     for (const input of genreChecks) input.checked = settings.genres.includes(input.value);

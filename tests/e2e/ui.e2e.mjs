@@ -22,6 +22,7 @@ const itemLabel = new Map(contract.items.map((i) => [i.id, i.label]));
 const genreLabel = new Map(contract.genres.map((g) => [g.id, g.label]));
 const ALLOWED_FILES = ['index.html', 'styles.css', 'src/catalog.js', 'src/segment.js', 'src/search.js', 'src/planner.js', 'src/storage.js', 'src/app.js',
   'recommend/config.js', 'recommend/recommend-core.js', 'recommend/recommend.js', 'recommend/recommend.css',
+  'photo/photo-core.js', 'photo/photo.js', 'photo/photo.css',
   'pantry/pantry-core.js', 'pantry/pantry.js', 'pantry/pantry.css'];
 const SEASONING_IDS = contract.items.filter((i) => i.type === 'seasoning').map((i) => i.id);
 const segmentSearchCases = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/segment-cases.json'), 'utf8')).search;

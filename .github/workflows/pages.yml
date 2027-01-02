@@ -28,7 +28,7 @@ jobs:
           set -eu
           mkdir _site
           cp index.html styles.css chat.html _site/
-          cp -R src chat recommend pantry _site/
+          cp -R src chat recommend pantry photo _site/
           echo "Published files:"
           find _site -type f | sort
           diff -u - <(find _site ! -type d | LC_ALL=C sort) <<'EXPECTED'
@@ -41,6 +41,9 @@ jobs:
           _site/pantry/pantry-core.js
           _site/pantry/pantry.css
           _site/pantry/pantry.js
+          _site/photo/photo-core.js
+          _site/photo/photo.css
+          _site/photo/photo.js
           _site/recommend/config.js
           _site/recommend/recommend-core.js
           _site/recommend/recommend.css
